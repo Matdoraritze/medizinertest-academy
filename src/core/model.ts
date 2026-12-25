@@ -1,0 +1,36 @@
+import type { AreaId, Diff, Trap } from './types';
+
+export interface SkillStat { n: number; ok: number; m: number; secs: number; last: string; box: number; due: string }
+export interface LessonStat { learn: boolean; practice: number; best: number; stars: number; passed: boolean; tries: number; at?: string }
+export interface Profile {
+  v: 1; created: string; name: string; exam: string; goal: number; onboarded: boolean;
+  xp: number; pearls: number; earned: number;
+  streak: { cur: number; best: number; last: string; defis: number; saved: string[] };
+  lessons: Record<string, LessonStat>;
+  skills: Record<string, SkillStat>;
+  traps: Record<string, { n: number; last: string; recent: number[] }>;
+  trophies: Record<string, string>;
+  owned: string[]; avatar: { morph: string; item: string }; theme: string;
+  count: { answers: number; correct: number; lessons: number; tests: number; perfect: number; reviews: number; exams: number; hard: number; early: number; late: number; chests: number; blitz: number; daily: number; run: number; bestRun: number; repaired: number };
+  best: { blitz: number; exam: number; day: number; fakten: number; konz: number };
+  dailyDone: string; backupAt: string; tips: string[];
+}
+export interface Attempt { id?: number; at: number; day: string; task: string; area: AreaId; skill: string; diff: Diff; ok: boolean; secs: number; budget: number; trap?: Trap; mode: Mode }
+export type Mode = 'lesson' | 'test' | 'review' | 'free' | 'blitz' | 'daily' | 'exam' | 'check';
+export interface ReviewItem { id: string; area: AreaId; skill: string; box: number; due: string; wrong: number; last: string }
+export interface Day { day: string; xp: number; n: number; ok: number; secs: number; lessons: number }
+
+export const emptyProfile = (day: string): Profile => ({
+  v: 1, created: day, name: '', exam: '', goal: 60, onboarded: false, xp: 0, pearls: 0, earned: 0,
+  streak: { cur: 0, best: 0, last: '', defis: 1, saved: [] }, lessons: {}, skills: {}, traps: {}, trophies: {},
+  owned: ['morph:rosa', 'item:ohne', 'theme:standard'], avatar: { morph: 'rosa', item: 'ohne' }, theme: 'standard',
+  count: { answers: 0, correct: 0, lessons: 0, tests: 0, perfect: 0, reviews: 0, exams: 0, hard: 0, early: 0, late: 0, chests: 0, blitz: 0, daily: 0, run: 0, bestRun: 0, repaired: 0 },
+  best: { blitz: 0, exam: 0, day: 0, fakten: 0, konz: 0 }, dailyDone: '', backupAt: '', tips: [],
+});
+/** Ergänzt fehlende Felder – so bleiben ältere Sicherungen lesbar. */
+export function upgrade(p: Partial<Profile>, day: string): Profile {
+  const e = emptyProfile(day);
+  return { ...e, ...p, streak: { ...e.streak, ...p.streak }, count: { ...e.count, ...p.count }, best: { ...e.best, ...p.best }, avatar: { ...e.avatar, ...p.avatar }, owned: [...new Set([...e.owned, ...(p.owned ?? [])])], v: 1 };
+}
+export const lessonKey = (a: AreaId, id: string) => `${a}/${id}`;
+export const skillKey = (a: AreaId, s: string) => `${a}/${s}`;

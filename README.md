@@ -30,6 +30,8 @@ npm run gallery  # Übersicht aller Widgets und Aufgabentypen
 
 Einzelne Browser-Szenarien: `npm run e2e -- simulation offline`
 
+Gegen die veröffentlichte Seite: `MTA_URL=https://matdoraritze.github.io/medizinertest-academy/ npm run e2e -- seiten lektion liveoffline`
+
 ## Aufbau
 
 | Ordner | Inhalt |

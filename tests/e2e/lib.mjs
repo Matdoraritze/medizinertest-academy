@@ -6,13 +6,13 @@ const { chromium, devices } = createRequire(import.meta.url)('playwright');
 export async function boot() {
   const v = await createServer({ server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } });
   await v.ssrLoadModule('/src/content/index.ts');
-  const { getTask } = await v.ssrLoadModule('/src/core/tasks.ts'), srv = await serve(), browser = await chromium.launch();
+  const { getTask } = await v.ssrLoadModule('/src/core/tasks.ts'), live = process.env.MTA_URL, srv = live ? { url: live, close: async () => { } } : await serve(), browser = await chromium.launch(live && process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY } } : {});
   return { getTask, load: f => v.ssrLoadModule(f), srv, browser, end: async () => { await browser.close(); await srv.close(); await v.close(); } };
 }
 const { defaultBrowserType: _, ...iphone } = devices['iPhone 13'];
 export const IPHONE = { ...iphone, deviceScaleFactor: 1 }, DESKTOP = { viewport: { width: 1360, height: 860 } };
 export async function open(E, opts, { sw = 'block', fresh = false, errs = [] } = {}) {
-  const c = await E.browser.newContext({ ...opts, locale: 'de-DE', serviceWorkers: sw, acceptDownloads: true }), p = await c.newPage(); p.setDefaultTimeout(6000);
+  const c = await E.browser.newContext({ ...opts, locale: 'de-DE', serviceWorkers: sw, acceptDownloads: true }), p = await c.newPage(); p.setDefaultTimeout(process.env.MTA_URL ? 15000 : 6000);
   p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errs.push(`${p.url().split('#')[1]}: ${m.text()}`); }); p.on('pageerror', e => errs.push(`${p.url().split('#')[1]}: ${e.message}`));
   p.on('request', r => { if (!r.url().startsWith(E.srv.url) && !/^(data|blob):/.test(r.url())) errs.push(`Fremde Anfrage: ${r.url()}`); });
   await p.goto(E.srv.url); if (!fresh) await onboard(p); p.errs = errs; return p;

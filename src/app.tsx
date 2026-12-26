@@ -1,0 +1,52 @@
+import { useEffect, useState } from 'preact/hooks';
+import { Icon } from './components/icons';
+import { Lotte } from './components/lotte';
+import { PartyHost } from './components/party';
+import { AREA } from './core/areas';
+import type { AreaId } from './core/types';
+import { usePath } from './lib/router';
+import { applyUpdate, onUpdate } from './pwa';
+import { Analysis, Plan } from './screens/analysis';
+import { ExamHub, ExamResult, ExamRun } from './screens/exam';
+import { Home } from './screens/home';
+import { AreaPath, Learn } from './screens/learn';
+import { Gone, LessonScreen } from './screens/lesson';
+import { Onboarding } from './screens/onboarding';
+import { Profile, Shop, Trophies } from './screens/profile';
+import { RoundScreen } from './screens/round';
+import { Settings } from './screens/settings';
+import { Training } from './screens/training';
+import { dueReviews, useStore } from './state/store';
+
+const TABS: [string, string, string, RegExp][] = [['/', 'home', 'Heute', /^\/$/], ['/lernen', 'learn', 'Lernen', /^\/lernen/], ['/training', 'training', 'Training', /^\/training/], ['/exam', 'exam', 'Prüfung', /^\/exam/], ['/profil', 'profile', 'Profil', /^\/(profil|shop|trophaeen|analyse|plan|einstellungen)/]];
+function route(p: string): [preact.ComponentChildren, boolean, string] {
+  const s = p.split('/').slice(1);
+  switch (s[0]) {
+    case '': return [<Home />, true, 'Heute'];
+    case 'lernen': return s[1] ? AREA[s[1] as AreaId] ? [<AreaPath key={s[1]} id={s[1] as AreaId} />, true, AREA[s[1] as AreaId].name] : [<Gone text="Diesen Bereich gibt es nicht." to="/lernen" />, true, 'Lernen'] : [<Learn />, true, 'Lernen'];
+    case 'lesson': return AREA[s[1] as AreaId] ? [<LessonScreen area={s[1] as AreaId} id={s[2]} phase={s[3]} />, false, 'Lektion'] : [<Gone text="Diese Lektion gibt es nicht." to="/lernen" />, true, 'Lernen'];
+    case 'play': return [<RoundScreen key={p} kind={s[1]} args={s.slice(2)} />, false, 'Training'];
+    case 'training': return [<Training />, true, 'Training'];
+    case 'exam': return s[1] === 'run' ? [<ExamRun key={s[2]} id={s[2]} />, false, 'Simulation'] : s[1] === 'result' ? [<ExamResult key={s[2]} id={s[2]} />, true, 'Auswertung'] : [<ExamHub />, true, 'Prüfung'];
+    case 'profil': return [<Profile />, true, 'Profil'];
+    case 'trophaeen': return [<Trophies />, true, 'Trophäen'];
+    case 'shop': return [<Shop />, true, 'Shop'];
+    case 'analyse': return [<Analysis />, true, 'Analyse'];
+    case 'plan': return [<Plan />, true, 'Lernplan'];
+    case 'einstellungen': return [<Settings />, true, 'Einstellungen'];
+    default: return [<Gone text="Diese Seite gibt es nicht." to="/" />, true, 'Nicht gefunden'];
+  }
+}
+export function App() {
+  const S = useStore(), p = usePath(), [upd, setUpd] = useState(false), first = S.ready && !S.p.onboarded, [view, tabs, title] = S.ready && !first ? route(p) : [null, false, 'Willkommen'];
+  useEffect(() => onUpdate(() => setUpd(true)), []);
+  useEffect(() => { document.title = `${title} · Medizinertest Academy`; if (!p.startsWith('/lernen/')) scrollTo(0, 0); }, [p, title]);
+  if (!S.ready) return <div class="boot"><Lotte size={140} /></div>;
+  const due = dueReviews().length;
+  return <div class={`app ${tabs ? 'tabs' : 'full'}`}>
+    {tabs && <nav class="tabbar" aria-label="Hauptnavigation"><a href="#/" class="logo"><Lotte still size={42} morph={S.p.avatar.morph} /><b>Medizinertest<br />Academy</b></a>{TABS.map(([to, ic, l, re]) => { const on = re.test(p); return <a key={to} href={`#${to}`} class={on ? 'on' : ''} aria-current={on ? 'page' : undefined}><span class="ti"><Icon n={ic} s={26} w={on ? 2.500 : 2} />{to === '/training' && due > 0 && <em>{due > 9 ? '9+' : due}</em>}</span><span>{l}</span></a>; })}</nav>}
+    <div class="view" key={first ? 'onb' : p.split('/').slice(0, 5).join('/')}>{S.error && <p class="warn top-warn" role="alert">{S.error}</p>}{first ? <Onboarding /> : view}</div>
+    {!first && <PartyHost />}
+    {upd && tabs && <div class="upd"><span>Eine neue Version ist da.</span><button type="button" class="btn b-white small" onClick={applyUpdate}>Aktualisieren</button></div>}
+  </div>;
+}

@@ -52,7 +52,7 @@ export type LearnCard =
 
 export interface Person { name: string; age: number; sex: 'm' | 'w'; job: string; trait: string; diag: string }
 export type Step =
-  | { t: 'task'; task: Task; filler?: boolean }
+  | { t: 'task'; task: Task; filler?: boolean; back?: boolean; again?: boolean }
   | { t: 'persons'; seed: number; n: number; secs: number }
   | { t: 'figures'; seed: number; n: number; secs: number }
   | { t: 'grid'; seed: number; rule: string; diff: Diff; secs: number; points: number }

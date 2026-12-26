@@ -1,0 +1,198 @@
+import { useEffect, useState } from 'preact/hooks';
+import { AREA } from '../core/areas';
+import { getTask, hasTask } from '../core/tasks';
+import { detectTrap, INTERVALS, levelOf, scheduleSkill, updateSkill } from '../core/engine';
+import { answerXp, BONUS, itemLock, itemOf, MAX_DEFIS, newTrophies, PEARLS, rollFind, type Find, type Trophy } from '../core/game';
+import { emptyProfile, lessonKey, skillKey, upgrade, type Attempt, type Day, type Mode, type Profile, type ReviewItem } from '../core/model';
+import { buildExam, scoreExam, type Exam, type ExamKind } from '../core/exam';
+import type { AreaId, Diff, Lesson, Task, Trap } from '../core/types';
+import { addDays, dayKey, diffDays } from '../lib/date';
+import * as db from '../lib/db';
+import { newSeed } from '../lib/rng';
+import { applySettings } from './settings';
+
+export type Celebration = { k: 'level'; level: number } | { k: 'trophy'; t: Trophy } | { k: 'streak'; n: number } | { k: 'goal' } | { k: 'find'; find: Find };
+interface State { ready: boolean; error?: string; p: Profile; days: Map<string, Day>; review: Map<string, ReviewItem>; exams: Exam[]; attempts: Attempt[]; party: Celebration[]; hold: boolean }
+const S: State = { ready: false, p: emptyProfile(dayKey()), days: new Map(), review: new Map(), exams: [], attempts: [], party: [], hold: false };
+const subs = new Set<() => void>();
+let ver = 0;
+const emit = () => { ver++; subs.forEach(f => f()); };
+export const state = () => S;
+/** Bindet eine Komponente an den Lernstand. */
+export function useStore(): State { const [, set] = useState(ver); useEffect(() => { const f = () => set(ver); subs.add(f); f(); return () => { subs.delete(f); }; }, []); return S; }
+export const today = () => dayKey();
+export const dayOf = (k: string): Day => S.days.get(k) ?? { day: k, xp: 0, n: 0, ok: 0, secs: 0, lessons: 0 };
+
+/** Schreibvorgänge laufen strikt nacheinander. */
+let chain: Promise<unknown> = Promise.resolve();
+const save = (ops: db.Write[]) => (chain = chain.then(() => db.write(ops)).catch(e => { S.error = `Speichern fehlgeschlagen: ${(e as Error)?.message ?? e}`; emit(); }));
+export const flushed = () => chain;
+const pOp = (): db.Write => ({ s: 'kv', k: 'profile', v: S.p });
+const dOp = (d: string): db.Write => ({ s: 'days', v: dayOf(d) });
+
+export async function load() {
+  try {
+    const [p, days, review, exams, attempts] = await Promise.all([db.get<Profile>('kv', 'profile'), db.all<Day>('days'), db.all<ReviewItem>('review'), db.all<Exam>('exams'), db.all<Attempt>('attempts')]);
+    S.p = p ? upgrade(p, today()) : emptyProfile(today());
+    S.days = new Map(days.map(d => [d.day, d])); S.review = new Map(review.filter(r => hasTask(r.id)).map(r => [r.id, r]));
+    S.exams = exams.sort((a, b) => a.started - b.started); S.attempts = attempts.filter(a => AREA[a.area]);
+  } catch (e) { S.error = `Dein Lernstand konnte nicht geladen werden: ${(e as Error)?.message ?? e}`; }
+  checkStreak(); S.ready = true; applySettings(S.p.theme); emit();
+}
+
+/* ── Puls (Serie) ── */
+export const PULSE_MIN = 5;
+/** Verpasste Tage: Defis retten bis zu drei Tage, sonst beginnt die Serie neu. */
+export function checkStreak() {
+  const s = S.p.streak, t = today();
+  if (!s.last || !s.cur) return;
+  const gap = diffDays(s.last, t) - 1;
+  if (gap <= 0) return;
+  if (gap <= s.defis) { const saved = Array.from({ length: gap }, (_, i) => addDays(s.last, i + 1)); S.p = { ...S.p, streak: { ...s, defis: s.defis - gap, saved: [...s.saved, ...saved].slice(-60), last: addDays(t, -1) } }; }
+  else S.p = { ...S.p, streak: { ...s, cur: 0 } };
+  save([pOp()]);
+}
+
+/* ── Belohnungen ── */
+function gain(xp: number, pearls = 0) {
+  const a = levelOf(S.p.xp).level, d = today(), before = dayOf(d), goal = S.p.goal;
+  S.p = { ...S.p, xp: S.p.xp + xp, pearls: S.p.pearls + pearls, earned: S.p.earned + pearls };
+  S.days.set(d, { ...before, xp: before.xp + xp });
+  const b = levelOf(S.p.xp).level;
+  if (b > a) { S.p = { ...S.p, pearls: S.p.pearls + PEARLS.level * (b - a) }; S.party.push({ k: 'level', level: b }); }
+  if (before.xp < goal && before.xp + xp >= goal) { S.p = { ...S.p, pearls: S.p.pearls + PEARLS.goal }; S.party.push({ k: 'goal' }); }
+  if (before.xp + xp > S.p.best.day) S.p = { ...S.p, best: { ...S.p.best, day: before.xp + xp } };
+}
+function trophies() {
+  for (const t of newTrophies(S.p, today())) { S.p = { ...S.p, trophies: { ...S.p.trophies, [t.id]: today() }, pearls: S.p.pearls + PEARLS.trophy * t.tier }; S.party.push({ k: 'trophy', t }); }
+}
+export function nextParty(): Celebration | undefined { return S.party[0]; }
+export function dropParty() { S.party.shift(); emit(); }
+
+/* ── Antworten ── */
+const MEMO: AreaId[] = ['fakten', 'figuren'];
+export interface Answer { task: Task; choice: number | null; secs: number; mode: Mode; at?: number }
+export interface Recorded { ok: boolean; trap?: Trap; xp: number }
+function recordOne(a: Answer, ops: db.Write[], quiet = false): Recorded {
+  const { task: t, mode } = a, d = today(), now = a.at ?? Date.now();
+  const opt = a.choice === null ? undefined : t.options[a.choice], ok = !!opt?.ok, trap = ok ? undefined : detectTrap(opt, a.secs, t.secs);
+  const test = mode === 'test' || mode === 'exam' || mode === 'check', xp = a.choice === null ? 0 : answerXp(ok, t.diff, test);
+  const att: Attempt = { at: now, day: d, task: t.id, area: t.area, skill: t.skill, diff: t.diff, ok, secs: Math.round(a.secs * 10) / 10, budget: t.secs, ...(trap ? { trap } : {}), mode };
+  S.attempts.push(att); ops.push({ s: 'attempts', v: att });
+  const k = skillKey(t.area, t.skill), c = S.p.count, h = new Date(now).getHours(), run = ok ? c.run + 1 : 0;
+  const tr = trap ? { ...S.p.traps, [trap]: { n: (S.p.traps[trap]?.n ?? 0) + 1, last: d, recent: [...(S.p.traps[trap]?.recent ?? []), now].slice(-40) } } : S.p.traps;
+  // Fehler kommen in die Wiederholung (Leitner-Kästen); Merkaufgaben ergeben ohne ihre Liste keinen Sinn
+  let repaired = 0;
+  if (!MEMO.includes(t.area)) {
+    const r = S.review.get(t.id);
+    if (!ok) { const n: ReviewItem = { id: t.id, area: t.area, skill: t.skill, box: 0, due: addDays(d, 1), wrong: (r?.wrong ?? 0) + 1, last: d }; S.review.set(t.id, n); ops.push({ s: 'review', v: n }); }
+    else if (r) {
+      repaired = 1;
+      if (r.box >= 2) { S.review.delete(t.id); ops.push({ s: 'review', del: t.id }); }
+      else { const n = { ...r, box: r.box + 1, due: addDays(d, INTERVALS[r.box + 1]), last: d }; S.review.set(t.id, n); ops.push({ s: 'review', v: n }); }
+    }
+  }
+  S.p = { ...S.p, traps: tr, skills: { ...S.p.skills, [k]: updateSkill(S.p.skills[k], att) }, count: { ...c, answers: c.answers + 1, correct: c.correct + (ok ? 1 : 0), hard: c.hard + (ok && t.diff === 3 ? 1 : 0), run, bestRun: Math.max(c.bestRun, run), early: c.early + (h >= 4 && h < 7 ? 1 : 0), late: c.late + (h >= 23 || h < 3 ? 1 : 0), repaired: c.repaired + repaired } };
+  const day = dayOf(d); S.days.set(d, { ...day, n: day.n + 1, ok: day.ok + (ok ? 1 : 0), secs: day.secs + a.secs });
+  const s = S.p.streak;
+  if (day.n + 1 >= PULSE_MIN && s.last !== d) { const cur = s.last === addDays(d, -1) ? s.cur + 1 : 1; S.p = { ...S.p, streak: { ...s, cur, best: Math.max(s.best, cur), last: d } }; S.party.push({ k: 'streak', n: cur }); }
+  if (xp && !quiet) gain(xp);
+  return { ok, trap, xp };
+}
+export function record(a: Answer): Recorded { const ops: db.Write[] = [], r = recordOne(a, ops); trophies(); save([...ops, pOp(), dOp(today())]); emit(); return r; }
+
+/** Mehrere Antworten auf einmal (Tests) – eine Transaktion */
+export function recordMany(list: Answer[]): Recorded[] { const ops: db.Write[] = [], out = list.map(a => recordOne(a, ops)); trophies(); save([...ops, pOp(), dOp(today())]); emit(); return out; }
+/** Während einer Runde warten Feiern, bis das Ergebnis da ist. */
+export function hold(on: boolean) { if (S.hold !== on) { S.hold = on; emit(); } }
+
+/** Konzentrations-Raster zählt wie mehrere Aufgaben */
+export function recordGrid(rule: string, diff: Diff, share: number, secs: number, budget: number, seed: number, mode: Mode): number {
+  const d = today(), ok = share >= .75, k = skillKey('konz', rule), att: Attempt = { at: Date.now(), day: d, task: `konz/${rule}#${seed}`, area: 'konz', skill: rule, diff, ok, secs: Math.round(secs), budget, mode };
+  S.attempts.push(att); const day = dayOf(d); S.days.set(d, { ...day, n: day.n + 5, ok: day.ok + Math.round(share * 5), secs: day.secs + secs });
+  let st = S.p.skills[k]; st = updateSkill(st, att); st = { ...st, m: st.m * .4 + share * .6 };
+  S.p = { ...S.p, skills: { ...S.p.skills, [k]: st }, count: { ...S.p.count, answers: S.p.count.answers + 1, correct: S.p.count.correct + (ok ? 1 : 0) }, best: { ...S.p.best, konz: Math.max(S.p.best.konz, share) } };
+  const s = S.p.streak; if (s.last !== d) { const cur = s.last === addDays(d, -1) ? s.cur + 1 : 1; S.p = { ...S.p, streak: { ...s, cur, best: Math.max(s.best, cur), last: d } }; S.party.push({ k: 'streak', n: cur }); }
+  const xp = Math.round(share * 24 * (mode === 'test' ? 1.5 : 1)); gain(xp); trophies(); save([{ s: 'attempts', v: att }, pOp(), dOp(d)]); emit(); return xp;
+}
+
+/** Wiederholungstermine der geübten Themen nach einer Runde neu setzen */
+function reschedule(rs: { area: AreaId; skill: string; ok: boolean }[]) {
+  const m = new Map<string, [number, number]>(); rs.forEach(r => { const k = skillKey(r.area, r.skill), v = m.get(k) ?? [0, 0]; m.set(k, [v[0] + (r.ok ? 1 : 0), v[1] + 1]); });
+  const skills = { ...S.p.skills }; m.forEach(([ok, n], k) => { if (skills[k] && n >= 2) skills[k] = scheduleSkill(skills[k], ok / n, today()); }); S.p = { ...S.p, skills };
+}
+type Res = { area: AreaId; skill: string; ok: boolean };
+
+/* ── Lektionen ── */
+const lStat = (k: string) => S.p.lessons[k] ?? { learn: false, practice: 0, best: 0, stars: 0, passed: false, tries: 0 };
+const setLesson = (k: string, c: Partial<Profile['lessons'][string]>) => { S.p = { ...S.p, lessons: { ...S.p.lessons, [k]: { ...lStat(k), ...c } } }; };
+export function learnDone(a: AreaId, l: Lesson) { const k = lessonKey(a, l.id); if (lStat(k).learn) return; setLesson(k, { learn: true }); gain(BONUS.learn); save([pOp(), dOp(today())]); emit(); }
+export function practiceDone(a: AreaId, l: Lesson, share: number, rs: Res[]) { setLesson(lessonKey(a, l.id), { practice: Math.max(.01, share) }); reschedule(rs); save([pOp()]); emit(); }
+export interface TestResult { passed: boolean; first: boolean; stars: number; xp: number; pearls: number; best: boolean }
+export const starsFor = (share: number, pass: number) => share >= .999 ? 3 : share >= pass + (1 - pass) * .5 ? 2 : share >= pass - 1e-9 ? 1 : 0;
+export function testDone(a: AreaId, l: Lesson, share: number, pass: number, rs: Res[]): TestResult {
+  const k = lessonKey(a, l.id), o = lStat(k), passed = share >= pass - 1e-9, first = passed && !o.passed, stars = starsFor(share, pass), boss = l.id === 'boss';
+  const better = share > o.best; let xp = 0, pearls = 0;
+  if (first) { xp += boss ? BONUS.boss : BONUS.firstPass; pearls += boss ? PEARLS.boss : PEARLS.pass; }
+  if (passed && share >= .999) xp += BONUS.perfect;
+  pearls += Math.max(0, stars - o.stars) * PEARLS.star;
+  setLesson(k, { best: Math.max(o.best, share), stars: Math.max(o.stars, stars), passed: o.passed || passed, tries: o.tries + 1, at: today(), learn: o.learn || passed });
+  const c = S.p.count; S.p = { ...S.p, count: { ...c, lessons: c.lessons + (first ? 1 : 0), tests: c.tests + (passed ? 1 : 0), perfect: c.perfect + (passed && share >= .999 ? 1 : 0) } };
+  if (a === 'fakten' && (l.id === 'voll' || l.id === 'experte' || boss)) S.p = { ...S.p, best: { ...S.p.best, fakten: Math.max(S.p.best.fakten, share) } };
+  if (first) { const d = dayOf(today()); S.days.set(today(), { ...d, lessons: d.lessons + 1 }); }
+  gain(xp, pearls); reschedule(rs);
+  // Überraschung nach etwa jeder vierten bestandenen Lektion
+  if (first && !boss && (c.lessons % 4 === 2 || Math.random() < .08)) { const f = rollFind(S.p, Math.random); applyFind(f); S.party.push({ k: 'find', find: f }); }
+  trophies(); save([pOp(), dOp(today())]); emit();
+  return { passed, first, stars, xp, pearls, best: better };
+}
+function applyFind(f: Find) {
+  S.p = { ...S.p, count: { ...S.p.count, chests: S.p.count.chests + 1 }, ...(f.kind === 'pearls' ? { pearls: S.p.pearls + f.n, earned: S.p.earned + f.n } : f.kind === 'defi' ? { streak: { ...S.p.streak, defis: Math.min(MAX_DEFIS, S.p.streak.defis + 1) } } : { owned: [...S.p.owned, f.item.id] }) };
+}
+
+/* ── Andere Runden ── */
+export function roundDone(mode: Mode, rs: Res[], score = 0): { xp: number; pearls: number; record: boolean } {
+  let xp = 0, pearls = 0, rec = false; const c = { ...S.p.count }, b = { ...S.p.best };
+  if (mode === 'review') { xp = BONUS.review; c.reviews++; }
+  if (mode === 'daily' && S.p.dailyDone !== today()) { xp = BONUS.daily; pearls = PEARLS.daily; c.daily++; S.p = { ...S.p, dailyDone: today() }; }
+  if (mode === 'blitz') { c.blitz++; if (score > b.blitz) { rec = b.blitz > 0; b.blitz = score; pearls = 5; } }
+  S.p = { ...S.p, count: c, best: b }; gain(xp, pearls); reschedule(rs); trophies(); save([pOp(), dOp(today())]); emit(); return { xp, pearls, record: rec };
+}
+export const dueReviews = () => [...S.review.values()].filter(r => r.due <= today()).sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : b.wrong - a.wrong));
+/** Wie oft Vorlagen zuletzt vorkamen – für Abwechslung */
+export function recentTemplates(n = 160): Map<string, number> { const m = new Map<string, number>(); S.attempts.slice(-n).forEach(a => { const t = a.task.split('#')[0]; m.set(t, (m.get(t) ?? 0) + 1); }); return m; }
+export function recentTexts(): string[] { const out: string[] = []; for (const a of S.attempts) if (a.area === 'text') { const g = a.task.split('/')[1].replace(/-\d+#.*/, ''); const i = out.indexOf(g); if (i >= 0) out.splice(i, 1); out.push(g); } return out; }
+export function recentAreas(): AreaId[] { const out: AreaId[] = []; for (let i = S.attempts.length - 1; i >= 0 && out.length < 4; i--) { const a = S.attempts[i]; if (a.mode !== 'exam' && !out.includes(a.area)) out.push(a.area); } return out; }
+
+/* ── Simulationen ── */
+export function startExam(kind: ExamKind, area?: AreaId): Exam {
+  const e = buildExam({ kind, area }, today(), Date.now(), newSeed(), recentTemplates(400), recentTexts());
+  S.exams.push(e); save([{ s: 'exams', v: e }]); emit(); return e;
+}
+export const examOf = (id: string) => S.exams.find(e => e.id === id);
+export const openExam = () => [...S.exams].reverse().find(e => !e.finished);
+export const doneExams = () => S.exams.filter(e => e.finished);
+export function saveExam(e: Exam) { const i = S.exams.findIndex(x => x.id === e.id); if (i >= 0) S.exams[i] = e; save([{ s: 'exams', v: e }]); }
+export function deleteExam(id: string) { S.exams = S.exams.filter(e => e.id !== id); save([{ s: 'exams', del: id }]); emit(); }
+export function finishExam(e: Exam): Exam {
+  if (e.finished) return e;
+  const done: Exam = { ...e, finished: Date.now(), score: scoreExam(e) }, ops: db.Write[] = [], rs: Res[] = []; let xp = 0;
+  done.sections.forEach((s, i) => { if (s.kind === 'tasks') s.ids.forEach((id, j) => { const c = done.ans[`${i}:${j}`]; if (c === undefined) return; const t = getTask(id), r = recordOne({ task: t, choice: c, secs: done.time[`${i}:${j}`] ?? t.secs, mode: 'exam' }, ops, true); xp += r.xp; rs.push({ area: t.area, skill: t.skill, ok: r.ok }); }); });
+  const real = done.kind !== 'check' && done.kind !== 'single', enough = rs.length >= done.score!.n * .5;
+  xp += enough ? { full: 300, vormittag: 140, nachmittag: 140, kompakt: 80, check: 30, single: 40 }[done.kind] : 0;
+  S.p = { ...S.p, count: { ...S.p.count, exams: S.p.count.exams + (real && enough ? 1 : 0) }, best: { ...S.p.best, exam: real && enough ? Math.max(S.p.best.exam, done.score!.share) : S.p.best.exam } };
+  gain(xp, enough ? { full: 60, vormittag: 30, nachmittag: 30, kompakt: 20, check: 10, single: 10 }[done.kind] : 0); reschedule(rs); trophies();
+  const i = S.exams.findIndex(x => x.id === e.id); if (i >= 0) S.exams[i] = done; else S.exams.push(done);
+  save([...ops, { s: 'exams', v: done }, pOp(), dOp(today())]); emit(); return done;
+}
+
+/* ── Profil ── */
+export function patch(c: Partial<Profile>) { S.p = { ...S.p, ...c }; trophies(); save([pOp()]); emit(); }
+export function buy(id: string): boolean {
+  const i = itemOf(id), p = S.p;
+  if (itemLock(p, i) || p.pearls < i.cost || (i.kind === 'defi' ? p.streak.defis >= MAX_DEFIS : p.owned.includes(id))) return false;
+  S.p = i.kind === 'defi' ? { ...p, pearls: p.pearls - i.cost, streak: { ...p.streak, defis: p.streak.defis + 1 } } : { ...p, pearls: p.pearls - i.cost, owned: [...p.owned, id] };
+  save([pOp()]); emit(); return true;
+}
+export function wear(id: string) { const [k, v] = id.split(':'); if (k === 'theme') { patch({ theme: v }); applySettings(v); } else patch({ avatar: { ...S.p.avatar, [k]: v } }); }
+export async function reset() { await chain; await db.clearAll(); S.p = emptyProfile(today()); S.days = new Map(); S.review = new Map(); S.exams = []; S.attempts = []; S.party = []; applySettings('standard'); await db.write([pOp()]); emit(); }

@@ -1,0 +1,50 @@
+import type { ComponentChildren } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { reduced } from '../state/settings';
+import { play } from '../lib/sound';
+import { go } from '../lib/router';
+import { Icon } from './icons';
+
+/** Preact 11 ergänzt keine Einheiten mehr */
+export const px = (n: number) => `${n}px`;
+type BtnP = { children: ComponentChildren; kind?: 'main' | 'soft' | 'ghost' | 'white' | 'bad'; onClick?: (e: MouseEvent) => void; to?: string; disabled?: boolean; full?: boolean; small?: boolean; hue?: number; id?: string; label?: string; autoFocus?: boolean };
+/** Taster mit spürbarer Kante. Mit `to` wird daraus ein echter Link. */
+export function Btn({ children, kind = 'main', onClick, to, disabled, full, small, hue, id, label, autoFocus }: BtnP) {
+  const cls = `btn b-${kind} ${full ? 'full' : ''} ${small ? 'small' : ''} ${hue !== undefined ? 'hued' : ''}`, style = hue !== undefined ? { '--h': hue } as Record<string, number> : undefined;
+  if (to && !disabled) return <a id={id} class={cls} style={style} href={`#${to}`} aria-label={label} onClick={onClick}>{children}</a>;
+  return <button id={id} type="button" class={cls} style={style} disabled={disabled} onClick={onClick} aria-label={label} autofocus={autoFocus}>{children}</button>;
+}
+export function Ring({ v, size = 64, w = 7, children, cls }: { v: number; size?: number; w?: number; children?: ComponentChildren; cls?: string }) {
+  const r = (size - w) / 2, c = 2 * Math.PI * r;
+  return <div class={`ring ${cls ?? ''}`} style={{ width: px(size), height: px(size) }}><svg width={size} height={size} aria-hidden="true"><circle class="ring-bg" cx={size / 2} cy={size / 2} r={r} stroke-width={w} /><circle class="ring-fg" cx={size / 2} cy={size / 2} r={r} stroke-width={w} stroke-dasharray={`${c}`} stroke-dashoffset={c * (1 - Math.min(1, Math.max(0, v)))} style={{ opacity: v > 0 ? 1 : 0 }} transform={`rotate(-90 ${size / 2} ${size / 2})`} /></svg><div class="ring-in">{children}</div></div>;
+}
+export const Bar = ({ v, label, cls }: { v: number; label?: string; cls?: string }) => <div class={`bar ${cls ?? ''}`} role="progressbar" aria-valuenow={Math.round(v * 100)} aria-valuemin={0} aria-valuemax={100} aria-label={label ?? 'Fortschritt'}><i style={{ width: `${Math.max(v > 0 ? 3 : 0, Math.min(1, v) * 100)}%` }} /></div>;
+/** Zahl, die sichtbar hochzählt */
+export function Count({ to, pre = '', suf = '' }: { to: number; pre?: string; suf?: string }) {
+  const [v, set] = useState(reduced() ? to : 0);
+  useEffect(() => { if (reduced()) { set(to); return; } let id = 0; const t0 = performance.now(), f = (t: number) => { const x = Math.min(1, (t - t0) / 700); set(Math.round(to * (1 - (1 - x) ** 3))); if (x < 1) id = requestAnimationFrame(f); }; id = requestAnimationFrame(f); return () => cancelAnimationFrame(id); }, [to]);
+  return <>{pre}{v.toLocaleString('de-DE')}{suf}</>;
+}
+export function Sheet({ children, onClose, label }: { children: ComponentChildren; onClose: () => void; label: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => { const old = document.activeElement as HTMLElement | null; ref.current?.focus(); const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); if (e.key === 'Tab') { const f = [...ref.current!.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input,select')]; if (!f.length) return; const a = document.activeElement; if (e.shiftKey && (a === f[0] || a === ref.current)) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && a === f[f.length - 1]) { e.preventDefault(); f[0].focus(); } } }; addEventListener('keydown', k); document.body.classList.add('locked'); return () => { removeEventListener('keydown', k); document.body.classList.remove('locked'); old?.focus?.(); }; }, []);
+  return <div class="sheet-bg" onClick={e => { if (e.target === e.currentTarget) onClose(); }}><div class="sheet" role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} ref={ref}><div class="grab" />{children}</div></div>;
+}
+export function Seg<T extends string | number>({ opts, v, set, label }: { opts: [T, ComponentChildren][]; v: T; set: (v: T) => void; label: string }) {
+  return <div class="seg" role="radiogroup" aria-label={label}>{opts.map(([k, l]) => <button type="button" role="radio" aria-checked={k === v} class={k === v ? 'on' : ''} key={String(k)} onClick={() => { play('tap'); set(k); }}>{l}</button>)}</div>;
+}
+export const Switch = ({ on, set, label }: { on: boolean; set: (v: boolean) => void; label: string }) => <button type="button" class={`switch ${on ? 'on' : ''}`} role="switch" aria-checked={on} aria-label={label} onClick={() => set(!on)}><i /></button>;
+export const Head = ({ title, sub, back, children }: { title: string; sub?: string; back?: string; children?: ComponentChildren }) => (
+  <header class="head">{back && <a class="round" href={`#${back}`} aria-label="Zurück"><Icon n="left" s={22} /></a>}<div class="head-t"><h1>{title}</h1>{sub && <p>{sub}</p>}</div>{children}</header>
+);
+/** Aufsteigende Blasen statt Konfetti */
+export function Bubbles({ n = 14, burst }: { n?: number; burst?: boolean }) {
+  return <div class={`bubbles ${burst ? 'burst' : ''}`} aria-hidden="true">{Array.from({ length: n }, (_, i) => { const x = (i * 61 + 13) % 100, s = 6 + (i * 37) % 22; return <i key={i} style={{ left: `${x}%`, width: px(s), height: px(s), animationDelay: `${burst ? (i * 47 % 40) / 100 : -(i * 1.700) % 9}s`, animationDuration: burst ? `${1.400 + (i % 5) * .25}s` : `${6 + (i * 13) % 6}s` }} />; })}</div>;
+}
+export const nav = (to: string) => () => go(to);
+/** Beschneidet Zahlenangaben auf Breite des Containers – für scharfe Diagramme */
+export function useWidth(def = 340): [(e: HTMLElement | null) => void, number] {
+  const [w, set] = useState(def), el = useRef<HTMLElement | null>(null), ro = useRef<ResizeObserver | undefined>(undefined);
+  const ref = (e: HTMLElement | null) => { if (e === el.current) return; ro.current?.disconnect(); el.current = e; if (e) { set(e.clientWidth || def); ro.current = new ResizeObserver(() => set(e.clientWidth || def)); ro.current.observe(e); } };
+  return [ref, w];
+}

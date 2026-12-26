@@ -1,0 +1,54 @@
+import { useId } from 'preact/hooks';
+export type Mood = 'happy' | 'think' | 'wow' | 'sad' | 'sleep' | 'focus';
+interface Pal { body: string; shade: string; belly: string; gill: string; barb: string; cheek: string; eye: string; spots?: string; line: string }
+/** Farbschläge, wie es sie bei echten Axolotln gibt */
+export const MORPHS: Record<string, Pal> = {
+  rosa: { body: '#FBD9DC', shade: '#F2BDC5', belly: '#FFF1F0', gill: '#D93862', barb: '#EF6C8C', cheek: '#F59BAE', eye: '#2A1B2B', line: '#A8415E' },
+  wild: { body: '#7E8250', shade: '#646A3E', belly: '#B9B98A', gill: '#7A3B52', barb: '#A35B71', cheek: '#97914F', eye: '#1D1B14', spots: '#4C5230', line: '#3A3F22' },
+  gold: { body: '#FFD868', shade: '#F3BC3C', belly: '#FFF1C2', gill: '#EE6F4B', barb: '#FF9670', cheek: '#FFB04C', eye: '#54301A', spots: '#FFF3C9', line: '#A8671A' },
+  melanoid: { body: '#3D4259', shade: '#2C3044', belly: '#5B617D', gill: '#6E4E96', barb: '#9670C4', cheek: '#54506F', eye: '#0E101A', line: '#171A28' },
+  kupfer: { body: '#C27B52', shade: '#A5613C', belly: '#E7B592', gill: '#8E3140', barb: '#B9505C', cheek: '#D98E6B', eye: '#3A1B12', spots: '#A05B37', line: '#5F2F1C' },
+  gfp: { body: '#A6F06B', shade: '#7BD648', belly: '#E0FFC2', gill: '#23A05B', barb: '#4FD080', cheek: '#6FDB6A', eye: '#0F3D25', line: '#1E7A43' },
+  chimaere: { body: 'split', shade: '#8C7F96', belly: '#D9CDD8', gill: '#C2476A', barb: '#E07A96', cheek: '#E796AA', eye: '#1D1826', line: '#5B4A62' },
+};
+const Gill = ({ x, y, a, len, p, i }: { x: number; y: number; a: number; len: number; p: Pal; i: number }) => (
+  <g transform={`translate(${x} ${y}) rotate(${a})`}><g class="gill" style={{ animationDelay: `${i * -.37}s` }}>
+    {[.34, .56, .78].map((t, k) => <path key={k} d={`M0 ${-len * t}l${-11 + k * 1.500} -6M0 ${-len * t}l${11 - k * 1.500} -6`} stroke={p.barb} stroke-width="6" stroke-linecap="round" />)}
+    <path d={`M0 4V${-len}`} stroke={p.gill} stroke-width="8.500" stroke-linecap="round" />
+  </g></g>
+);
+/** Lotte, das Axolotl: wächst nach, was verloren geht – auch Wissen. */
+export function Lotte({ mood = 'happy', morph = 'rosa', item = 'ohne', size = 120, still }: { mood?: Mood; morph?: string; item?: string; size?: number; still?: boolean }) {
+  const p = MORPHS[morph] ?? MORPHS.rosa, id = useId().replace(/\W/g, ''), split = p.body === 'split', body = split ? `url(#s${id})` : p.body;
+  const up = mood === 'wow', think = mood === 'think', eyeY = 88, ex = 33;
+  const eye = (s: 1 | -1) => {
+    const x = 100 + s * ex;
+    if (mood === 'sleep') return <path d={`M${x - 9} ${eyeY}q9 8 18 0`} stroke={p.eye} stroke-width="4.500" fill="none" stroke-linecap="round" />;
+    const r = up ? 10.500 : mood === 'focus' ? 8 : 8.800, dx = think ? 2.500 : 0, dy = think ? -2.500 : 0;
+    return <g class="eye" style={{ transformOrigin: `${x}px ${eyeY}px` }}><circle cx={x + dx} cy={eyeY + dy} r={r} fill={p.eye} /><circle cx={x + dx + 3} cy={eyeY + dy - 3.500} r={r * .33} fill="#fff" /><circle cx={x + dx - 3} cy={eyeY + dy + 3.500} r={r * .17} fill="#fff" opacity=".7" /></g>;
+  };
+  const mouth = { happy: <path d="M83 101q17 15 34 0" />, think: <path d="M91 106q9-5 18 1" />, wow: <path d="M88 101q12-3 24 0c1 17-25 17-24 0Z" fill="#8A2B45" />, sad: <path d="M88 110q12-10 24 0" />, sleep: <path d="M93 104q7 5 14 0" />, focus: <path d="M88 105q12 5 24-1" /> }[mood];
+  return (
+    <svg class={`lotte ${still ? 'still' : ''} m-${mood}`} width={size} height={size} viewBox="0 0 200 200" role="img" aria-label="Lotte, das Axolotl">
+      {split && <defs><linearGradient id={`s${id}`} gradientUnits="userSpaceOnUse" x1="99.500" x2="100.500" y1="0" y2="0"><stop offset="0" stop-color="#FBE1E0" /><stop offset="1" stop-color="#4A4660" /></linearGradient></defs>}
+      <g class="tail"><path d="M116 170c30 12 66-2 66-38 0-20-22-24-28-8-5 15-16 22-36 20Z" fill={p.shade} /><path d="M124 162c24 7 48-4 50-30 0-9-10-11-13-2-6 17-20 24-37 23Z" fill={split ? '#6A6480' : p.body} /></g>
+      <Gill x={48} y={98} a={-104} len={35} p={p} i={0} /><Gill x={46} y={80} a={-74} len={40} p={p} i={1} /><Gill x={56} y={63} a={-46} len={36} p={p} i={2} />
+      <Gill x={152} y={98} a={104} len={35} p={p} i={3} /><Gill x={154} y={80} a={74} len={40} p={p} i={4} /><Gill x={144} y={63} a={46} len={36} p={p} i={5} />
+      <g fill={p.shade}><ellipse cx="80" cy="183" rx="15" ry="8" /><ellipse cx="120" cy="183" rx="15" ry="8" /></g>
+      <path d="M70 122c-11 26-7 62 30 62s41-36 30-62Z" fill={body} /><path d="M82 140c-5 18-1 36 18 36s23-18 18-36Z" fill={p.belly} opacity=".9" />
+      <g stroke={split ? '#FBE1E0' : p.body} stroke-width="14" stroke-linecap="round" fill="none"><path class="arm-l" d={up ? 'M70 138Q48 134 42 118' : 'M71 140Q56 150 54 162'} /><path class="arm-r" stroke={split ? '#4A4660' : undefined} d={up ? 'M130 138q22-4 28-20' : think ? 'M130 146q10-8-8-20' : 'M129 140q15 10 17 22'} /></g>
+      <path d="M100 42c43 0 68 22 68 49 0 28-28 43-68 43S32 119 32 91c0-27 25-49 68-49Z" fill={body} />
+      <path d="M40 112c12 15 34 22 60 22s48-7 60-22c-14 10-36 14-60 14s-46-4-60-14Z" fill={p.shade} opacity=".55" />
+      {p.spots && <g fill={p.spots} opacity=".75"><circle cx="70" cy="60" r="4" /><circle cx="84" cy="53" r="2.600" /><circle cx="126" cy="57" r="4.500" /><circle cx="141" cy="67" r="2.800" /><circle cx="107" cy="50" r="2.400" /><circle cx="59" cy="72" r="2.400" /><circle cx="78" cy="152" r="2.600" /><circle cx="124" cy="158" r="3" /></g>}
+      <ellipse cx="54" cy="105" rx="10" ry="6" fill={p.cheek} opacity=".65" /><ellipse cx="146" cy="105" rx="10" ry="6" fill={p.cheek} opacity=".65" />
+      {eye(-1)}{eye(1)}
+      <g stroke={p.line} stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round">{mouth}{mood === 'sad' && <path d="M56 73l16-5M144 73l-16-5" />}{mood === 'focus' && <path d="M57 72l19 5M143 72l-19 5" />}{think && <path d="M56 70q10-6 19-2M126 65q10-4 18 4" />}</g>
+      {item === 'brille' && <g fill="#ffffff30" stroke="#2A2F45" stroke-width="4"><circle cx="67" cy="88" r="18" /><circle cx="133" cy="88" r="18" /><path d="M85 86q15-7 30 0M49 84l-12-3M151 84l12-3" fill="none" /></g>}
+      {item === 'stetho' && <g fill="none" stroke="#2F4A63" stroke-width="5" stroke-linecap="round"><path d="M70 128c2 22 20 30 30 30s28-8 30-30" /><path d="M100 158v9" /><circle cx="100" cy="172" r="6.500" fill="#D7DEE8" /></g>}
+      {item === 'haube' && <g><path d="M47 62C52 26 78 18 100 18s48 8 53 44c-14-9-33-12-53-12s-39 3-53 12Z" fill="#3FA796" /><path d="M47 62c14-9 33-12 53-12s39 3 53 12c2 5-2 8-5 6-14-7-30-10-48-10s-34 3-48 10c-3 2-7-1-5-6Z" fill="#2F8577" /><path d="M70 33q4-5 9-6M112 25q9 1 15 5" stroke="#7FD0C2" stroke-width="4" stroke-linecap="round" fill="none" /></g>}
+      {item === 'lampe' && <g><path d="M40 66q60-28 120 0" stroke="#2A2F45" stroke-width="8" fill="none" stroke-linecap="round" /><circle cx="100" cy="50" r="13" fill="#D7DEE8" stroke="#2A2F45" stroke-width="4" /><circle cx="100" cy="50" r="6.500" fill="#FFF3B0" /><path d="M100 50 70 8h60Z" fill="#FFF3B0" opacity=".22" /></g>}
+      {item === 'krone' && <g><path d="m68 48-6-32 20 13 18-21 18 21 20-13-6 32q-32-9-64 0Z" fill="#F7B92E" stroke="#C98912" stroke-width="3" stroke-linejoin="round" /><circle cx="100" cy="31" r="5" fill="#D93862" /></g>}
+      {mood === 'sleep' && <g class="zzz" fill={p.line} font-family="Gabarito Variable, sans-serif" font-weight="700"><text x="158" y="48" font-size="20">z</text><text x="172" y="30" font-size="14">z</text></g>}
+    </svg>
+  );
+}

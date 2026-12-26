@@ -1,5 +1,5 @@
 /** Schlanker IndexedDB-Zugriff. Fehlt IndexedDB (z. B. privater Modus), arbeitet die App im Arbeitsspeicher weiter. */
-export const STORES = ['kv', 'attempts', 'sessions', 'exams', 'review', 'days'] as const;
+export const STORES = ['kv', 'attempts', 'exams', 'review', 'days'] as const;
 export type Store = (typeof STORES)[number];
 const NAME = 'medizinertest-academy', VERSION = 1;
 let conn: Promise<IDBDatabase | null> | undefined;
@@ -15,7 +15,6 @@ function open(): Promise<IDBDatabase | null> {
         const d = q.result;
         d.createObjectStore('kv');
         d.createObjectStore('attempts', { keyPath: 'id', autoIncrement: true }).createIndex('at', 'at');
-        d.createObjectStore('sessions', { keyPath: 'id', autoIncrement: true });
         d.createObjectStore('exams', { keyPath: 'id' });
         d.createObjectStore('review', { keyPath: 'id' });
         d.createObjectStore('days', { keyPath: 'day' });
@@ -42,7 +41,7 @@ export async function write(ops: Write[]): Promise<void> {
   if (!ops.length) return;
   const d = await open();
   if (!d) {
-    for (const o of ops) { if (o.del !== undefined) mem[o.s].delete(o.del); else { const v = o.v as Record<string, unknown>; const k = o.k ?? (v[o.s === 'days' ? 'day' : 'id'] as IDBValidKey | undefined) ?? auto++; mem[o.s].set(k, o.s === 'kv' ? v : { ...v, ...(o.s === 'attempts' || o.s === 'sessions' ? { id: k } : {}) }); } }
+    for (const o of ops) { if (o.del !== undefined) mem[o.s].delete(o.del); else { const v = o.v as Record<string, unknown>; const k = o.k ?? (v[o.s === 'days' ? 'day' : 'id'] as IDBValidKey | undefined) ?? auto++; mem[o.s].set(k, o.s === 'kv' ? v : { ...v, ...(o.s === 'attempts' ? { id: k } : {}) }); } }
     return;
   }
   const t = d.transaction([...new Set(ops.map(o => o.s))], 'readwrite');

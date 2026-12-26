@@ -1,0 +1,129 @@
+import type { ComponentChildren } from 'preact';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { feedbackLine, TRAPS } from '../core/coach';
+import type { Mode } from '../core/model';
+import { isMemo } from '../core/rounds';
+import { getTask, templates } from '../core/tasks';
+import type { AreaId, Step, Task, Trap } from '../core/types';
+import { newSeed } from '../lib/rng';
+import { play } from '../lib/sound';
+import { settings } from '../state/settings';
+import { hold, record, recordGrid, recordMany, state } from '../state/store';
+import { Icon } from './icons';
+import { Lotte } from './lotte';
+import { Clock, Figures, GridBoard, Persons, useCountdown } from './memo';
+import { inline } from './rich';
+import { Solution, TaskView } from './task';
+import { Bar, Btn, Sheet } from './ui';
+
+export interface Res { task?: Task; choice: number | null; ok: boolean; secs: number; budget: number; area: AreaId; skill: string; diff: number; trap?: Trap; points: number; of: number }
+export interface Outcome { results: Res[]; share: number; xp: number; used?: number; timeout?: boolean }
+const sum = (rs: Res[]) => { const of = rs.reduce((s, r) => s + r.of, 0); return of ? rs.reduce((s, r) => s + r.points, 0) / of : 0; };
+export const Me = ({ mood, size = 64 }: { mood: Parameters<typeof Lotte>[0]['mood']; size?: number }) => { const a = state().p.avatar; return <Lotte mood={mood} size={size} morph={a.morph} item={a.item} />; };
+
+export function Quit({ onStay, onQuit, text }: { onStay: () => void; onQuit: () => void; text: string }) {
+  return <Sheet label="Beenden?" onClose={onStay}><div class="center"><Me mood="sad" size={110} /><h2>Schon aufhören?</h2><p class="mut">{text}</p></div><div class="stack"><Btn full onClick={onStay}>Weitermachen</Btn><Btn full kind="ghost" onClick={onQuit}>Beenden</Btn></div></Sheet>;
+}
+export function PlayBar({ v, onQuit, children, tag }: { v: number; onQuit: () => void; children?: ComponentChildren; tag?: ComponentChildren }) {
+  return <div class="playbar"><button type="button" class="round plain" aria-label="Beenden" onClick={onQuit}><Icon n="x" /></button><Bar v={v} />{tag}{children}</div>;
+}
+/** Zeit, die wirklich auf der Seite verbracht wurde */
+export function useStopwatch(key: unknown) {
+  const t = useRef({ acc: 0, on: Date.now() });
+  useMemo(() => { t.current = { acc: 0, on: Date.now() }; }, [key]);
+  useEffect(() => { const f = () => { if (document.hidden) { t.current.acc += Date.now() - t.current.on; } else t.current.on = Date.now(); }; document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f); }, []);
+  return () => Math.max(.3, (t.current.acc + (document.hidden ? 0 : Date.now() - t.current.on)) / 1000);
+}
+
+/** Übungsphase: sofortige Rückmeldung, falsche Aufgaben kommen am Ende noch einmal. */
+export function Practice({ steps: init, mode, onDone, onExit, timed }: { steps: Step[]; mode: Mode; onDone: (o: Outcome) => void; onExit: () => void; timed?: boolean }) {
+  const [steps, setSteps] = useState(init), [i, setI] = useState(0), [choice, setChoice] = useState<number | null>(null), [fb, setFb] = useState<{ ok: boolean; xp: number; trap?: Trap; line: string; late?: boolean } | null>(null), [quit, setQuit] = useState(false);
+  const res = useRef<Res[]>([]), xp = useRef(0), run = useRef(0), secs = useStopwatch(i), s = steps[i], sheet = useRef<HTMLDivElement>(null);
+  useEffect(() => { hold(true); return () => hold(false); }, []);
+  useEffect(() => { scrollTo(0, 0); }, [i]);
+  const next = () => { setFb(null); setChoice(null); if (i + 1 >= steps.length) onDone({ results: res.current, share: sum(res.current), xp: xp.current }); else setI(i + 1); };
+  const check = (late = false) => {
+    if (s.t !== 'task' || fb) return; const c = choice; if (c === null && !late) return;
+    const t = s.task, used = secs(), r = record({ task: t, choice: c ?? -1, secs: used, mode });
+    run.current = r.ok ? run.current + 1 : 0; xp.current += r.xp; play(r.ok ? 'right' : 'wrong');
+    if (!s.filler && !s.again) res.current.push({ task: t, choice: c, ok: r.ok, secs: used, budget: t.secs, area: t.area, skill: t.skill, diff: t.diff, trap: r.trap, points: r.ok ? 1 : 0, of: 1 });
+    setFb({ ok: r.ok, xp: r.xp, trap: r.trap, late, line: late ? 'Die Zeit ist um.' : feedbackLine(r.ok, r.trap, run.current, used > t.secs * 1.3, t.seed) });
+    if (!r.ok && !s.again && !s.filler && !['fakten', 'figuren', 'text'].includes(t.area) && steps.length < 26) {
+      const dyn = templates(t.area).find(x => x.id === t.tpl)?.dynamic;
+      setSteps(z => [...z, { t: 'task', task: dyn ? getTask(`${t.tpl}#${newSeed()}`) : t, again: true }]);
+    }
+  };
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key !== 'Enter' || quit || s.t !== 'task') return; const el = e.target as HTMLElement; if (el.closest('.dock,.fb,.sheet')) return; e.preventDefault(); if (fb) next(); else check(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); });
+  useEffect(() => { if (fb) sheet.current?.focus({ preventScroll: true }); }, [fb]);
+  const left = useCountdown(s.t === 'task' ? s.task.secs : 1, !!timed && s.t === 'task' && !fb, () => check(true), i);
+  const tag = s.t === 'task' && (s.again ? <span class="tag">Noch einmal</span> : s.back ? <span class="tag">Rückblick</span> : s.filler ? <span class="tag">Ablenkung</span> : null);
+  return (
+    <div class={`play ${fb ? 'has-fb' : ''}`} style={{ '--h': 350 } as Record<string, number>}>
+      <PlayBar v={(i + (fb ? 1 : 0)) / steps.length} onQuit={() => setQuit(true)}>{timed && s.t === 'task' && !fb && <Clock left={left} />}</PlayBar>
+      <main class="play-main" key={i}>
+        {tag && <div class="tagline">{tag}</div>}
+        {s.t === 'task' ? <TaskView task={s.task} choice={choice} choose={setChoice} solved={!!fb} /> : <Memo s={s} onDone={(r, x) => { if (r) { res.current.push(r); xp.current += x; } next(); }} mode={mode} />}
+      </main>
+      {s.t === 'task' && !fb && <div class="dock"><Btn full disabled={choice === null} onClick={() => check()}>Prüfen</Btn></div>}
+      {fb && s.t === 'task' && <div class={`fb ${fb.ok ? 'ok' : 'no'}`} role="status" tabIndex={-1} ref={sheet}>
+        <div class="fb-in"><div class="fb-h"><span class="fb-ic"><Icon n={fb.ok ? 'check' : 'x'} s={22} w={3} /></span><h2>{fb.line}</h2>{fb.xp > 0 && <span class="xp">+{fb.xp} XP</span>}</div>
+          <Solution task={s.task} choice={choice} />
+          {fb.trap && <div class="trap"><Me mood="think" size={54} /><p><b>{TRAPS[fb.trap].name}.</b> {inline(TRAPS[fb.trap].fix)}</p></div>}
+        </div><div class="fb-b"><Btn full kind="white" onClick={next}>{i + 1 >= steps.length ? 'Zum Ergebnis' : 'Weiter'}</Btn></div></div>}
+      {quit && <Quit onStay={() => setQuit(false)} onQuit={onExit} text="Deine Antworten zählen trotzdem. Die Runde beginnt beim nächsten Mal neu." />}
+    </div>
+  );
+}
+function Memo({ s, onDone, mode }: { s: Step; onDone: (r: Res | null, xp: number) => void; mode: Mode }) {
+  if (s.t === 'persons') return <Persons seed={s.seed} n={s.n} secs={s.secs} onDone={() => onDone(null, 0)} />;
+  if (s.t === 'figures') return <Figures seed={s.seed} n={s.n} secs={s.secs} onDone={() => onDone(null, 0)} />;
+  if (s.t === 'grid') return <GridBoard key={s.seed} seed={s.seed} rule={s.rule} diff={s.diff} secs={s.secs} onDone={(g, used) => { const xp = recordGrid(s.rule, s.diff, g.score, used, s.secs, s.seed, mode); onDone({ choice: null, ok: g.score >= .75, secs: used, budget: s.secs, area: 'konz', skill: s.rule, diff: s.diff, points: g.score * s.points, of: s.points }, xp); }} />;
+  return null;
+}
+
+/** Blättern durch zusammenhängende Aufgaben: Überspringen, Markieren, Zurückgehen */
+export function Pager({ tasks, cur, setCur, ans, choose, mark, toggle, end, endLabel }: { tasks: Task[]; cur: number; setCur: (i: number) => void; ans: (number | undefined)[]; choose: (i: number) => void; mark: boolean[]; toggle: () => void; end: () => void; endLabel: string }) {
+  const [grid, setGrid] = useState(false), strip = useRef<HTMLDivElement>(null), t = tasks[cur];
+  useEffect(() => { const e = strip.current?.children[cur] as HTMLElement | undefined; if (e && strip.current) strip.current.scrollTo({ left: e.offsetLeft - strip.current.clientWidth / 2 + 20, behavior: 'smooth' }); scrollTo(0, 0); }, [cur]);
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (/INPUT|SELECT/.test((e.target as HTMLElement).tagName)) return; if (e.key === 'ArrowRight' && cur < tasks.length - 1) setCur(cur + 1); if (e.key === 'ArrowLeft' && cur) setCur(cur - 1); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); });
+  const cls = (i: number) => `${ans[i] !== undefined ? 'a' : ''} ${mark[i] ? 'm' : ''} ${i === cur ? 'c' : ''}`;
+  return <>
+    <div class="strip-w"><div class="strip" ref={strip}>{tasks.map((x, i) => <button type="button" key={x.id} class={cls(i)} aria-label={`Aufgabe ${i + 1}${ans[i] !== undefined ? ', beantwortet' : ''}${mark[i] ? ', markiert' : ''}`} aria-current={i === cur ? 'step' : undefined} onClick={() => setCur(i)}>{i + 1}</button>)}</div>{tasks.length > 8 && <button type="button" class="round plain" aria-label="Übersicht" onClick={() => setGrid(true)}><Icon n="grid" s={20} /></button>}</div>
+    <main class="play-main" key={t.id}><TaskView task={t} choice={ans[cur] ?? null} choose={choose} /></main>
+    <div class="dock pager"><button type="button" class="round" aria-label="Vorige Aufgabe" disabled={!cur} onClick={() => setCur(cur - 1)}><Icon n="left" /></button><button type="button" class={`round ${mark[cur] ? 'on' : ''}`} aria-pressed={mark[cur]} aria-label="Zum späteren Ansehen markieren" onClick={toggle}><Icon n="bookmark" s={20} fill={mark[cur]} /></button>{cur < tasks.length - 1 ? <Btn full onClick={() => setCur(cur + 1)}>{ans[cur] === undefined ? 'Überspringen' : 'Weiter'}</Btn> : <Btn full onClick={end}>{endLabel}</Btn>}</div>
+    {grid && <Sheet label="Aufgabenübersicht" onClose={() => setGrid(false)}><h2>Übersicht</h2><div class="ov">{tasks.map((x, i) => <button type="button" key={x.id} class={cls(i)} onClick={() => { setCur(i); setGrid(false); }}>{i + 1}</button>)}</div><p class="mut ov-l"><i class="a" /> beantwortet <i class="m" /> markiert <i /> offen</p><Btn full kind="soft" onClick={() => { setGrid(false); end(); }}>{endLabel}</Btn></Sheet>}
+  </>;
+}
+
+/** Abschlusstest: Zeitlimit, keine Hilfe, keine Rückmeldung bis zur Auswertung */
+export function TestRun({ steps, secs, onDone, onExit }: { steps: Step[]; secs: number; onDone: (o: Outcome) => void; onExit: () => void }) {
+  // Abschnitte: Merkphase oder zusammenhängender Aufgabenblock
+  const parts = useMemo(() => { const out: Step[][] = []; steps.forEach(s => { const l = out[out.length - 1]; if (!isMemo(s) && l && !isMemo(l[0]) && !!(l[0].t === 'task' && l[0].filler) === !!(s.t === 'task' && s.filler)) l.push(s); else out.push([s]); }); return out; }, [steps]);
+  const [part, setPart] = useState(0), [cur, setCur] = useState(0), [ans, setAns] = useState<Record<string, number>>({}), [mark, setMark] = useState<Record<string, boolean>>({}), [quit, setQuit] = useState(false), [ask, setAsk] = useState(false);
+  const time = useRef<Record<string, number>>({}), grids = useRef<Res[]>([]), xp = useRef(0), left = useRef(secs), over = useRef(false), [, tick] = useState(0);
+  const p = parts[part], memo = isMemo(p[0]), tasks = memo ? [] : p.map(s => (s as Extract<Step, { t: 'task' }>).task), key = `${part}:${cur}`;
+  useEffect(() => { hold(true); return () => hold(false); }, []);
+  const finish = (timeout = false) => {
+    if (over.current) return; over.current = true;
+    const list: { task: Task; k: string; filler?: boolean }[] = parts.flatMap((q, a) => (isMemo(q[0]) ? [] : q.map((s, b) => ({ task: (s as Extract<Step, { t: 'task' }>).task, k: `${a}:${b}`, filler: (s as Extract<Step, { t: 'task' }>).filler }))));
+    const done = list.filter(l => ans[l.k] !== undefined), rec = recordMany(done.map(l => ({ task: l.task, choice: ans[l.k], secs: time.current[l.k] ?? l.task.secs, mode: 'test' as const }))), by = new Map(done.map((l, i) => [l.k, rec[i]]));
+    const rs: Res[] = list.filter(l => !l.filler).map(l => { const r = by.get(l.k), t = l.task; return { task: t, choice: ans[l.k] ?? null, ok: !!r?.ok, secs: time.current[l.k] ?? 0, budget: t.secs, area: t.area, skill: t.skill, diff: t.diff, trap: r?.trap, points: r?.ok ? 1 : 0, of: 1 }; });
+    const all = [...grids.current, ...rs]; onDone({ results: all, share: sum(all), xp: xp.current + rec.reduce((s, r) => s + r.xp, 0), used: secs - left.current, timeout });
+  };
+  useEffect(() => {
+    if (memo) return; let last = Date.now();
+    const id = setInterval(() => { const n = Date.now(), d = (n - last) / 1000; last = n; left.current -= d; time.current[key] = (time.current[key] ?? 0) + d; if (left.current <= 0) { clearInterval(id); play('fail'); finish(true); } else tick(x => x + 1); }, 250);
+    return () => clearInterval(id);
+  }, [key, memo, ans]);
+  const nextPart = () => { if (part + 1 >= parts.length) finish(); else { setPart(part + 1); setCur(0); setAsk(false); scrollTo(0, 0); } };
+  const open = tasks.filter((_, i) => ans[`${part}:${i}`] === undefined).length, lastPart = part + 1 >= parts.length, total = steps.length, done = Object.keys(ans).length + parts.slice(0, part).filter(q => isMemo(q[0])).length;
+  return (
+    <div class="play test">
+      <PlayBar v={done / total} onQuit={() => setQuit(true)}>{!memo && settings().timer && <Clock left={left.current} />}{!memo && !settings().timer && left.current < 60 && <Clock left={left.current} />}</PlayBar>
+      {memo ? <main class="play-main"><Memo key={part} s={p[0]} mode="test" onDone={(r, x) => { if (r) { grids.current.push(r); xp.current += x; } nextPart(); }} /></main>
+        : <Pager tasks={tasks} cur={cur} setCur={setCur} ans={tasks.map((_, i) => ans[`${part}:${i}`])} choose={i => setAns(a => ({ ...a, [key]: i }))} mark={tasks.map((_, i) => !!mark[`${part}:${i}`])} toggle={() => setMark(m => ({ ...m, [key]: !m[key] }))} end={() => (open ? setAsk(true) : nextPart())} endLabel={lastPart ? 'Test abgeben' : 'Weiter'} />}
+      {ask && <Sheet label="Abgeben?" onClose={() => setAsk(false)}><h2>{open === 1 ? 'Eine Aufgabe ist noch offen' : `${open} Aufgaben sind noch offen`}</h2><p class="mut">Falsche Antworten kosten keine Punkte. Raten lohnt sich also immer.</p><div class="stack"><Btn full onClick={() => { setAsk(false); setCur(tasks.findIndex((_, i) => ans[`${part}:${i}`] === undefined)); }}>Zur offenen Aufgabe</Btn><Btn full kind="ghost" onClick={nextPart}>{lastPart ? 'Trotzdem abgeben' : 'Trotzdem weiter'}</Btn></div></Sheet>}
+      {quit && <Quit onStay={() => setQuit(false)} onQuit={onExit} text="Ein abgebrochener Test wird nicht gewertet." />}
+    </div>
+  );
+}

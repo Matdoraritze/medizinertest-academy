@@ -1,0 +1,47 @@
+import { useEffect, useRef, useState } from 'preact/hooks';
+import type { Task } from '../core/types';
+import { play } from '../lib/sound';
+import { Figure, Passage } from './figure';
+import { Icon } from './icons';
+import { inline, Rich } from './rich';
+import { Seg } from './ui';
+
+const L = ['A', 'B', 'C', 'D', 'E', 'F'], ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
+/** Darstellung einer Aufgabe. solved: Lösung einblenden */
+export function TaskView({ task: t, choice, choose, solved }: { task: Task; choice: number | null; choose?: (i: number) => void; solved?: boolean }) {
+  const [pane, setPane] = useState<'text' | 'frage'>('text'), passage = t.figure?.k === 'passage' ? t.figure : null, pid = passage?.id;
+  const qref = useRef<HTMLDivElement>(null);
+  const last = useRef(pid);
+  useEffect(() => { if (last.current !== pid) { last.current = pid; setPane('text'); } }, [pid]);
+  useEffect(() => {
+    if (!choose || solved) return;
+    const k = (e: KeyboardEvent) => { if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement).tagName)) return; const i = /^[1-5]$/.test(e.key) ? +e.key - 1 : L.indexOf(e.key.toUpperCase()); if (i >= 0 && i < t.options.length) { play('tap'); choose(i); } };
+    addEventListener('keydown', k); return () => removeEventListener('keydown', k);
+  }, [t.id, solved, choose]);
+  const figs = t.options.some(o => o.fig), short = !figs && t.options.every(o => o.t.length <= 2), okFig = t.options[t.answer].fig;
+  const spots = okFig?.k === 'pattern' && okFig.crop ? [okFig.crop] : undefined;
+  const q = (
+    <div class="q" ref={qref}>
+      {!passage && t.figure && <Figure f={t.figure} solved={solved} spots={spots} />}
+      {t.stem && <Rich text={t.stem} cls="stem" />}
+      {t.statements && <ol class="stmts">{t.statements.map((s, i) => <li key={i}><b>{ROM[i]}</b><span>{inline(s)}</span></li>)}</ol>}
+      {t.ask && <Rich text={t.ask} cls="ask" />}
+      <div class={`opts ${figs ? 'figs' : short ? 'short' : ''}`} role="radiogroup" aria-label="Antworten">
+        {t.options.map((o, i) => {
+          const st = solved ? (o.ok ? 'ok' : i === choice ? 'no' : 'off') : i === choice ? 'sel' : '';
+          return <button type="button" key={i} role="radio" aria-checked={i === choice} class={`opt ${st}`} disabled={solved || !choose} onClick={() => { play('tap'); choose?.(i); }}>
+            {o.fig ? <><Figure f={o.fig} solved={solved} small /><span class="ol">{o.t}</span></> : <><span class="ol">{solved && o.ok ? <Icon n="check" s={18} w={3} /> : solved && i === choice ? <Icon n="x" s={18} w={3} /> : short ? o.t : L[i]}</span>{!short && <span class="ot">{inline(o.t)}</span>}</>}
+            {solved && (o.ok || i === choice) && <span class="sr">{o.ok ? ' – richtig' : ' – deine Antwort, falsch'}</span>}
+          </button>;
+        })}
+      </div>
+    </div>
+  );
+  if (!passage) return <div class="task">{q}</div>;
+  return <div class={`task two p-${pane}`}><div class="paneseg"><Seg label="Ansicht" opts={[['text', 'Text'], ['frage', 'Frage']]} v={pane} set={setPane} /></div><div class="pane-t"><Passage f={passage} /><button type="button" class="toq" onClick={() => setPane('frage')}>Zur Frage <Icon n="right" s={18} /></button></div><div class="pane-q">{q}</div></div>;
+}
+/** Lösungsteil einer Aufgabe: warum falsch, warum richtig */
+export function Solution({ task: t, choice }: { task: Task; choice: number | null }) {
+  const o = choice === null ? undefined : t.options[choice], right = t.options[t.answer], plainOpt = !right.fig && right.t.length > 2;
+  return <div class="sol">{o && !o.ok && o.why && <div class="why"><b>Deine Wahl</b><Rich text={o.why} /></div>}{!o?.ok && plainOpt && <div class="why r"><b>Richtig</b><Rich text={right.t} /></div>}<Rich text={t.explain} /></div>;
+}

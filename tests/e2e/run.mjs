@@ -14,7 +14,7 @@ const full = () => { const p = emptyProfile(day); Object.assign(p, { onboarded: 
 const importIt = async (p, data) => { await nav(p, '#/einstellungen'); await p.locator('input[type=file]').setInputFiles(json(data)); await p.locator('.sheet .btn', { hasText: 'Ersetzen' }).click(); await p.locator('.okmsg').waitFor(); };
 /** Meldet Elemente, die über den Bildschirmrand ragen – auch wenn die Seite sie abschneidet */
 /** Misst die Endlage: Hereinfliegende Überschriften werden vorher zu Ende geführt */
-const wideNow = p => p.evaluate(() => { document.querySelectorAll('.b-fx h1,.b-name h1,.fin-ally,.fin-card,.fin-crowd>span').forEach(e => e.getAnimations().forEach(a => a.finish())); const w = Math.min(document.documentElement.clientWidth, screen.width); if (document.documentElement.scrollWidth > w) return `Seite ${document.documentElement.scrollWidth}`; const e = [...document.querySelectorAll('.view *')].find(x => { const r = x.getBoundingClientRect(); return r.width > 1 && r.height > 1 && (r.right > w + 1 || r.left < -1) && !x.closest('.strip,.fld *,.tbl-s,.bubbles,.water,.waves,.bub,svg,.party,.zoom,.arena-bg,.finrun .bossbox,.dawn-bg,.fin-bg,.b-hero>.boss-art,.veil,.shot,.rings,.finale,.ghost,.fly'); }); if (!e) return ''; const r = e.getBoundingClientRect(); return `${e.tagName}.${e.className} ${Math.round(r.left)}–${Math.round(r.right)}`; });
+const wideNow = p => p.evaluate(() => { document.querySelectorAll('.b-fx h1,.b-name h1,.fin-ally,.fin-card,.fin-crowd>span').forEach(e => e.getAnimations().forEach(a => a.finish())); const w = Math.min(document.documentElement.clientWidth, screen.width); if (document.documentElement.scrollWidth > w) return `Seite ${document.documentElement.scrollWidth}`; const e = [...document.querySelectorAll('.view *')].find(x => { const r = x.getBoundingClientRect(); return r.width > 1 && r.height > 1 && (r.right > w + 1 || r.left < -1) && !x.closest('.gast,.strip,.fld *,.tbl-s,.bubbles,.water,.waves,.bub,svg,.party,.zoom,.arena-bg,.finrun .bossbox,.dawn-bg,.fin-bg,.b-hero>.boss-art,.veil,.shot,.rings,.finale,.ghost,.fly'); }); if (!e) return ''; const r = e.getBoundingClientRect(); return `${e.tagName}.${e.className} ${Math.round(r.left)}–${Math.round(r.right)}`; });
 /** Liest einen Text, sobald hochzählende Zahlen stehen geblieben sind */
 const still = async l => { let a = '', b = await l.innerText(); for (let i = 0; i < 20 && a !== b; i++) { a = b; await l.page().waitForTimeout(250); b = await l.innerText(); } return b; };
 const wide = async p => { const a = await wideNow(p); if (!a) return ''; await p.waitForTimeout(450); return wideNow(p); };
@@ -223,7 +223,7 @@ S.bewegung = async () => {
   await p.locator('.port-l').nth(3).click(); await p.waitForSelector('.dive'); ok(p.url().endsWith(to), 'Bullauge führt woanders hin'); await p.waitForTimeout(900); ok(await p.evaluate(() => window.__g) === 1, 'Übergang fehlt'); ok(await left() === 0, 'Abbild der alten Seite bleibt liegen'); ok(await p.locator('.view').count() === 1, 'Zwei Seiten gleichzeitig'); ok(await p.evaluate(() => document.documentElement.className === '' && getComputedStyle(document.querySelector('.view')).clipPath === 'none'), 'Übergang räumt nicht auf');
   await p.goBack(); await p.waitForSelector('.acards'); await p.waitForTimeout(900); ok(await left() === 0, 'Abbild bleibt nach dem Zurückgehen'); const back = await p.evaluate(() => scrollY); ok(Math.abs(back - y) < 4, `Rückkehr an andere Stelle (${y} / ${back})`);
   for (const h of ['#/lernen/quanti', '#/', '#/lernen', '#/lernen/natwi', '#/lernen']) await p.evaluate(x => { location.hash = x; }, h); await p.waitForTimeout(900); ok(await left() === 0 && await p.locator('.view').count() === 1, 'Schnelles Blättern lässt Reste zurück');
-  await nav(p, '#/play/free/quanti/1/5/0'); if (await p.locator('.intro .btn').count()) await p.locator('.intro .btn').first().click(); const wasXp = await p.evaluate(() => 0); await practice(E, p, 1); await p.waitForSelector('.wallet'); await p.waitForTimeout(4200); const num = async s => +(await p.locator(s).innerText()).replace(/\D/g, ''); const shown = await num('.w-xp .cnt'), gain = await num('.r-xp .cnt'); ok(gain > 0 && shown > wasXp, 'Belohnung zählt nicht hoch'); ok(await left() === 0, 'Fliegende Perlen bleiben hängen'); await party(p); await nav(p, '#/'); await p.waitForTimeout(1500); const lv = await p.locator('.lv').innerText(); ok(lv.replace(/\D/g, '').length > 0, 'Startseite ohne XP'); await fits(p, 'Startseite nach Belohnung läuft über');
+  await nav(p, '#/play/free/quanti/1/5/0'); if (await p.locator('.intro .btn').count()) await p.locator('.intro .btn').first().click(); const wasXp = await p.evaluate(() => 0); await practice(E, p, 1); await p.waitForSelector('.wallet'); ok(await p.locator('.r-xp').count() === 0, 'XP stehen schon vor dem Öffnen da'); await p.locator('.muschel').click(); await p.waitForTimeout(4200); const num = async s => +(await p.locator(s).innerText()).replace(/\D/g, ''); const shown = await num('.w-xp .cnt'), gain = await num('.r-xp .cnt'); ok(gain > 0 && shown > wasXp, 'Belohnung zählt nicht hoch'); ok(await left() === 0, 'Fliegende Perlen bleiben hängen'); await party(p); await nav(p, '#/'); await p.waitForTimeout(1500); const lv = await p.locator('.lv').innerText(); ok(lv.replace(/\D/g, '').length > 0, 'Startseite ohne XP'); await fits(p, 'Startseite nach Belohnung läuft über');
   await nav(p, '#/einstellungen'); await p.evaluate(() => { document.documentElement.dataset.motion; }); d.settings.motion = 'less'; await importIt(p, d); await watch(); await nav(p, '#/lernen'); await p.locator('.port-l').first().click(); await p.waitForSelector('.dive'); await p.waitForTimeout(200); ok(await p.evaluate(() => window.__g) === 0, 'Übergang trotz weniger Bewegung'); await nav(p, '#/play/free/quanti/1/5/0'); if (await p.locator('.intro .btn').count()) await p.locator('.intro .btn').first().click(); await practice(E, p, 0); ok(await p.locator('.fly').count() === 0, 'Perlen fliegen trotz weniger Bewegung'); report('Bewegung', errs); await p.context().close();
 };
 // Jede Lektion jedes Bereichs: alle Lernkarten durchklicken, Übung und Test öffnen
@@ -236,7 +236,7 @@ for (const a of AREAS) S[`lektionen-${a.id}`] = async () => {
 };
 /* ── Update 4 ── */
 /** Ein frisches Profil mit den nötigsten Angaben */
-const data = (over = {}, set = {}) => { const d = full(), p = emptyProfile(day); Object.assign(p, { onboarded: true, name: 'Test', count: { ...p.count, answers: 40 }, rec: { 'neu:5': 1, lotte: 1 } }, over); d.kv.profile = p; d.settings = { ...d.settings, motion: 'less', sure: false, ...set }; return d; };
+const data = (over = {}, set = {}) => { const d = full(), p = emptyProfile(day); Object.assign(p, { onboarded: true, name: 'Test', count: { ...p.count, answers: 40 }, rec: { 'neu:6': 1, album: 1, lotte: 1 } }, over); d.kv.profile = p; d.settings = { ...d.settings, motion: 'less', sure: false, ...set }; return d; };
 /** Beantwortet die sichtbare Aufgabe, ohne auf Weiter zu tippen */
 const pickOpt = async (p, right) => { const id = await p.locator('[data-task]').first().getAttribute('data-task'), t = E.getTask(id); if (await p.locator('.toq').isVisible().catch(() => false)) await p.locator('.toq').click(); const o = p.locator('.play-main .opt'); if (right) await o.nth(t.answer).click(); else for (let i = 0; i < t.options.length; i++) if (i !== t.answer && await o.nth(i).isEnabled()) { await o.nth(i).click(); break; } return t; };
 /** Kämpft gegen Blackout: Die ersten „hits“ Aufgaben sind richtig */
@@ -377,6 +377,114 @@ for (const l of LABORE) S[`v5-labor-${l.id}`] = async () => {
 S['v5-nacht'] = async () => {
   // Belohnung der Albträume im Shop
   const errs = [], p = await open(E, IPHONE, { errs }), d = full(); await importIt(p, d); await nav(p, '#/shop'); const it = p.locator('.item', { hasText: 'Sternenhaut' }); ok(await it.count() === 1 && await it.locator('.btn').count() === 0, 'Sternenhaut ist ohne Albtraum zu haben'); d.kv.profile.rec['alb:natwi'] = 2; d.kv.profile.trophies = { ...d.kv.profile.trophies, alb1: day }; await importIt(p, d); await nav(p, '#/shop'); await it.locator('.btn').click(); ok(await p.locator('.item.sel', { hasText: 'Sternenhaut' }).count() === 1, 'Sternenhaut lässt sich nicht anlegen'); for (const h of ['#/', '#/aquarium', '#/profil']) { await nav(p, h); await fits(p, `Sternenhaut ${h}`); } report('Sternenhaut', errs); await p.context().close();
+};
+// Version 6: Belohnungen, Sammeln, Design und Bewegung. Jeder der 30 Punkte wird einmal ausgelöst und geprüft.
+const { levelOf: stufe6 } = await E.load('/src/core/engine.ts');
+const gestern = () => new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+const lebendig = (d = full()) => { Object.assign(d.settings, { motion: 'auto', sound: true, sure: false, mode: 'light' }); return d; };
+const neu6 = () => { const d = lebendig(); d.kv.profile = Object.assign(emptyProfile(day), { onboarded: true, name: 'Test' }); return d; };
+const toene = p => p.evaluate(() => window.__t ?? 0);
+const lausche = p => p.evaluate(() => { const o = AudioContext.prototype.createOscillator; window.__t = 0; AudioContext.prototype.createOscillator = function () { window.__t++; return o.call(this); }; });
+const spur = p => p.evaluate(() => { window.__s = new Set(); new MutationObserver(m => m.forEach(x => x.addedNodes.forEach(n => { if (n.nodeType !== 1) return; [n, ...n.querySelectorAll('*')].forEach(e => String(e.getAttribute('class') ?? '').split(' ').forEach(c => window.__s.add(c))); }))).observe(document.body, { childList: true, subtree: true }); });
+const gesehen = (p, c) => p.evaluate(x => window.__s.has(x), c);
+/** Spielt eine freie Runde bis zum Ergebnis; fehler sagt, die wievielte Antwort falsch ist */
+const runde = async (p, n, fehler = -1, nach) => {
+  await nav(p, `#/play/free/quanti/1/${n}/0`); if (await p.locator('.intro .btn').count()) await p.locator('.intro .btn').first().click();
+  for (let k = 0; k < 30; k++) {
+    await p.waitForSelector('.play-main [data-task], .result'); if (await p.locator('.result').count()) return;
+    await answer(E, p, k !== fehler); await check(p); await p.waitForSelector('.fb'); await p.waitForTimeout(90); if (nach) await nach(k); await p.locator('.fb .btn').last().click(); await p.waitForTimeout(60);
+  }
+};
+const feiern = async p => { const out = []; for (let i = 0; i < 40; i++) { const k = await p.evaluate(() => { const d = document.querySelector('.party'), t = document.querySelector('.toast'); if (d) return { art: d.className, text: d.innerText }; if (t) return { art: t.querySelector('.zr') ? 'toast ziel' : 'toast', text: t.innerText }; return null; }); if (!k) { if (i > 3 && out.length) break; await p.waitForTimeout(700); continue; } out.push(k); await p.locator(k.art.startsWith('toast') ? '.toast' : '.party .btn').first().click().catch(() => { }); await p.waitForTimeout(350); if (/#\/trophaeen/.test(p.url())) await p.goBack(); } return out; };
+
+S['v6-antwort'] = async () => {
+  const errs = [], p = await open(E, IPHONE, { errs }); await importIt(p, neu6()); await nav(p, '#/'); await lausche(p); await spur(p);
+  let ring = false, delfin = false, welle = false, kombo = '', platz = false, comeback = false;
+  await runde(p, 8, 4, async k => {
+    ring ||= await gesehen(p, 'ripple'); delfin ||= await p.locator('.delfin').count() > 0;
+    if (k === 2) { welle = await p.locator('.welle').count() > 0; kombo = await p.locator('.kombo').innerText(); }
+    if (k === 4) platz = await p.locator('.kombo.pop').count() > 0;
+    comeback ||= await p.locator('.comeback.an .cb-n').count() > 0;
+  });
+  ok(ring, 'V6 3: kein Wasserring auf der Antwort'); ok(welle, 'V6 1: keine Serien-Welle nach drei Treffern'); ok(kombo.trim() === '3', `V6 2: Kombo zeigt ${kombo}`); ok(platz, 'V6 2: Kombo zerplatzt nicht');
+  ok(delfin, 'V6 4: kein Delfin trotz schneller Antwort'); ok(comeback, 'V6 5: kein Comeback bei der wiederholten Aufgabe'); ok(await toene(p) > 20, 'V6 29: keine eigenen Töne');
+  await fits(p, 'V6 Ergebnis nach Runde'); report('V6 Antwort', errs); await p.context().close();
+};
+S['v6-ende'] = async () => {
+  const errs = [], p = await open(E, IPHONE, { errs }), d = neu6(); d.days = []; await importIt(p, d); await lausche(p); await runde(p, 5);
+  await p.waitForSelector('.muschel'); ok(await p.locator('.r-xp').count() === 0, 'V6 6: Inhalt steht vor dem Öffnen da'); ok(await p.locator('.result.perfekt').count() === 1 && await p.locator('.tag.gold', { hasText: 'Alles richtig' }).count() === 1, 'V6 8: kein goldenes Wasser bei 100 %');
+  ok(await p.locator('[class*="lz-tanz"]').count() === 1 && await p.locator('.lz-say').innerText().then(t => t.length > 5), 'V6 10: Lotte tanzt nicht');
+  await p.waitForTimeout(400); ok(await p.locator('.party').count() === 0, 'V6 6: Feier liegt über der geschlossenen Muschel');
+  const t0 = await toene(p); await p.locator('.muschel').click(); await p.waitForSelector('.r-xp .cnt'); const a = +(await p.locator('.r-xp .cnt').innerText()).replace(/\D/g, ''); await p.waitForTimeout(1500); const b = +(await p.locator('.r-xp .cnt').innerText()).replace(/\D/g, '');
+  ok(b > a, `V6 7: XP zählen nicht hoch (${a} / ${b})`); ok(await toene(p) - t0 > 8, 'V6 7: Zählen ist stumm'); await fits(p, 'V6 geöffnete Muschel'); await party(p);
+  // Sterne und Perlenkette: erste bestandene Lektion
+  const l = lessonsOf('quanti')[0].id; await nav(p, `#/lesson/quanti/${l}`); await p.evaluate(x => new Promise(r => { location.hash = x; setTimeout(r, 100); }), `#/lesson/quanti/${l}/learn`); await learn(p); await practice(E, p); await p.waitForSelector('.result'); await p.waitForTimeout(3000); await party(p);
+  await p.locator('.acts .btn').first().click(); await p.locator('.intro .btn').click(); await test(E, p, 0); await p.locator('.dock .btn').last().click(); await p.waitForSelector('.result.good');
+  ok(await p.locator('.stars.big .star').first().evaluate(e => getComputedStyle(e).animationName) === 'sternfall', 'V6 9: Sterne fallen nicht');
+  await p.waitForTimeout(300); if (await p.locator('.muschel').count()) await p.locator('.muschel').click(); await p.waitForTimeout(800); await feiern(p);
+  await spur(p); await nav(p, '#/lernen/quanti'); await p.waitForTimeout(2600); ok(await gesehen(p, 'perle-lauf'), 'V6 14: Perle wird nicht aufgefädelt'); ok(await p.locator('.nodew.neu').count() === 1, 'V6 14: neue Perle fehlt');
+  report('V6 Rundenende', errs); await p.context().close();
+};
+S['v6-momente'] = async () => {
+  const errs = [], p = await open(E, IPHONE, { errs }), d = neu6(), P = d.kv.profile; let xp = 200; while (stufe6(xp + 10).level === stufe6(xp).level) xp += 5;
+  Object.assign(P, { xp, goal: 20, streak: { ...P.streak, cur: 6, best: 6, last: gestern() } }); await importIt(p, d); await runde(p, 5);
+  const vorher = await record(p, 'lotte'); await p.locator('.muschel').click(); const f = await feiern(p), arten = f.map(x => x.art).join(' / ');
+  ok(f.some(x => x.art.includes('p-tauchen') && /Tiefe/.test(x.text)), `V6 11: kein Tauchgang (${arten})`); ok(f.some(x => x.art === 'toast ziel'), `V6 12: kein Zielring (${arten})`); ok(f.some(x => x.art.includes('p-jubel') && /Woche/.test(x.text)), `V6 13: kein Jubiläum (${arten})`);
+  report('V6 große Momente', errs); await p.context().close();
+};
+S['v6-boss'] = async () => {
+  const errs = [], p = await open(E, IPHONE, { errs }), d = lebendig(), n = (await E.load('/src/core/boss.ts')).BOSSES.quanti.name; d.settings.sound = false; delete d.kv.profile.lessons['quanti/boss']; await importIt(p, d);
+  await nav(p, '#/lesson/quanti/boss'); await p.locator('.intro .btn').first().click(); await fight(p, 'quanti', () => true); if (await p.locator('.muschel').count()) await p.locator('.muschel').click();
+  const f = await feiern(p), arten = f.map(x => x.art).join(' / ');
+  ok(f.some(x => x.art.includes('p-welt') && /Alles erwacht/.test(x.text)), `V6 15: Welt erwacht nicht (${arten})`); ok(f.some(x => x.art.includes('p-figur') && x.text.includes(n)), `V6 16: keine Bossfigur (${arten})`);
+  await nav(p, '#/trophaeen'); await p.locator('.seg button', { hasText: 'Vitrine' }).click(); ok(await p.locator('.vitrine li.got').count() === AREAS.length, 'V6 16: Figur fehlt in der Vitrine');
+  report('V6 Boss', errs); await p.context().close();
+};
+S['v6-sammeln'] = async () => {
+  const errs = [], p = await open(E, IPHONE, { errs }), d = lebendig(); Object.assign(d.kv.profile.count, { correct: 260, reviews: 30 }); d.kv.profile.rec.album = 1; d.kv.profile.rec['karte:seestern'] = 1; d.days = [{ day, n: 12, ok: 9, xp: 90, secs: 600, lessons: 1 }]; d.attempts = []; await importIt(p, d);
+  await nav(p, '#/trophaeen'); await p.locator('.seg button', { hasText: 'Pokale' }).click(); ok(await p.locator('.tgrid button').count() > 10, 'V6 19: Pokale fehlen'); await p.locator('.tgrid button').first().click(); await p.waitForSelector('.sheet .pokal3d, .sheet .medal');
+  if (await p.locator('.sheet canvas').count()) { const bild = async () => (await p.locator('.sheet canvas').screenshot()).toString('base64'); await p.waitForTimeout(900); const a = await bild(); await p.locator('.sheet canvas').focus(); await p.keyboard.press('ArrowLeft'); await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(300); ok(a !== await bild(), 'V6 19: Pokal dreht sich nicht'); }
+  await p.keyboard.press('Escape'); await nav(p, '#/trophaeen'); await p.locator('.seg button', { hasText: 'Album' }).click(); ok(await p.locator('.album li').count() === 18, 'V6 17: Album hat nicht 18 Karten'); await fits(p, 'V6 Album'); await p.locator('.album button').first().click(); ok(await p.locator('.sheet .kd p').innerText().then(t => t.length > 40), 'V6 17: Karte ohne Text'); await p.keyboard.press('Escape');
+  const eigene = await record(p, 'karte:seestern'); ok(eigene === 1, `V6 17: Karte verloren (${eigene})`);
+  // Ein neu verdientes Tier schwimmt sichtbar herein
+  await runde(p, 5); if (await p.locator('.muschel').count()) await p.locator('.muschel').click(); await feiern(p); await nav(p, '#/aquarium'); await p.waitForSelector('.gast'); ok(await p.locator('.gast').count() > 0, 'V6 18: keine Tiere im Becken'); await fits(p, 'V6 Aquarium');
+  await nav(p, '#/analyse'); await p.locator('.seg button', { hasText: 'Verlauf' }).click().catch(() => { }); await p.locator('button', { hasText: 'Erfolgskarte' }).first().click(); await p.waitForSelector('img.erfolg'); await p.waitForTimeout(300);
+  ok(await p.locator('img.erfolg').evaluate(i => i.naturalWidth === 1080 && i.naturalHeight === 1350), 'V6 20: Karte hat falsche Größe'); const [dl] = await Promise.all([p.waitForEvent('download'), p.locator('.sheet .btn', { hasText: 'Bild sichern' }).click()]); ok(/meine-woche.*\.png/.test(dl.suggestedFilename()), 'V6 20: Bild wird nicht gesichert');
+  report('V6 Sammeln', errs); await p.context().close();
+};
+S['v6-design'] = async () => {
+  for (const [hour, tz] of [[8, 'morgen'], [13, 'tag'], [19, 'abend']]) {
+    const errs = [], p = await open(E, IPHONE, { errs, hour }); await importIt(p, lebendig()); await nav(p, '#/'); await p.waitForSelector('.dive-hero');
+    ok(await p.locator('.dive-hero').getAttribute('data-tz') === tz && await p.locator('.himmel').count() === 1, `V6 25: falsches Licht um ${hour} Uhr`);
+    ok(await p.locator('.dive-hero .btn').evaluate(e => e.getBoundingClientRect().bottom < innerHeight), 'V6 21: Knopf nicht ohne Scrollen zu sehen'); const breit = await p.locator('.dive-hero .poke svg').first().evaluate(e => e.getBoundingClientRect().width), why = await p.locator('.why').count(); ok(!why && breit >= 140, `V6 21: Startseite nicht ruhiger oder Lotte klein (${why} / ${breit})`);
+    ok(await p.locator('.view .zahl b').count() >= 1, 'V6 23: große Zahl fehlt'); ok(await p.locator('.dive-hero .btn').count() === 1, 'V6 21: mehr als ein gefüllter Knopf');
+    report(`V6 Licht ${hour}`, errs); await p.context().close();
+  }
+  const errs = [], p = await open(E, { ...IPHONE, colorScheme: 'dark' }, { errs }), d = lebendig(); d.settings.mode = 'dark'; await importIt(p, d); await nav(p, '#/'); ok(await p.locator('.quallen:visible').count() > 0, 'V6 24: keine Quallen im Nachtmeer');
+  for (const h of ['#/training', '#/profil', '#/exam', '#/analyse']) { await nav(p, h); await fits(p, `V6 Liste ${h}`); }
+  await nav(p, '#/profil'); ok(await p.locator('.links').first().evaluate(e => parseFloat(getComputedStyle(e).borderRadius) > 8 || [...e.children].some(c => parseFloat(getComputedStyle(c).borderTopLeftRadius) > 8)), 'V6 22: Liste ohne gemeinsame Karte');
+  report('V6 dunkel', errs); await p.context().close();
+};
+S['v6-bewegung'] = async () => {
+  const errs = [], p = await open(E, IPHONE, { errs }); await importIt(p, lebendig()); await nav(p, '#/'); await p.waitForTimeout(700);
+  await p.evaluate(() => { location.hash = '#/profil'; }); await p.waitForTimeout(90); ok(await p.locator('[data-fly="lotte"]').first().evaluate(e => e.getAnimations().length) > 0, 'V6 26: Lotte wandert nicht');
+  await nav(p, '#/'); await p.waitForTimeout(800);
+  const zug = await p.evaluate(async () => { const el = document.querySelector('.dive-hero'), t = y => new Touch({ identifier: 1, target: el, clientX: 100, clientY: y }), ev = (n, y) => el.dispatchEvent(new TouchEvent(n, { touches: y === null ? [] : [t(y)], bubbles: true })); ev('touchstart', 300); ev('touchmove', 470); await new Promise(r => setTimeout(r, 80)); const a = +el.style.getPropertyValue('--zug'); ev('touchend', null); await new Promise(r => setTimeout(r, 80)); return [a, +el.style.getPropertyValue('--zug')]; });
+  ok(zug[0] > .9 && zug[1] === 0, `V6 27: Ziehen taucht nicht (${zug})`);
+  await p.evaluate(() => scrollTo(0, 200)); await p.waitForTimeout(150); ok(await p.locator('.dive-hero').evaluate(e => +e.style.getPropertyValue('--roll')) > 100, 'V6 27: keine Tiefe beim Scrollen'); await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(150);
+  const ort = await p.locator('.dive-hero .sea').evaluate(e => { const r = e.getBoundingClientRect(); for (let y = r.top + 60; y < r.bottom; y += 20) for (let x = 30; x < r.width; x += 30) { const t = document.elementFromPoint(x, y); if (t && e.contains(t) && !t.closest('a,button')) return [x, y]; } return null; });
+  ok(!!ort, 'V6 28: kein freies Wasser'); if (ort) { await p.mouse.click(...ort); await p.waitForTimeout(100); ok(await p.locator('.wring').count() > 0, 'V6 28: keine Ringe im Wasser'); await p.waitForTimeout(1600); ok(await p.locator('.wring').count() === 0, 'V6 28: Ringe bleiben liegen'); }
+  report('V6 Bewegung', errs); await p.context().close();
+};
+S['v6-still'] = async () => {
+  // Ruhig: Ergebnis sofort, keine Welle, kein Delfin
+  let errs = [], p = await open(E, IPHONE, { errs }); await importIt(p, neu6()); await nav(p, '#/einstellungen'); ok(await p.locator('.seg[aria-label="Feiern"] button').count() === 3, 'V6 30: Regler fehlt'); await p.locator('.seg[aria-label="Feiern"] button', { hasText: 'Ruhig' }).click(); await spur(p); await runde(p, 5);
+  ok(await p.locator('.muschel').count() === 0 && await p.locator('.r-xp').count() === 1, 'V6 30: ruhig zeigt das Ergebnis nicht sofort'); ok(!await gesehen(p, 'welle') && !await gesehen(p, 'delfin'), 'V6 30: ruhig ist nicht ruhig'); report('V6 ruhig', errs); await p.context().close();
+  // Weniger Bewegung: nichts läuft dauernd, keine Ringe
+  errs = []; p = await open(E, { ...IPHONE, colorScheme: 'dark' }, { errs }); const d = neu6(); Object.assign(d.settings, { motion: 'less', mode: 'dark' }); d.kv.profile.rec.album = 1; d.kv.profile.rec['karte:ohrenqualle'] = 1; await importIt(p, d); await spur(p);
+  await runde(p, 5); ok(await p.locator('.muschel').count() === 0 && !await gesehen(p, 'welle') && !await gesehen(p, 'ripple'), 'V6 weniger Bewegung: es feiert trotzdem');
+  for (const h of ['#/', '#/aquarium', '#/trophaeen', '#/profil', '#/lernen/quanti']) { await nav(p, h); await p.waitForTimeout(500); const n = await p.evaluate(() => document.getAnimations().filter(a => a.playState === 'running' && a.effect.getComputedTiming().iterations === Infinity).map(a => a.animationName ?? 'x')); ok(!n.length, `V6 Dauerbewegung trotz „Weniger Bewegung“ auf ${h}: ${n.slice(0, 4)}`); }
+  await nav(p, '#/'); await p.mouse.click(60, 420); ok(await p.locator('.wring').count() === 0, 'V6 28: Ringe trotz weniger Bewegung'); report('V6 still', errs); await p.context().close();
 };
 const want = process.argv.slice(2), todo = Object.entries(S).filter(([k]) => !want.length || want.some(w => k === w || k.startsWith(`${w}-`))), out = [];
 const worker = async () => { for (let j; (j = todo.shift());) { const t = Date.now(); let m = 'ok'; const b = fails.length; try { await j[1](); } catch (e) { fails.push(`${j[0]}: ${String(e.message).split('\n').slice(0, 14).join(' ').slice(0, 1400)}`); } if (fails.length > b) m = 'FEHLER'; out.push(`${m.padEnd(7)}${j[0]} (${((Date.now() - t) / 1000).toFixed(1)} s)`); } };

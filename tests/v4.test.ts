@@ -64,4 +64,4 @@ describe('Wochenrückblick', () => {
     const p = emptyProfile(DAY); expect(weekWaiting(p, days, DAY)).toBe(true); p.rec['woche:gesehen'] = 20261214; expect(weekWaiting(p, days, DAY)).toBe(false); expect(weekWaiting(emptyProfile(DAY), new Map(), DAY)).toBe(false);
   });
 });
-it('Version ist überall dieselbe', () => { const v = JSON.parse(readFileSync('package.json', 'utf8')).version; expect(v).toMatch(/^5\./); });
+it('Version ist überall dieselbe', () => { const v = JSON.parse(readFileSync('package.json', 'utf8')).version; expect(v).toMatch(/^6\./); });

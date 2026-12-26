@@ -23,7 +23,7 @@
 .vi-f{display:grid;place-items:end center;width:100%;height:136px;padding-bottom:10px;border-radius:var(--r2);background:linear-gradient(#2a3f55,#152332);position:relative;overflow:hidden}
 .vi-f::after{content:'';position:absolute;left:18%;right:18%;bottom:8px;height:10px;border-radius:50%;background:linear-gradient(#93a4bd,#5c6c84);z-index:0}
 .vi-f>*{position:relative;z-index:1}.got .vi-f::after{background:linear-gradient(#c9d4e4,#7b8ca6)}.alb .vi-f::after{background:linear-gradient(#ffdf80,#b57f12)}
-.vi-q{align-self:center;color:#ffffff52;font:750 2.5rem var(--hd)}
+.vi-q{align-self:center;color:#ffffff8c;font:750 2.5rem var(--hd)}
 .vitrine b{font-family:var(--hd);font-weight:560;font-size:.95rem;line-height:1.2;color:var(--ink2);hyphens:auto}.vitrine .got b{color:var(--ink)}
 .vi-g{display:grid;place-items:center;padding:12px 0}
 /* Meeresbewohner aus dem Album im Becken */
@@ -42,7 +42,7 @@
 /* Ruhigere Startseite: mehr Luft, größere Lotte */
 @media(max-width:719px){.sea{padding-top:50px;padding-bottom:28px}}
 .dive-hero .poke .lotte{width:clamp(108px,23svh,172px);height:auto}
-@media(max-width:719px) and (max-height:690px){.sea{padding-top:36px;padding-bottom:20px}.dive-hero .poke{bottom:92px}.dive-hero .poke .lotte{width:clamp(88px,17svh,128px)}}
+@media(max-width:719px) and (max-height:690px){.sea{padding-top:36px;padding-bottom:20px}.dive-hero .poke{bottom:92px}.dive-hero .poke .lotte{width:clamp(108px,22svh,152px)}}
 @media(min-width:720px){.dive-hero .poke .lotte{width:232px;height:232px}}
 /* Eine Art von Liste: Zeilen liegen überall auf einer Karte */
 .page .alts:not(.sheet *):not(.card *){border-radius:var(--r2);background:var(--card);overflow:hidden}
@@ -55,7 +55,7 @@
 /* Nachtmeer: im dunklen Modus treiben leuchtende Quallen */
 .quallen{display:none}:root[data-mode=dark] .quallen{display:block;position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none}
 .quallen svg{position:absolute;overflow:visible;animation:qualle 11s ease-in-out infinite}.qu-h{fill:#7de8ff;opacity:.14;transform:scale(1.5);transform-origin:20px 18px}.qu-s{fill:#9beeff;fill-opacity:.55;stroke:#d4f9ff;stroke-width:1}.qu-f{fill:none;stroke:#9beeff;stroke-opacity:.6;stroke-width:1.2;stroke-linecap:round}
-.qu0{width:30px;left:68%;top:31%}.qu1{width:19px;left:11%;top:46%;animation-delay:-4s!important;animation-duration:14s!important}.qu2{width:14px;left:58%;top:62%;animation-delay:-7s!important}
+.qu0{width:28px;left:79%;top:45%}.qu1{width:19px;left:11%;top:46%;animation-delay:-4s!important;animation-duration:14s!important}.qu2{width:14px;left:58%;top:62%;animation-delay:-7s!important}
 .qu1 .qu-s{fill:#e7a9ff;stroke:#f5d8ff}.qu1 .qu-h{fill:#e7a9ff}.qu1 .qu-f{stroke:#e7a9ff}
 @keyframes qualle{0%,100%{translate:0 8px;scale:1 1}50%{translate:6px -14px;scale:.94 1.06}}
 /* Tageszeit über dem Wasser */

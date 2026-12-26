@@ -17,6 +17,8 @@ Belohnung ist immer eine **Perle**. Bestandene Lektionen reihen sich im Pfad zu 
 - Auf der Startseite gibt es genau einen gefüllten Knopf. Er ist auf jedem Telefon ohne Scrollen zu sehen.
 - Kein Eingang steht zweimal da. Wer etwas Neues anbaut, räumt dafür etwas anderes weg: Die fünf Hauptseiten haben zusammen höchstens 68 Bedienelemente, ein Test zählt nach.
 - Jede Funktion ist in höchstens drei Schritten erreichbar.
+- Sammelsachen (Pokale, Vitrine, Album) liegen zusammen unter Profil → Sammlung. Sie bekommen keinen eigenen Reiter.
+- Fortschritt steht als große Zahl da, nicht als Satz.
 
 ## Farbe
 Drei Kernfarben und ein Akzent:
@@ -41,6 +43,7 @@ Stufen: 40 / 32 / 24 / 20 / 17 / 15 / 13 px. Nichts darunter. Überschriften eng
 - Rundungen: 12 (klein), 20 (Knopf, Kachel), 28 (Karte, Blatt). Kreise nur für Bullaugen, Perlen und runde Knöpfe.
 - Karten liegen flach auf dem Grund. Schatten bekommt nur, was wirklich schwebt: Blätter, Hinweise, Knoten im Wasser.
 - Kein Kasten im Kasten. Symbole stehen frei, ohne farbiges Quadrat dahinter.
+- Zeilenlisten liegen auf jeder Seite gleich: eine Karte, Zeilen mit Trennlinie, Symbol links, Pfeil rechts.
 
 ## Symbole
 Eigener Satz, weich wie Lotte: eine getönte Form, darüber eine runde Linie. Jedes Symbol zeigt die Sache selbst.
@@ -67,11 +70,27 @@ Jede Bewegung hat einen Zweck:
 | Teilchen im Labor | die Bewegung ist der Inhalt: schneller heißt wärmer, öfter an der Wand heißt mehr Druck; anhaltbar |
 | Albtraum-Boss | Nebelschwaden und ein Schemen hinter dem Boss zeigen, dass er stärker zurück ist |
 | Abend | das Wasser wird dunkler, Lichtstrahlen, Blasen und Fische verschwinden, die Szene steht still: Zeichen, dass jetzt nichts mehr drängt |
+| Wasserring auf der Antwort | zeigt, wo getippt wurde |
+| Serien-Welle, Kombo-Perle, Delfin | macht eine Serie und Tempo sichtbar; die Perle platzt, wenn die Serie reißt |
+| Koralle bricht und wächst neu | ein früherer Fehler sitzt jetzt |
+| Muschel nach der Runde | die Belohnung wird selbst geöffnet; die Zahlen zählen mit steigendem Ton hoch |
+| Goldenes Wasser | selten: nur bei mindestens fünf Aufgaben ohne Fehler |
+| Sterne fallen mit Aufprall | jeder Stern zählt einzeln |
+| Lotte tanzt, staunt oder tröstet | dieselbe Figur, passende Antwort auf das Ergebnis |
+| Tauchgang, Wal, erwachende Welt, Bossfigur | große, seltene Momente; jeder mit eigenem Ton |
+| Perle läuft über den Pfad | zeigt, welche Lektion dazukam |
+| Tiere schwimmen ins Becken | zeigt, was neu dazugekommen ist |
+| Lotte und Perlen wandern beim Seitenwechsel | zeigt, dass es dieselben sind |
+| Ziehen und Scrollen auf der Startseite | gibt dem Wasser Tiefe |
+| Tipp ins Wasser | Ringe, Fische weichen aus: reines Spiel, nie hinter Aufgaben |
+| Quallen im dunklen Modus, Licht nach Uhrzeit | Stimmung: Nacht, Morgen und Abend sehen anders aus |
+
+Wie laut gefeiert wird, entscheidet eine Einstellung: **Ruhig** (Ergebnis sofort, keine Muschel, keine Vollbild-Szenen), **Normal** oder **Voll** (mehr Fische und Glanz). Gefeiert wird nur nach einer Antwort, nie während man eine Aufgabe liest und nie in Prüfungen.
 
 „Weniger Bewegung“ und die Systemeinstellung schalten alles davon ab. Nichts blockiert: Jede Szene lässt sich mit einem Tipp überspringen.
 
 ## Klang
-Alle Klänge entstehen im Browser, es gibt keine Tondateien. Treffer steigen in einer Fünftonreihe, Fehler klingen tief und kurz statt schrill. Kulissen (Tiefe, Riff, Regen) sind aus, bis man sie wählt, und schweigen in jeder Prüfung. Nur im Stresstraining stören Saalgeräusche mit Absicht.
+Alle Klänge entstehen im Browser, es gibt keine Tondateien. Treffer steigen in einer Fünftonreihe, Fehler klingen tief und kurz statt schrill. Jede Belohnung hat ihren eigenen Ton: Muschel, Zählen, Sternaufprall, Gold, Tagesziel, Jubiläum, Perle, erwachende Welt, Figur, drei Kartenstufen, Tropfen. Kulissen (Tiefe, Riff, Regen) sind aus, bis man sie wählt, und schweigen in jeder Prüfung. Nur im Stresstraining stören Saalgeräusche mit Absicht.
 
 ## Sprache
 Kurz, freundlich, du. Keine Gedankenstrich-Ketten, keine Emojis, keine Werbewörter, keine Etiketten über Überschriften, die nur wiederholen.

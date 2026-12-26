@@ -22,11 +22,11 @@ export function TopStats() {
 }
 /** Einmalige Übersicht für alle, die schon mit einer früheren Fassung gelernt haben */
 const FRESH: [string, string, string][] = [
-  ['home', 'Ein Knopf für den Tag', 'Hier steht dein Plan mit höchstens drei Schritten. Alles andere liegt auf seiner eigenen Seite.'],
-  ['shelf', 'Bibliothek unter „Lernen“', '18 Merkbilder, 8 Filme, 3D-Modelle zum Drehen und ein Teilchenlabor.'],
-  ['hook', 'Fallen-Trainer und Fehlerkur', 'Unter „Training“: falsche Antworten entlarven und fünf Tage lang gegen deinen häufigsten Fehler üben.'],
-  ['sword', 'Albtraum-Bosse', 'Besiegte Bosse kommen stärker zurück. Du findest sie am Ende ihres Pfads.'],
-  ['moon', 'Abendmodus', 'Ab 21 Uhr wird es dunkler, und es kommen nur noch leichte Aufgaben.'],
+  ['gift', 'Muschel nach jeder Runde', 'Antippen, mitzählen, staunen. Dazu Serien-Wellen, ein Delfin und neue große Momente.'],
+  ['trophy', 'Deine Sammlung', 'Unter „Profil“: Pokale zum Drehen, besiegte Bosse und 18 Meeresbewohner.'],
+  ['heart', 'Deine Woche als Bild', 'Unter Analyse, Verlauf: eine Erfolgskarte zum Speichern.'],
+  ['wind', 'Lebendigeres Wasser', 'Tipp hinein oder zieh zum Tauchen. Nachts leuchten Quallen.'],
+  ['palette', 'Du bestimmst, wie laut', 'Unter „Einstellungen“: Feiern ruhig, normal oder voll.'],
 ];
 /** Höchstens ein Hinweis auf einmal, der wichtigste zuerst */
 function Notice({ eve, left }: { eve: boolean; left: number }) {

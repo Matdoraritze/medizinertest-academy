@@ -50,7 +50,7 @@ export const emptyProfile = (day: string): Profile => ({
   owned: ['morph:rosa', 'item:ohne', 'theme:standard', 'deko:gras'], avatar: { morph: 'rosa', item: 'ohne' }, theme: 'standard',
   count: { answers: 0, correct: 0, lessons: 0, tests: 0, perfect: 0, reviews: 0, exams: 0, hard: 0, early: 0, late: 0, chests: 0, blitz: 0, daily: 0, run: 0, bestRun: 0, repaired: 0 },
   best: { blitz: 0, exam: 0, day: 0, fakten: 0, konz: 0 }, dailyDone: '', backupAt: '', tips: [],
-  conf: [[0, 0], [0, 0], [0, 0]], rec: {}, tank: { pos: {}, off: [], fed: '', meals: 0 }, memo: { route: [], notes: [] }, check: [], plan: null, abend: null, kur: null, kuren: [],
+  conf: [[0, 0], [0, 0], [0, 0]], rec: { album: 1 }, tank: { pos: {}, off: [], fed: '', meals: 0 }, memo: { route: [], notes: [] }, check: [], plan: null, abend: null, kur: null, kuren: [],
 });
 /** Ergänzt fehlende Felder – so bleiben ältere Sicherungen lesbar. */
 const isPlan = (x: unknown): x is DayPlan => { const d = x as DayPlan | null; return !!d && typeof d.day === 'string' && Array.isArray(d.done) && Array.isArray(d.steps) && d.steps.every(s => s && typeof s.to === 'string' && typeof s.title === 'string'); };
@@ -63,4 +63,4 @@ export function upgrade(p: Partial<Profile>, day: string): Profile {
 export const lessonKey = (a: AreaId, id: string) => `${a}/${id}`;
 export const skillKey = (a: AreaId, s: string) => `${a}/${s}`;
 /** Merker in `rec`: Die Übersicht zu Version 5 wurde gesehen. */
-export const NEWS = 'neu:5';
+export const NEWS = 'neu:6';

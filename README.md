@@ -24,6 +24,9 @@ Spielerische Vorbereitung auf den TMSnat, den Nachfolger des TMS ab Mai 2027. Di
 - Prüfungstag: Checkliste, Zeitplan, Pausenplan und Antwortbogen als PDF zum Ausdrucken
 - Simulationen nach der veröffentlichten TMSnat-Planung (Stand 26.06.2026), einzelne Untertests, Auswertung und Vergleich
 - Wiederholung mit wachsenden Abständen, Fehleranalyse, regelbasierter Coach, Lernplan bis zum Testtag
+- Feiern, die man spürt: Serien-Welle, Kombo-Perle, Muschel nach jeder Runde, goldenes Wasser bei 100 %, Lotte reagiert, Tauchgang beim Stufenaufstieg, eigene Szenen nach 7, 30 und 100 Tagen. Wie laut, wählt man selbst: ruhig, normal oder voll
+- Sammlung: Pokale zum Drehen in 3D, eine Vitrine mit den besiegten Bossen und ein Album mit 18 Meeresbewohnern, die durch Lernen dazukommen und im Aquarium mitschwimmen
+- Erfolgskarte der Woche als Bild zum Speichern, ohne Namen, auf dem Gerät gezeichnet
 - XP, Stufen, Puls (Serie), Trophäen, Perlen, Shop, Tages-Challenge, Blitzrunde
 - Sicherung als Datei: exportieren, prüfen, wiederherstellen
 

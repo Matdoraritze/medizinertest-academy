@@ -37,12 +37,14 @@ export async function learn(p, shot) {
     await btn.click(); await p.waitForTimeout(60);
   }
 }
+/** Antwort abgeben: mit Selbsteinschätzung (1 geraten, 2 unsicher, 3 sicher) oder über „Prüfen“ */
+export async function check(p, conf = 3) { const b = p.locator(`.dock .s${conf}`); await p.locator('.dock .btn').first().waitFor(); if (await b.count()) await b.click(); else await p.locator('.dock .btn').click(); }
 /** Übungsrunde: wrong = Anzahl absichtlich falscher Antworten zu Beginn */
 export async function practice(E, p, wrong = 0, shot) {
   for (let k = 0; k < 60; k++) {
     await p.waitForSelector('.play-main [data-task], .result');
     if (await p.locator('.result').count()) return k;
-    const ok = k >= wrong; await answer(E, p, ok); if (shot && k === 0) await shot('wahl'); await p.locator('.dock .btn').click(); await p.waitForSelector('.fb'); if (shot) await shot(`fb${k}`); await p.locator('.fb .btn').click(); await p.waitForTimeout(30);
+    const ok = k >= wrong; await answer(E, p, ok); if (shot && k === 0) await shot('wahl'); await check(p); await p.waitForSelector('.fb'); if (shot) await shot(`fb${k}`); await p.locator('.fb .btn').last().click(); await p.waitForTimeout(30);
   }
 }
 /** Test mit Aufgabenleiste */

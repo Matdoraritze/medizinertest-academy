@@ -18,10 +18,10 @@ export const nextTitle = (level: number) => TITLES.find(t => t[0] > level);
 
 /* ── Lernstand ── */
 export const INTERVALS = [1, 3, 7, 16, 35];
-/** Beherrschung: gleitender Mittelwert, schwere Aufgaben zählen mehr, zu langsam zählt etwas weniger. */
-export function updateSkill(s: SkillStat | undefined, a: Pick<Attempt, 'ok' | 'diff' | 'secs' | 'budget' | 'day'>): SkillStat {
+/** Beherrschung: gleitender Mittelwert, schwere Aufgaben zählen mehr, zu langsam zählt etwas weniger. Ein Glückstreffer zählt wie Halbwissen. */
+export function updateSkill(s: SkillStat | undefined, a: Pick<Attempt, 'ok' | 'diff' | 'secs' | 'budget' | 'day' | 'conf'>): SkillStat {
   const o: SkillStat = s ?? { n: 0, ok: 0, m: .35, secs: 0, last: a.day, box: 0, due: a.day };
-  const v = a.ok ? (a.secs > a.budget * 1.4 ? .8 : 1) : 0, k = Math.max(.08, .3 / Math.sqrt(1 + o.n / 6)) * (a.ok ? .7 + a.diff * .2 : 1.35 - a.diff * .2);
+  const v = a.ok ? (a.conf === 1 ? .5 : a.conf === 2 ? .85 : 1) * (a.secs > a.budget * 1.4 ? .8 : 1) : 0, k = Math.max(.08, .3 / Math.sqrt(1 + o.n / 6)) * (a.ok ? .7 + a.diff * .2 : 1.35 - a.diff * .2);
   return { ...o, n: o.n + 1, ok: o.ok + (a.ok ? 1 : 0), m: Math.min(.99, Math.max(0, o.m + (v - o.m) * Math.min(.5, k))), secs: o.n ? o.secs * .85 + a.secs / a.budget * .15 : a.secs / a.budget, last: a.day };
 }
 /** Nach einer Runde: gut gelaufen → später wiederholen, schlecht → morgen */
@@ -91,7 +91,7 @@ export function nextActivities(i: PlanInput): Activity[] {
   for (const c of cand.slice(0, 3)) {
     const { lesson, i: ix } = c.n!, st = p.lessons[lessonKey(c.a.id, lesson.id)], boss = lesson.id === 'boss';
     out.push({ kind: 'lesson', area: c.a.id, to: `/lesson/${c.a.id}/${lesson.id}`, title: lesson.title, sub: `${c.a.short} · ${boss ? 'Finale' : `Lektion ${ix + 1}`}`, mins: lessonMins(c.a.id, lesson),
-      why: st && !st.passed && st.tries ? 'Du warst knapp dran. Mit den Fehlern vom letzten Mal im Kopf klappt es.' : st?.learn ? 'Du hast hier schon angefangen.' : ix === 0 ? `${c.a.name} macht ${c.a.n} der 176 Aufgaben aus – ein guter Start.` : boss ? 'Alle Lektionen geschafft – jetzt kommt der Abschlusstest.' : 'Der nächste Schritt auf deinem Pfad.' });
+      why: st && !st.passed && st.tries ? 'Du warst knapp dran. Mit den Fehlern vom letzten Mal im Kopf klappt es.' : st?.learn ? 'Du hast hier schon angefangen.' : ix === 0 ? `${c.a.name} macht ${c.a.n} der ${EXAM_TOTAL} Aufgaben aus – ein guter Start.` : boss ? 'Alle Lektionen geschafft – jetzt kommt der Abschlusstest.' : 'Der nächste Schritt auf deinem Pfad.' });
   }
   if (!cand.length) {
     const cl = CLASSIC_AREAS.map(a => ({ a, n: nextLesson(p, a.id) })).find(c => c.n);

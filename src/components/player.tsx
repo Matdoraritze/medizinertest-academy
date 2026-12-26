@@ -1,12 +1,14 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { feedbackLine, TRAPS } from '../core/coach';
-import type { Mode } from '../core/model';
+import { confLine, feedbackLine, TRAPS } from '../core/coach';
+import type { Conf, Mode } from '../core/model';
 import { isMemo } from '../core/rounds';
+import { stepsOf } from '../core/steps';
 import { getTask, templates } from '../core/tasks';
 import type { AreaId, Step, Task, Trap } from '../core/types';
 import { newSeed } from '../lib/rng';
 import { play } from '../lib/sound';
+import { useSwipe } from '../lib/swipe';
 import { settings } from '../state/settings';
 import { hold, record, recordGrid, recordMany, state } from '../state/store';
 import { Icon } from './icons';
@@ -16,7 +18,7 @@ import { inline } from './rich';
 import { Solution, TaskView } from './task';
 import { Bar, Btn, Sheet } from './ui';
 
-export interface Res { task?: Task; choice: number | null; ok: boolean; secs: number; budget: number; area: AreaId; skill: string; diff: number; trap?: Trap; points: number; of: number }
+export interface Res { task?: Task; choice: number | null; ok: boolean; secs: number; budget: number; area: AreaId; skill: string; diff: number; trap?: Trap; points: number; of: number; conf?: Conf }
 export interface Outcome { results: Res[]; share: number; xp: number; used?: number; timeout?: boolean }
 const sum = (rs: Res[]) => { const of = rs.reduce((s, r) => s + r.of, 0); return of ? rs.reduce((s, r) => s + r.points, 0) / of : 0; };
 export const Me = ({ mood, size = 64 }: { mood: Parameters<typeof Lotte>[0]['mood']; size?: number }) => { const a = state().p.avatar; return <Lotte mood={mood} size={size} morph={a.morph} item={a.item} />; };
@@ -36,38 +38,41 @@ export function useStopwatch(key: unknown) {
   return () => Math.max(.3, (t.current.acc + (document.hidden ? 0 : Date.now() - t.current.on)) / 1000);
 }
 
+const SURE: [Conf, string, string][] = [[1, 'Geraten', 'dice'], [2, 'Unsicher', 'wave'], [3, 'Sicher', 'check']];
 /** Übungsphase: sofortige Rückmeldung, falsche Aufgaben kommen am Ende noch einmal. */
 export function Practice({ steps: init, mode, onDone, onExit, timed, hue }: { hue?: number; steps: Step[]; mode: Mode; onDone: (o: Outcome) => void; onExit: () => void; timed?: boolean }) {
-  const [steps, setSteps] = useState(init), [i, setI] = useState(0), [choice, setChoice] = useState<number | null>(null), [fb, setFb] = useState<{ ok: boolean; xp: number; trap?: Trap; line: string; late?: boolean } | null>(null), [quit, setQuit] = useState(false);
-  const res = useRef<Res[]>([]), xp = useRef(0), run = useRef(0), secs = useStopwatch(i), s = steps[i], sheet = useRef<HTMLDivElement>(null);
+  const [steps, setSteps] = useState(init), [i, setI] = useState(0), [choice, setChoice] = useState<number | null>(null), [fb, setFb] = useState<{ ok: boolean; xp: number; trap?: Trap; line: string; sub?: string } | null>(null), [tip, setTip] = useState(false), [quit, setQuit] = useState(false);
+  const res = useRef<Res[]>([]), xp = useRef(0), run = useRef(0), secs = useStopwatch(i), s = steps[i], sheet = useRef<HTMLDivElement>(null), ask = settings().sure && s.t === 'task' && !s.filler;
   useEffect(() => { hold(true); return () => hold(false); }, []);
   useEffect(() => { scrollTo(0, 0); }, [i]);
-  const next = () => { setFb(null); setChoice(null); if (i + 1 >= steps.length) onDone({ results: res.current, share: sum(res.current), xp: xp.current }); else setI(i + 1); };
-  const check = (late = false) => {
+  const next = () => { setFb(null); setChoice(null); setTip(false); if (i + 1 >= steps.length) onDone({ results: res.current, share: sum(res.current), xp: xp.current }); else setI(i + 1); };
+  const check = (feel?: Conf, late = false) => {
     if (s.t !== 'task' || fb) return; const c = choice; if (c === null && !late) return;
-    const t = s.task, used = secs(), r = record({ task: t, choice: c ?? -1, secs: used, mode });
+    const t = s.task, used = secs(), conf = feel && !late && c !== null ? (tip ? Math.min(2, feel) as Conf : feel) : undefined, r = record({ task: t, choice: c ?? -1, secs: used, mode, conf });
     run.current = r.ok ? run.current + 1 : 0; xp.current += r.xp; play(r.ok ? 'right' : 'wrong');
-    if (!s.filler && !s.again) res.current.push({ task: t, choice: c, ok: r.ok, secs: used, budget: t.secs, area: t.area, skill: t.skill, diff: t.diff, trap: r.trap, points: r.ok ? 1 : 0, of: 1 });
-    setFb({ ok: r.ok, xp: r.xp, trap: r.trap, late, line: late ? 'Die Zeit ist um.' : feedbackLine(r.ok, r.trap, run.current, used > t.secs * 1.3, t.seed) });
+    if (!s.filler && !s.again) res.current.push({ task: t, choice: c, ok: r.ok, secs: used, budget: t.secs, area: t.area, skill: t.skill, diff: t.diff, trap: r.trap, points: r.ok ? 1 : 0, of: 1, conf });
+    const f = conf && confLine(r.ok, conf, !['fakten', 'figuren'].includes(t.area));
+    setFb({ ok: r.ok, xp: r.xp, trap: r.trap, line: late ? 'Die Zeit ist um.' : f?.line ?? feedbackLine(r.ok, r.trap, run.current, used > t.secs * 1.3, t.seed), sub: f?.sub });
     if (!r.ok && !s.again && !s.filler && !['fakten', 'figuren', 'text'].includes(t.area) && steps.length < 26) {
       const dyn = templates(t.area).find(x => x.id === t.tpl)?.dynamic;
       setSteps(z => [...z, { t: 'task', task: dyn ? getTask(`${t.tpl}#${newSeed()}`) : t, again: true }]);
     }
   };
-  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key !== 'Enter' || quit || s.t !== 'task') return; const el = e.target as HTMLElement; if (el.closest('.dock,.fb,.sheet')) return; e.preventDefault(); if (fb) next(); else check(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); });
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (quit || s.t !== 'task') return; const f = ask && !fb && choice !== null && !e.metaKey && !e.ctrlKey && !e.altKey ? 'gus'.indexOf(e.key.toLowerCase()) : -1; if (f >= 0) { e.preventDefault(); check(f + 1 as Conf); return; } if (e.key !== 'Enter') return; const el = e.target as HTMLElement; if (el.closest('.dock,.fb,.sheet,.tipb')) return; e.preventDefault(); if (fb) next(); else check(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); });
   useEffect(() => { if (fb) sheet.current?.focus({ preventScroll: true }); }, [fb]);
-  const left = useCountdown(s.t === 'task' ? s.task.secs : 1, !!timed && s.t === 'task' && !fb, () => check(true), i);
+  const left = useCountdown(s.t === 'task' ? s.task.secs : 1, !!timed && s.t === 'task' && !fb, () => check(undefined, true), i);
+  const solve = s.t === 'task' && !timed && !s.filler ? stepsOf(s.task) : null;
   const tag = s.t === 'task' && (s.again ? <span class="tag">Noch einmal</span> : s.back ? <span class="tag">Rückblick</span> : s.filler ? <span class="tag">Ablenkung</span> : null);
   return (
     <div class={`play ${fb ? 'has-fb' : ''}`} style={hued(hue)}>
       <PlayBar v={(i + (fb ? 1 : 0)) / steps.length} onQuit={() => setQuit(true)}>{timed && s.t === 'task' && !fb && <Clock left={left} />}</PlayBar>
       <main class="play-main" key={i}>
         {tag && <div class="tagline">{tag}</div>}
-        {s.t === 'task' ? <TaskView task={s.task} choice={choice} choose={setChoice} solved={!!fb} /> : <Memo s={s} onDone={(r, x) => { if (r) { res.current.push(r); xp.current += x; } next(); }} mode={mode} />}
+        {s.t === 'task' ? <><TaskView task={s.task} choice={choice} choose={setChoice} solved={!!fb} />{solve && !fb && (tip ? <div class="tipbox"><b>{solve.steps[0].label && !solve.steps[0].text.startsWith(solve.steps[0].label) ? `${solve.steps[0].label}: ` : ''}</b>{inline(solve.steps[0].text)}<small>Jetzt du: Wie geht es weiter?</small></div> : <button type="button" class="tipb" onClick={() => { play('bubble'); setTip(true); }}><Icon n="bulb" s={20} /> Ersten Schritt zeigen</button>)}</> : <Memo s={s} onDone={(r, x) => { if (r) { res.current.push(r); xp.current += x; } next(); }} mode={mode} />}
       </main>
-      {s.t === 'task' && !fb && <div class="dock"><Btn full disabled={choice === null} onClick={() => check()}>Prüfen</Btn></div>}
+      {s.t === 'task' && !fb && (ask ? <div class={`dock sure ${choice === null ? 'wait' : ''}`}>{choice === null ? <Btn full disabled>Antwort wählen</Btn> : <div class="surew" role="group" aria-label="Antwort prüfen: Wie sicher bist du?"><small>Prüfen – wie sicher bist du?</small><div>{SURE.map(([c, l, n]) => <button type="button" key={c} class={`btn sb s${c}`} onClick={() => check(c)}><Icon n={n} s={20} w={2.4} />{l}</button>)}</div></div>}</div> : <div class="dock"><Btn full disabled={choice === null} onClick={() => check()}>Prüfen</Btn></div>)}
       {fb && s.t === 'task' && <div class={`fb ${fb.ok ? 'ok' : 'no'}`} role="status" tabIndex={-1} ref={sheet}>
-        <div class="fb-in"><div class="fb-h"><span class="fb-ic"><Icon n={fb.ok ? 'check' : 'x'} s={22} w={3} /></span><h2>{fb.line}</h2>{fb.xp > 0 && <span class="xp">+{fb.xp} XP</span>}</div>
+        <div class="fb-in"><div class="fb-h"><span class="fb-ic"><Icon n={fb.ok ? 'check' : 'x'} s={22} w={3} /></span><h2>{fb.line}</h2>{fb.xp > 0 && <span class="xp">+{fb.xp} XP</span>}</div>{fb.sub && <p class="fb-sub">{fb.sub}</p>}
           <Solution task={s.task} choice={choice} />
           {fb.trap && <div class="trap"><Me mood="think" size={54} /><p><b>{TRAPS[fb.trap].name}.</b> {inline(TRAPS[fb.trap].fix)}</p></div>}
         </div><div class="fb-b"><Btn full kind="white" onClick={next}>{i + 1 >= steps.length ? 'Zum Ergebnis' : 'Weiter'}</Btn></div></div>}
@@ -84,13 +89,15 @@ function Memo({ s, onDone, mode }: { s: Step; onDone: (r: Res | null, xp: number
 
 /** Blättern durch zusammenhängende Aufgaben: Überspringen, Markieren, Zurückgehen */
 export function Pager({ tasks, cur, setCur, ans, choose, mark, toggle, end, endLabel }: { tasks: Task[]; cur: number; setCur: (i: number) => void; ans: (number | undefined)[]; choose: (i: number) => void; mark: boolean[]; toggle: () => void; end: () => void; endLabel: string }) {
-  const [grid, setGrid] = useState(false), strip = useRef<HTMLDivElement>(null), t = tasks[cur];
+  const [grid, setGrid] = useState(false), strip = useRef<HTMLDivElement>(null), t = tasks[cur], was = useRef(cur), dir = cur > was.current ? 'fwd' : cur < was.current ? 'bwd' : '';
+  const swipe = useSwipe({ left: cur < tasks.length - 1 ? () => setCur(cur + 1) : undefined, right: cur ? () => setCur(cur - 1) : undefined });
+  useEffect(() => { was.current = cur; }, [cur]);
   useEffect(() => { const e = strip.current?.children[cur] as HTMLElement | undefined; if (e && strip.current) strip.current.scrollTo({ left: e.offsetLeft - strip.current.clientWidth / 2 + 20, behavior: 'smooth' }); scrollTo(0, 0); }, [cur]);
   useEffect(() => { const k = (e: KeyboardEvent) => { if (/INPUT|SELECT/.test((e.target as HTMLElement).tagName)) return; if (e.key === 'ArrowRight' && cur < tasks.length - 1) setCur(cur + 1); if (e.key === 'ArrowLeft' && cur) setCur(cur - 1); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); });
   const cls = (i: number) => `${ans[i] !== undefined ? 'a' : ''} ${mark[i] ? 'm' : ''} ${i === cur ? 'c' : ''}`;
   return <>
     <div class="strip-w"><div class="strip" ref={strip}>{tasks.map((x, i) => <button type="button" key={x.id} class={cls(i)} aria-label={`Aufgabe ${i + 1}${ans[i] !== undefined ? ', beantwortet' : ''}${mark[i] ? ', markiert' : ''}`} aria-current={i === cur ? 'step' : undefined} onClick={() => setCur(i)}>{i + 1}</button>)}</div>{tasks.length > 8 && <button type="button" class="round plain" aria-label="Übersicht" onClick={() => setGrid(true)}><Icon n="grid" s={20} /></button>}</div>
-    <main class="play-main" key={t.id}><TaskView task={t} choice={ans[cur] ?? null} choose={choose} /></main>
+    <main class={`play-main ${dir}`} key={t.id} ref={swipe}><TaskView task={t} choice={ans[cur] ?? null} choose={choose} /></main>
     <div class="dock pager"><button type="button" class="round" aria-label="Vorige Aufgabe" disabled={!cur} onClick={() => setCur(cur - 1)}><Icon n="left" /></button><button type="button" class={`round ${mark[cur] ? 'on' : ''}`} aria-pressed={mark[cur]} aria-label="Zum späteren Ansehen markieren" onClick={toggle}><Icon n="bookmark" s={20} fill={mark[cur]} /></button>{cur < tasks.length - 1 ? <Btn full onClick={() => setCur(cur + 1)}>{ans[cur] === undefined ? 'Überspringen' : 'Weiter'}</Btn> : <Btn full onClick={end}>{endLabel}</Btn>}</div>
     {grid && <Sheet label="Aufgabenübersicht" onClose={() => setGrid(false)}><h2>Übersicht</h2><div class="ov">{tasks.map((x, i) => <button type="button" key={x.id} class={cls(i)} onClick={() => { setCur(i); setGrid(false); }}>{i + 1}</button>)}</div><p class="mut ov-l"><i class="a" /> beantwortet <i class="m" /> markiert <i /> offen</p><Btn full kind="soft" onClick={() => { setGrid(false); end(); }}>{endLabel}</Btn></Sheet>}
   </>;

@@ -6,11 +6,13 @@ import { ResultView } from '../components/result';
 import { inline, Rich } from '../components/rich';
 import { Btn } from '../components/ui';
 import { skillName } from '../content';
+import { TOPIC } from '../content/natwi/topics';
 import { AREA } from '../core/areas';
 import { masteryNow } from '../core/engine';
 import { DAILY } from '../core/game';
 import { skillKey, type Mode } from '../core/model';
 import { blitzTasks, dailySteps, freeSteps, reviewSteps, skillSteps } from '../core/rounds';
+import { history, topicSteps } from '../core/topics';
 import type { AreaId, Diff, Step } from '../core/types';
 import { fromKey } from '../lib/date';
 import { go } from '../lib/router';
@@ -24,6 +26,7 @@ function spec(kind: string, args: string[]): Spec | string {
   if (kind === 'review') { const s = reviewSteps(dueReviews()); return s.length ? { steps: s, mode: 'review', title: 'Aufgefrischt!', sub: 'Richtig gelöste Aufgaben kommen erst in ein paar Tagen wieder.', back: '/', again: dueReviews().length > s.length } : 'Gerade ist nichts zur Wiederholung fällig. Schau morgen wieder vorbei.'; }
   if (kind === 'wrong') { const all = [...state().review.values()].sort((a, b) => b.wrong - a.wrong || (a.last < b.last ? 1 : -1)), s = reviewSteps(all, 20); return s.length ? { steps: s, mode: 'review', title: 'Fehler aufgearbeitet', sub: `${s.length} von ${all.length} gespeicherten Fehlern`, back: '/training' } : 'Du hast keine offenen Fehler. Stark!'; }
   if (kind === 'skill') { const [a, s] = args as [AreaId, string]; if (!AREA[a]) return 'Dieses Thema gibt es nicht.'; const st = skillSteps(a, s, masteryNow(p.skills[skillKey(a, s)], today()), rec); return st.length ? { steps: st, mode: 'free', title: skillName(a, s), sub: AREA[a].name, back: '/', again: true } : 'Für dieses Thema gibt es keine Einzelaufgaben.'; }
+  if (kind === 'topic') { const t = TOPIC[args[0]]; return t ? { steps: topicSteps(t, history(state().attempts)), mode: 'free', title: t.title, sub: t.subject, back: '/themen', again: true } : 'Dieses Thema gibt es nicht.'; }
   if (kind === 'daily') { const d = DAILY[fromKey(today()).getDay()]; return { steps: dailySteps(today()), mode: 'daily', title: d.name, sub: p.dailyDone === today() ? 'Die Belohnung gab es heute schon.' : 'Tages-Challenge geschafft!', back: '/' }; }
   if (kind === 'free') { const [as, d, n, t] = args, areas = (as ?? '').split(',').filter(x => AREA[x as AreaId]) as AreaId[]; if (!areas.length) return 'Wähle zuerst einen Bereich.'; return { steps: freeSteps({ areas, diff: +d as 0 | Diff, n: +n || 10 }, rec), mode: 'free', title: 'Freies Training', sub: areas.length > 1 ? `${areas.length} Bereiche gemischt` : AREA[areas[0]].name, timed: t === '1', back: '/training', again: true }; }
   return 'Diese Runde gibt es nicht.';

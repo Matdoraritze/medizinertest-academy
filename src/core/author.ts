@@ -62,9 +62,9 @@ export function statements(r: Rng, q: string, s: [string, boolean, string][], ex
 }
 function bits(b: number) { let c = 0; while (b) { c += b & 1; b >>= 1; } return c; }
 
-/** Zahlenantworten: Fallen zuerst, dann Füllwerte – sortiert, mit zufälliger Position der Lösung. */
-export function numeric(r: Rng, right: number, traps: [number, string, Trap?][], show: (n: number) => string, fill = [0.5, 0.75, 0.8, 1.2, 1.25, 1.5, 2, 0.6, 1.4, 1.75, 0.4, 2.5, 3]): Pick<Draft, 'a' | 'w' | 'keep'> {
-  const a = show(right), seen = new Set([a]), nil = (t: string) => /^0(?![,\d])/.test(t), free = (v: number) => { const t = show(v); return !seen.has(t) && !nil(t); }, target = r.int(0, 4);
+/** Zahlenantworten: Fallen zuerst, dann Füllwerte – sortiert, mit zufälliger Position der Lösung. `lim` hält alle Antworten im sinnvollen Bereich. */
+export function numeric(r: Rng, right: number, traps: [number, string, Trap?][], show: (n: number) => string, fill = [0.5, 0.75, 0.8, 1.2, 1.25, 1.5, 2, 0.6, 1.4, 1.75, 0.4, 2.5, 3], lim: { min?: number; max?: number } = {}): Pick<Draft, 'a' | 'w' | 'keep'> {
+  const a = show(right), seen = new Set([a]), nil = (t: string) => /^0(?![,\d])/.test(t), free = (v: number) => { const t = show(v); return v >= (lim.min ?? 0) && v <= (lim.max ?? Infinity) && !seen.has(t) && !nil(t); }, target = r.int(0, 4);
   // zuerst typische Denkfehler, aber höchstens so viele kleinere/größere Werte, dass die Position der Lösung zufällig bleibt
   let below = target, above = 4 - target;
   const items: [number, string, string?, Trap?][] = [];
@@ -82,7 +82,7 @@ export function numeric(r: Rng, right: number, traps: [number, string, Trap?][],
     const wantBelow = below < target;
     let i = pool.findIndex(v => (v < right) === wantBelow && free(v));
     if (i < 0) i = pool.findIndex(free);
-    if (i < 0) { pool.push(whole ? right + r.int(1, 9) : right * r.float(1.1, 4)); if (pool.length > 200) break; continue; }
+    if (i < 0) { pool.push(whole ? right + r.int(1, 9) : right * (lim.max ? r.float(.3, lim.max / right) : r.float(1.1, 4))); if (pool.length > 200) break; continue; }
     const v = pool.splice(i, 1)[0]; seen.add(show(v)); items.push([v, show(v)]);
   }
   const sorted = [...items.map(x => ({ v: x[0], t: x[1] })), { v: right, t: a }].sort((x, y) => x.v - y.v);

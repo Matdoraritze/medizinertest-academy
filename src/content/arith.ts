@@ -66,10 +66,10 @@ x.gen('ganzes', 2, r => {
   const [c, d] = r.pick([[1, 6], [1, 4], [1, 3]] as const);
   const rest = G - G * a / b - G * c / d;
   if (!Number.isInteger(G * c / d) || rest <= 0) return x.list.find(t => t.id === 'arith/ganzes')!.make(r, 2);
-  const f = 1 - a / b - c / d;
+  const gcd = (u: number, v: number): number => (v ? gcd(v, u % v) : u), z = b * d - a * d - c * b, g = gcd(z, b * d), anteil = `${z / g}/${b * d / g}`;
   return { q: `In einer Abteilung liegen ${a}/${b} der Personen auf Station 1 und ${c}/${d} auf Station 2. Die übrigen ${fmt(rest)} liegen auf Station 3. Wie viele Personen sind es insgesamt?`,
     ...numeric(r, G, [[rest / (a / b + c / d), 'Die Zahl gehört zum **Rest**, nicht zu den genannten Brüchen.', 'prozentbasis'], [rest * (1 + a / b + c / d), 'Von einem Anteil auf das Ganze kommt man durch Teilen.', 'prozentbasis'], [G - rest, 'Station 3 fehlt.', 'teilschritt'], [rest * 2, none]] as W[], n => fmt(n, 0)),
-    ex: `Station 1 und 2 zusammen: ${a}/${b} + ${c}/${d}. Der Rest ist ein Anteil von ${fmt(f * 24, 2)}/24. ${fmt(rest)} : (${fmt(f * 24, 2)}/24) = ${G}.` };
+    ex: `Anteil von Station 3: 1 − ${a}/${b} − ${c}/${d} = ${anteil}. Ganzes: ${fmt(rest)} : ${anteil} = ${G}.` };
 });
 x.gen('verlust', 2, r => {
   const [G, p, q] = r.pick([[400, 25, 20], [500, 20, 10], [800, 50, 25], [1000, 10, 20], [600, 50, 10], [200, 25, 10]] as const);
@@ -164,7 +164,7 @@ x.gen('mix2', 2, r => {
   const res = (v1 * p1 + v2 * p2) / (v1 + v2);
   return { q: `${v1} ml einer ${p1}-prozentigen und ${v2} ml einer ${p2}-prozentigen Lösung werden gemischt. Welche Konzentration entsteht?`,
     ...numeric(r, res, [[(p1 + p2) / 2 === res ? p1 + p2 : (p1 + p2) / 2, 'Der einfache Mittelwert gilt nur bei gleichen Mengen.', 'formel'], [p1 + p2, 'Konzentrationen addieren sich nicht.', 'formel'], [(v1 * p2 + v2 * p1) / (v1 + v2), 'Mengen und Konzentrationen wurden über Kreuz zugeordnet.', 'umkehr'], [Math.abs(p1 - p2), none]] as W[], n => `${fmt(n, 1)} %`),
-    ex: `(${v1} · ${p1} + ${v2} · ${p2}) : ${v1 + v2} = ${fmt(v1 * p1 + v2 * p2)} : ${v1 + v2} = ${fmt(res, 1)} %.` };
+    ex: `Reiner Stoff: ${v1} · ${p1} % + ${v2} · ${p2} % = ${fmt(v1 * p1 / 100)} + ${fmt(v2 * p2 / 100)} = ${fmt((v1 * p1 + v2 * p2) / 100)}. Gesamtmenge: ${v1} + ${v2} = ${v1 + v2}. Anteil: ${fmt((v1 * p1 + v2 * p2) / 100)} : ${v1 + v2} = ${fmt(res, 1)} %.` };
 });
 
 /* ── Gleichungen ── */
@@ -178,7 +178,7 @@ x.gen('zimmer', 2, r => {
 x.gen('zahl', 1, r => {
   const a = r.pick([2, 3, 4, 5]), n = r.int(10, 30), b = r.int(4, Math.min(16, Math.floor(n * .8)));
   return { q: `An Tag 2 wurden ${a}-mal so viele Proben untersucht wie an Tag 1. ${b} davon waren fehlerhaft, brauchbar blieben ${a * n - b}. Wie viele Proben wurden an Tag 1 untersucht?`,
-    ...numeric(r, n, [[(a * n - b) / a, 'Die fehlerhaften Proben müssen zuerst wieder addiert werden.', 'uebersehen'], [a * n, 'Das ist die Zahl an Tag 2.', 'teilschritt'], [(a * n - 2 * b) / a, 'Vorzeichenfehler beim Umkehren.', 'richtung'], [n + b, none]] as W[], v => fmt(v, 1)),
+    ...numeric(r, n, [[(a * n - b) / a, 'Die fehlerhaften Proben müssen zuerst wieder addiert werden.', 'uebersehen'], [a * n, 'Das ist die Zahl an Tag 2.', 'teilschritt'], [(a * n - 2 * b) / a, 'Vorzeichenfehler beim Umkehren.', 'richtung'], [n + b, none]].filter(t => Number.isInteger(t[0])) as W[], v => fmt(v, 0)),
     ex: `Rückwärts rechnen: ${a * n - b} + ${b} = ${a * n} Proben an Tag 2. ${a * n} : ${a} = ${n}.` };
 });
 x.gen('differenz', 2, r => {
@@ -216,7 +216,7 @@ x.gen('haende', 1, r => {
   const n = r.pick([6, 7, 8, 10, 12]), f = n * (n - 1) / 2;
   return { q: `Bei einer Visite begrüßen sich ${n} Personen, jede gibt jeder anderen genau einmal die Hand. Wie oft werden Hände geschüttelt?`,
     ...numeric(r, f, [[n * (n - 1), 'Jeder Händedruck wurde doppelt gezählt.', 'formel'], [n * n, none, 'formel'], [n * (n + 1) / 2, 'Niemand gibt sich selbst die Hand.', 'detail'], [n - 1, none, 'teilschritt']] as W[], v => fmt(v, 0)),
-    ex: `Jede der ${n} Personen begrüßt ${n - 1} andere: ${n * (n - 1)}. Jeder Händedruck wird dabei doppelt gezählt: : 2 = ${f}.` };
+    ex: `Jede der ${n} Personen begrüßt ${n - 1} andere: ${n * (n - 1)}. Jeder Händedruck wird dabei doppelt gezählt: ${n * (n - 1)} : 2 = ${f}.` };
 });
 x.gen('ungunst', 3, r => {
   const [a, b, c] = r.pick([[8, 6, 4], [10, 7, 3], [5, 9, 6], [12, 8, 5]] as const);

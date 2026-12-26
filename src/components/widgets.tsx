@@ -8,12 +8,8 @@ import { Chart } from './chart';
 import { Canvas, LensFig, TUBE } from './figure';
 import { inline } from './rich';
 import { Seg, useWidth } from './ui';
-
-function Slider({ label, v, set, min, max, step = 1, show }: { label: string; v: number; set: (n: number) => void; min: number; max: number; step?: number; show?: string }) {
-  return <label class="slider"><span><b>{inline(label)}</b><output>{show ?? fmt(v)}</output></span><input type="range" min={min} max={max} step={step} value={v} style={{ '--p': `${(v - min) / (max - min) * 100}%` } as Record<string, string>} onInput={e => set(+e.currentTarget.value)} /></label>;
-}
-const Out = ({ children, big, tone }: { children: ComponentChildren; big?: string; tone?: 'g' | 'b' }) => <div class={`out ${tone ?? ''}`}>{big && <b>{big}</b>}<span>{children}</span></div>;
-const Bars = ({ rows }: { rows: [string, number, string, string?][] }) => <div class="wbars">{rows.map(([l, v, t, c]) => <div key={l}><span>{l}</span><i><em style={{ width: `${Math.max(0, Math.min(1, v)) * 100}%`, background: c }} /></i><b>{t}</b></div>)}</div>;
+import { WIDGETS_2 } from './widgets-2';
+import { Bars, Out, Slider } from './wkit';
 
 function Percent() {
   const [a, sa] = useState(20), [b, sb] = useState(-20), x = 100 * (1 + a / 100), y = x * (1 + b / 100), s = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)} %`;
@@ -130,4 +126,4 @@ function Cube() {
   return <div ref={ref}><div class="cube" onPointerDown={e => { drag.current = { x: e.clientX, y: e.clientY, a }; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); }} onPointerMove={e => { const d = drag.current; if (d) set([d.a[0] + (e.clientX - d.x) * .6, Math.max(-90, Math.min(90, d.a[1] + (e.clientY - d.y) * .6))]); }} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}><Canvas size={size} draw={(c, s) => drawTubes(c, s, t, map, TUBE, .27)} deps={[a, t]} label="Drehbarer Würfel mit Schlauch" /></div>
     <div class="chips">{(Object.keys(ANG) as TubeView[]).map(k => <button type="button" key={k} class={hit === k ? 'on' : ''} onClick={() => { play('tap'); spin(ANG[k]!); }}>{k}</button>)}</div><button type="button" class="link" onClick={() => { ss(seed + 1); }}>Anderer Schlauch</button></div>;
 }
-export const WIDGETS: Record<string, () => ComponentChildren> = { percent: Percent, ekin: Ekin, ohm: Ohm, lens: Lens, halflife: HalfLife, ph: Ph, meiosis: Meiosis, punnett: Punnett, codon: Codon, enzyme: Enzyme, ap: Ap, poiseuille: Pois, ppv: Ppv, bar: BarModel, chain: Chain, tracts: Tracts, signal: Signal, axis: AxisT, logaxis: LogAxis, cube: Cube };
+export const WIDGETS: Record<string, () => ComponentChildren> = { percent: Percent, ekin: Ekin, ohm: Ohm, lens: Lens, halflife: HalfLife, ph: Ph, meiosis: Meiosis, punnett: Punnett, codon: Codon, enzyme: Enzyme, ap: Ap, poiseuille: Pois, ppv: Ppv, bar: BarModel, chain: Chain, tracts: Tracts, signal: Signal, axis: AxisT, logaxis: LogAxis, cube: Cube, ...WIDGETS_2 };

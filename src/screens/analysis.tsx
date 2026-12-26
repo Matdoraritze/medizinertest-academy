@@ -6,14 +6,14 @@ import { inline } from '../components/rich';
 import { Bar, Btn, Head, Seg } from '../components/ui';
 import { CONTENT, lessonsOf } from '../content';
 import { AREA, AREAS, EXAM_AREAS } from '../core/areas';
-import { insights, topTraps, TRAPS } from '../core/coach';
+import { calibration, insights, topTraps, TRAPS } from '../core/coach';
 import { areaMastery, isPassed, masteryNow, readiness, studyPlan } from '../core/engine';
 import { lessonKey, skillKey } from '../core/model';
 import { practisable } from '../core/rounds';
 import type { AreaId } from '../core/types';
 import { addDays, diffDays, longDate, shortDate, weekday, weekStart } from '../lib/date';
-import { duration, fmt, pct } from '../lib/format';
-import { dayOf, patch, today, useStore } from '../state/store';
+import { duration, fmt, pct, plural } from '../lib/format';
+import { dayOf, patch, state, today, useStore } from '../state/store';
 
 export function Analysis() {
   const S = useStore(), { p } = S, t = today(), [span, setSpan] = useState<'w' | 'm'>('w'), [open, setOpen] = useState<AreaId | null>(null), tips = insights(p, t, S.attempts, Date.now()), tt = topTraps(p, Date.now()).slice(0, 6);
@@ -28,8 +28,16 @@ export function Analysis() {
       {quote.length >= 2 && <Chart hover h={190} f={{ k: 'line', x: { label: span === 'w' ? 'Tag' : 'Woche ab', min: 1, max: ks.length, ticks: ks.map((_, i) => i + 1), fmt: n => cats[n - 1] ?? '' }, y: { label: 'Richtige Antworten (%)', min: 0, max: 100, ticks: [0, 25, 50, 75, 100] }, series: [{ name: 'Trefferquote', dots: true, pts: quote }] }} />}</section>
     <section class="card"><h2>Beherrschung nach Bereich</h2><p class="mut sm">Schwere Aufgaben zählen mehr. Ohne Wiederholung sinkt der Wert langsam, so wie deine Erinnerung.</p><ul class="mast">{AREAS.map(a => { const m = areaMastery(p, a.id, t), op = open === a.id; return m === null && !a.exam ? null : <li key={a.id} style={{ '--h': a.hue } as Record<string, number>}><button type="button" aria-expanded={op} onClick={() => setOpen(op ? null : a.id)} disabled={m === null}><AreaIcon a={a.id} s={22} /><span>{a.short}</span><Bar v={m ?? 0} label={a.name} /><b>{m === null ? '–' : pct(m)}</b><Icon n="down" s={16} /></button>
       {op && <ul>{Object.entries(CONTENT[a.id].skills).map(([k, n]) => { const s = p.skills[skillKey(a.id, k)], v = masteryNow(s, t); return <li key={k}><span>{n}<small>{s?.n ? `${s.n} Aufgaben, ${pct(s.ok / s.n)} richtig${s.secs > 1.15 ? ', oft über der Zeit' : ''}` : 'noch nicht geübt'}</small></span><b>{s?.n ? pct(v) : '–'}</b>{practisable(a.id) && s?.n ? <a class="btn b-soft small" href={`#/play/skill/${a.id}/${k}`}>Üben</a> : null}</li>; })}</ul>}</li>; })}</ul></section>
+    <Feeling />
     {tt.length > 0 && <section class="card"><h2>Deine Denkfehler</h2><p class="mut sm">Letzte drei Wochen</p><ul class="ana">{tt.map(x => <li key={x.trap}><b>{TRAPS[x.trap].name}</b><span class="n">{x.n}×</span><p>{TRAPS[x.trap].what} {inline(TRAPS[x.trap].fix)}</p></li>)}</ul></section>}
   </div>;
+}
+
+/** Selbsteinschätzung und Ergebnis nebeneinander */
+function Feeling() {
+  const c = calibration(state().p); if (!c.rows.some(r => r.n)) return null;
+  const N = { 3: 'Sicher', 2: 'Unsicher', 1: 'Geraten' };
+  return <section class="card"><h2>Wie gut ist dein Gefühl?</h2><p class="mut sm">Anteil richtiger Antworten je nachdem, wie sicher du dir warst</p><ul class="skt feel">{c.rows.map(r => <li key={r.c} class={`f${r.c}`}><span>{N[r.c]}<small>{plural(r.n, 'Antwort', 'Antworten')}</small></span><i><em style={{ width: `${r.n ? r.ok / r.n * 100 : 0}%` }} /></i><b>{r.n ? pct(r.ok / r.n) : '–'}</b></li>)}</ul><p>{inline(c.text)}</p></section>;
 }
 
 /* ── Lernplan ── */

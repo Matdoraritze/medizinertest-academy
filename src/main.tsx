@@ -5,6 +5,7 @@ import './styles/base.css';
 import './styles/ui.css';
 import './styles/play.css';
 import './styles/screens.css';
+import './styles/plus.css';
 import { App, Guard } from './app';
 import { registerSW } from './pwa';
 import { applySettings } from './state/settings';

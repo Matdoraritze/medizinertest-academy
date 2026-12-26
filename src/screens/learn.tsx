@@ -20,6 +20,7 @@ function AreaCard({ a }: { a: Area }) {
 }
 export function Learn() {
   return <div class="page"><Head title="Lernen" sub="Sieben Bereiche, so wie sie der TMSnat ab Mai 2027 prüft" />
+    <div class="quick"><a href="#/themen" style={{ '--h': 165 } as Record<string, number>}><span class="ai"><Icon n="map" s={26} /></span><b>Themenkarte</b><small>Was sitzt, was fehlt?</small></a><a href="#/lexikon" style={{ '--h': 262 } as Record<string, number>}><span class="ai"><Icon n="book" s={26} /></span><b>Nachschlagen</b><small>Formeln und Begriffe</small></a></div>
     <div class="acards">{EXAM_AREAS.map(a => <AreaCard key={a.id} a={a} />)}</div>
     <h2 class="sec">Klassik-Module</h2><p class="mut secp">Teile des früheren TMS, die im TMSnat nicht mehr vorkommen. Gut als Gehirntraining, aber für die neue Prüfung nicht nötig. Sie zählen deshalb nicht zum Gesamtfortschritt.</p>
     <div class="acards">{CLASSIC_AREAS.map(a => <AreaCard key={a.id} a={a} />)}</div></div>;
@@ -34,7 +35,7 @@ export function AreaPath({ id }: { id: AreaId }) {
   const seg = (i: number) => `M${X(i)} ${Y(i)}C${X(i)} ${Y(i) + step * .55} ${X(i + 1)} ${Y(i + 1) - step * .55} ${X(i + 1)} ${Y(i + 1)}`;
   return (
     <div class="dive" style={{ '--h': a.hue } as Record<string, number>}>
-      <div class="dive-top"><a class="round" href="#/lernen" aria-label="Zurück zu allen Bereichen"><Icon n="left" s={22} /></a><div><h1>{a.name}</h1><p>{a.official}</p></div></div>
+      <div class="dive-top"><a class="round" href="#/lernen" aria-label="Zurück zu allen Bereichen"><Icon n="left" s={22} /></a><div><h1>{a.name}</h1><p>{a.official}</p></div>{id === 'natwi' && <a class="round" href="#/themen" aria-label="Themenkarte"><Icon n="map" s={22} /></a>}</div>
       <div class="water" ref={ref} style={{ height: `${H}px` }}><Bubbles n={16} />
         <svg class="waves" viewBox="0 0 600 24" preserveAspectRatio="none" aria-hidden="true"><path d="M0 14q37-14 75 0t75 0 75 0 75 0 75 0 75 0 75 0 75 0V0H0Z" /></svg>
         <svg class="rope" width={W} height={H} aria-hidden="true">{ls.slice(0, -1).map((_, i) => <path key={i} d={seg(i)} class={i < cur || cur < 0 ? 'done' : ''} />)}</svg>

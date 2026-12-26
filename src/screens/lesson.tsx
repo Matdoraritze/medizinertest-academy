@@ -16,6 +16,7 @@ import { duration, pct } from '../lib/format';
 import { Rng } from '../lib/rng';
 import { go } from '../lib/router';
 import { play } from '../lib/sound';
+import { useSwipe } from '../lib/swipe';
 import { hold, learnDone, practiceDone, recentTemplates, state, testDone, today, type TestResult } from '../state/store';
 
 type Phase = 'learn' | 'practice' | 'practiced' | 'intro' | 'test' | 'result' | 'repair' | 'repaired';
@@ -59,13 +60,15 @@ function Run({ area, l, i, want, home, next }: { area: AreaId; l: Lesson; i: num
 
 /* ── Phase A: Lernen ── */
 function Learn({ cards, l, area, onDone, onExit }: { cards: LearnCard[]; l: Lesson; area: AreaId; onDone: () => void; onExit: () => void }) {
-  const [i, set] = useState(0), [quit, setQuit] = useState(false), [ok, setOk] = useState(false), c = cards[i], hue = AREA[area].hue;
+  const [i, set] = useState(0), [quit, setQuit] = useState(false), [ok, setOk] = useState(false), c = cards[i], hue = AREA[area].hue, was = useRef(0), dir = i > was.current ? 'fwd' : i < was.current ? 'bwd' : '';
+  useEffect(() => { was.current = i; }, [i]);
   useEffect(() => { hold(true); return () => hold(false); }, []);
   useEffect(() => { setOk(c.k !== 'check' && c.k !== 'example'); scrollTo(0, 0); }, [i]);
   const next = () => { play('tap'); if (i + 1 < cards.length) set(i + 1); else onDone(); };
+  const swipe = useSwipe({ left: ok ? next : undefined, right: i ? () => set(i - 1) : undefined });
   useEffect(() => { const k = (e: KeyboardEvent) => { if (quit || (e.target as HTMLElement).closest('input,.dock,.sheet')) return; if ((e.key === 'Enter' || e.key === 'ArrowRight') && ok) { if ((e.target as HTMLElement).closest('button') && e.key === 'Enter') return; next(); } if (e.key === 'ArrowLeft' && i) set(i - 1); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); });
   return <div class="play learn" style={{ '--h': hue } as Record<string, number>}><PlayBar v={(i + (ok ? 1 : .4)) / cards.length} onQuit={() => (i ? setQuit(true) : onExit())} />
-    <main class="play-main" key={i}><p class="crumb">{l.title}</p><Card c={c} ok={() => setOk(true)} seed={i + l.id.length * 7} /></main>
+    <main class={`play-main ${dir}`} key={i} ref={swipe}><p class="crumb">{l.title}</p><Card c={c} ok={() => setOk(true)} seed={i + l.id.length * 7} /></main>
     <div class="dock two-b">{i > 0 && <button type="button" class="round" aria-label="Vorige Karte" onClick={() => set(i - 1)}><Icon n="left" /></button>}<Btn full hue={hue} disabled={!ok} onClick={next}>{i + 1 < cards.length ? 'Weiter' : 'Jetzt üben'}</Btn></div>
     {quit && <Quit onStay={() => setQuit(false)} onQuit={onExit} text="Du kannst die Erklärungen jederzeit von vorn beginnen." />}</div>;
 }

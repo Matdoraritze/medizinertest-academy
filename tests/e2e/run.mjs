@@ -2,7 +2,7 @@
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { answer, boot, DESKTOP, IPHONE, learn, nav, open, party, practice, test } from './lib.mjs';
+import { answer, boot, check, DESKTOP, IPHONE, learn, nav, open, party, practice, test } from './lib.mjs';
 import { serve } from './server.mjs';
 
 const E = await boot(), T0 = Date.now(), fails = []; let checks = 0;
@@ -13,10 +13,10 @@ const day = new Date().toISOString().slice(0, 10), json = o => ({ name: 'sicheru
 const full = () => { const p = emptyProfile(day); Object.assign(p, { onboarded: true, name: 'Test', xp: 5000, pearls: 900, exam: '2027-05-08' }); AREAS.forEach(a => lessonsOf(a.id).forEach(l => { p.lessons[`${a.id}/${l.id}`] = { learn: true, practice: 1, best: .8, stars: 1, passed: true, tries: 1 }; })); return { app: 'medizinertest-academy', format: 1, created: new Date().toISOString(), settings: { mode: 'auto', sound: false, motion: 'less', size: 'normal', timer: true, vibrate: false }, kv: { profile: p }, attempts: [], exams: [], review: [], days: [] }; };
 const importIt = async (p, data) => { await nav(p, '#/einstellungen'); await p.locator('input[type=file]').setInputFiles(json(data)); await p.locator('.sheet .btn', { hasText: 'Ersetzen' }).click(); await p.locator('.okmsg').waitFor(); };
 /** Meldet Elemente, die über den Bildschirmrand ragen – auch wenn die Seite sie abschneidet */
-const wideNow = p => p.evaluate(() => { const w = Math.min(document.documentElement.clientWidth, screen.width); if (document.documentElement.scrollWidth > w) return `Seite ${document.documentElement.scrollWidth}`; const e = [...document.querySelectorAll('.view *')].find(x => { const r = x.getBoundingClientRect(); return r.width > 1 && r.height > 1 && (r.right > w + 1 || r.left < -1) && !x.closest('.strip,.tbl-s,.bubbles,.water,.waves,.bub,svg,.party'); }); if (!e) return ''; const r = e.getBoundingClientRect(); return `${e.tagName}.${e.className} ${Math.round(r.left)}–${Math.round(r.right)}`; });
+const wideNow = p => p.evaluate(() => { const w = Math.min(document.documentElement.clientWidth, screen.width); if (document.documentElement.scrollWidth > w) return `Seite ${document.documentElement.scrollWidth}`; const e = [...document.querySelectorAll('.view *')].find(x => { const r = x.getBoundingClientRect(); return r.width > 1 && r.height > 1 && (r.right > w + 1 || r.left < -1) && !x.closest('.strip,.fld *,.tbl-s,.bubbles,.water,.waves,.bub,svg,.party,.zoom'); }); if (!e) return ''; const r = e.getBoundingClientRect(); return `${e.tagName}.${e.className} ${Math.round(r.left)}–${Math.round(r.right)}`; });
 const wide = async p => { const a = await wideNow(p); if (!a) return ''; await p.waitForTimeout(450); return wideNow(p); };
 const fits = async (p, name) => { const o = await wide(p); ok(!o, `${name} (${o})`); };
-const ROUTES = ['/', '/lernen', ...AREAS.map(a => `/lernen/${a.id}`), '/training', '/exam', '/profil', '/shop', '/trophaeen', '/analyse', '/plan', '/einstellungen', '/lernen/gibtsnicht', '/quatsch', '/lesson/natwi/gibtsnicht', '/exam/run/x', '/exam/result/x'];
+const ROUTES = ['/', '/lernen', ...AREAS.map(a => `/lernen/${a.id}`), '/training', '/exam', '/profil', '/shop', '/trophaeen', '/analyse', '/plan', '/einstellungen', '/themen', '/lexikon', '/lexikon/osmose', '/lexikon/quatsch', '/lernen/gibtsnicht', '/quatsch', '/lesson/natwi/gibtsnicht', '/exam/run/x', '/exam/result/x'];
 const routes = async (name, opts, prep) => { const errs = [], p = await open(E, opts, { errs }); if (prep) await prep(p); for (const r of ROUTES) { await nav(p, `#${r}`); await p.waitForTimeout(60); const n = (await p.locator('.view').innerText()).length, o = await wide(p); ok(n > 30, `${name} ${r}: leere Seite`); ok(!o, `${name} ${r}: läuft über (${o})`); } report(name, errs); await p.context().close(); };
 const report = (name, errs) => { const e = [...new Set(errs)].filter(x => !/Service Worker registration blocked/.test(x)); ok(!e.length, `${name} Konsole: ${e.join(' | ').slice(0, 600)}`); };
 
@@ -58,7 +58,7 @@ const S = {
     await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForFunction(async () => (await caches.keys()).length === 1 && !!navigator.serviceWorker.controller);
     // neue Version: Hinweis erscheint, wird erst auf Wunsch aktiv
     writeFileSync(join(dir, 'sw.js'), readFileSync(join(dir, 'sw.js'), 'utf8').replace(/mta-[0-9a-f]{12}/, 'mta-neueversion')); await p.evaluate(async () => { await (await navigator.serviceWorker.getRegistration()).update(); }); await p.waitForSelector('.upd'); await p.locator('.upd .btn').click(); await p.waitForFunction(async () => (await caches.keys()).join() === 'mta-neueversion'); await p.waitForSelector('.home');
-    await srv.close(); await p.context().setOffline(true); await p.reload(); await p.waitForSelector('.home'); await nav(p, '#/lesson/natwi/mathe'); await learn(p); await answer(E, p, true); await p.locator('.dock .btn').click(); ok(await p.locator('.fb.ok').count(), 'Offline-Aufgabe geht nicht');
+    await srv.close(); await p.context().setOffline(true); await p.reload(); await p.waitForSelector('.home'); await nav(p, '#/lesson/natwi/mathe'); await learn(p); await answer(E, p, true); await check(p); ok(await p.locator('.fb.ok').count(), 'Offline-Aufgabe geht nicht');
     await p.waitForTimeout(300); const fonts = await p.evaluate(async () => { await document.fonts.ready; return [...document.fonts].filter(f => f.status !== 'unloaded').map(f => `${f.family} ${f.status}`); }); ok(fonts.length >= 2 && fonts.every(f => / loaded$/.test(f)), `Schrift offline: ${fonts.join()}`); const q = await p.context().newPage(); await q.goto(srv.url + '#/exam'); await q.waitForSelector('.ex'); ok(true, ''); report('Offline', errs.filter(e => !/Failed to load|ERR_INTERNET|net::/.test(e))); await p.context().close(); rmSync(dir, { recursive: true });
   },
   async liveoffline() {

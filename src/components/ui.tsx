@@ -25,8 +25,17 @@ export function Count({ to, pre = '', suf = '' }: { to: number; pre?: string; su
   useEffect(() => { if (reduced()) { set(to); return; } let id = 0; const t0 = performance.now(), f = (t: number) => { const x = Math.min(1, (t - t0) / 700); set(Math.round(to * (1 - (1 - x) ** 3))); if (x < 1) id = requestAnimationFrame(f); }; id = requestAnimationFrame(f); return () => cancelAnimationFrame(id); }, [to]);
   return <>{pre}{v.toLocaleString('de-DE')}{suf}</>;
 }
+/** Blatt von unten; lässt sich auf dem Telefon nach unten wegziehen */
 export function Sheet({ children, onClose, label }: { children: ComponentChildren; onClose: () => void; label: string }) {
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLDivElement>(null), close = useRef(onClose); close.current = onClose;
+  useEffect(() => {
+    const el = ref.current!, bg = el.parentElement!; let y0 = 0, x0 = 0, t0 = 0, on: '' | 'y' | 'no' = 'no', dy = 0;
+    const start = (e: TouchEvent) => { const g = e.target as Element; on = e.touches.length > 1 || innerWidth >= 720 || (el.scrollTop > 0 && !g.closest('.grab')) || !!g.closest('input[type=range],.cube,.tank,.zoom') ? 'no' : ''; y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; t0 = Date.now(); dy = 0; };
+    const move = (e: TouchEvent) => { if (on === 'no') return; const ay = e.touches[0].clientY - y0, ax = e.touches[0].clientX - x0; if (!on) { if (Math.abs(ay) < 8 && Math.abs(ax) < 8) return; on = ay > Math.abs(ax) * 1.2 ? 'y' : 'no'; if (on === 'no') return; el.style.animation = 'none'; el.style.transition = 'none'; } if (e.cancelable) e.preventDefault(); dy = Math.max(0, ay); el.style.transform = `translateY(${dy}px)`; bg.style.background = `rgb(11 19 34 / ${.65 * (1 - Math.min(1, dy / el.offsetHeight))})`; };
+    const end = () => { if (on !== 'y') return; on = 'no'; el.style.transition = 'transform .22s cubic-bezier(.2,.8,.25,1)'; if (dy > 110 || (dy > 40 && dy / (Date.now() - t0) > .55)) { el.style.transform = 'translateY(100%)'; setTimeout(() => close.current(), reduced() ? 0 : 180); } else { el.style.transform = ''; bg.style.background = ''; } };
+    el.addEventListener('touchstart', start, { passive: true }); el.addEventListener('touchmove', move, { passive: false }); el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
+    return () => { el.removeEventListener('touchstart', start); el.removeEventListener('touchmove', move); el.removeEventListener('touchend', end); el.removeEventListener('touchcancel', end); };
+  }, []);
   useEffect(() => { const old = document.activeElement as HTMLElement | null; ref.current?.focus(); const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); if (e.key === 'Tab') { const f = [...ref.current!.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input,select')]; if (!f.length) return; const a = document.activeElement; if (e.shiftKey && (a === f[0] || a === ref.current)) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && a === f[f.length - 1]) { e.preventDefault(); f[0].focus(); } } }; addEventListener('keydown', k); document.body.classList.add('locked'); return () => { removeEventListener('keydown', k); document.body.classList.remove('locked'); old?.focus?.(); }; }, []);
   return <div class="sheet-bg" onClick={e => { if (e.target === e.currentTarget) onClose(); }}><div class="sheet" role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} ref={ref}><div class="grab" />{children}</div></div>;
 }

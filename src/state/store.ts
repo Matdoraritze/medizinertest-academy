@@ -3,7 +3,7 @@ import { AREA } from '../core/areas';
 import { getTask, hasTask } from '../core/tasks';
 import { detectTrap, INTERVALS, levelOf, scheduleSkill, updateSkill } from '../core/engine';
 import { answerXp, BONUS, itemLock, itemOf, MAX_DEFIS, newTrophies, PEARLS, rollFind, type Find, type Trophy } from '../core/game';
-import { emptyProfile, lessonKey, skillKey, upgrade, type Attempt, type Day, type Mode, type Profile, type ReviewItem } from '../core/model';
+import { emptyProfile, lessonKey, skillKey, upgrade, type Attempt, type Conf, type Day, type Mode, type Profile, type ReviewItem } from '../core/model';
 import { buildExam, scoreExam, type Exam, type ExamKind } from '../core/exam';
 import type { AreaId, Diff, Lesson, Task, Trap } from '../core/types';
 import { addDays, dayKey, diffDays } from '../lib/date';
@@ -62,6 +62,12 @@ export function checkStreak() {
   save([pOp()]);
 }
 
+/** Heute genug gelernt: Die Serie schlägt weiter (höchstens einmal am Tag). */
+function beat() {
+  const s = S.p.streak, d = today(); if (s.last === d) return;
+  const cur = s.last === addDays(d, -1) ? s.cur + 1 : 1; S.p = { ...S.p, streak: { ...s, cur, best: Math.max(s.best, cur), last: d } }; S.party.push({ k: 'streak', n: cur });
+}
+
 /* ── Belohnungen ── */
 function gain(xp: number, pearls = 0) {
   const a = levelOf(S.p.xp).level, d = today(), before = dayOf(d), goal = S.p.goal;
@@ -82,13 +88,13 @@ export function dropParty() { const c = nextParty(); S.party = S.party.filter(x 
 
 /* ── Antworten ── */
 const MEMO: AreaId[] = ['fakten', 'figuren'];
-export interface Answer { task: Task; choice: number | null; secs: number; mode: Mode; at?: number }
+export interface Answer { task: Task; choice: number | null; secs: number; mode: Mode; at?: number; conf?: Conf }
 export interface Recorded { ok: boolean; trap?: Trap; xp: number }
 function recordOne(a: Answer, ops: db.Write[], quiet = false): Recorded {
   const { task: t, mode } = a, d = today(), now = a.at ?? Date.now();
   const opt = a.choice === null ? undefined : t.options[a.choice], ok = !!opt?.ok, trap = ok ? undefined : detectTrap(opt, a.secs, t.secs);
-  const test = mode === 'test' || mode === 'exam' || mode === 'check', xp = a.choice === null ? 0 : answerXp(ok, t.diff, test);
-  const att: Attempt = { at: now, day: d, task: t.id, area: t.area, skill: t.skill, diff: t.diff, ok, secs: Math.round(a.secs * 10) / 10, budget: t.secs, ...(trap ? { trap } : {}), mode };
+  const test = mode === 'test' || mode === 'exam' || mode === 'check' || mode === 'tempo', xp = a.choice === null ? 0 : answerXp(ok, t.diff, test);
+  const att: Attempt = { at: now, day: d, task: t.id, area: t.area, skill: t.skill, diff: t.diff, ok, secs: Math.round(a.secs * 10) / 10, budget: t.secs, ...(trap ? { trap } : {}), mode, ...(a.conf ? { conf: a.conf } : {}) };
   S.attempts.push(att); ops.push({ s: 'attempts', v: att });
   const k = skillKey(t.area, t.skill), c = S.p.count, h = new Date(now).getHours(), run = ok ? c.run + 1 : 0;
   const tr = trap ? { ...S.p.traps, [trap]: { n: (S.p.traps[trap]?.n ?? 0) + 1, last: d, recent: [...(S.p.traps[trap]?.recent ?? []), now].slice(-40) } } : S.p.traps;
@@ -96,17 +102,18 @@ function recordOne(a: Answer, ops: db.Write[], quiet = false): Recorded {
   let repaired = 0;
   if (!MEMO.includes(t.area)) {
     const r = S.review.get(t.id);
-    if (!ok) { const n: ReviewItem = { id: t.id, area: t.area, skill: t.skill, box: 0, due: addDays(d, 1), wrong: (r?.wrong ?? 0) + 1, last: d }; S.review.set(t.id, n); ops.push({ s: 'review', v: n }); }
+    // Glückstreffer sind kein Wissen: Sie kommen genauso wieder wie ein Fehler
+    if (!ok || a.conf === 1) { const n: ReviewItem = { id: t.id, area: t.area, skill: t.skill, box: 0, due: addDays(d, 1), wrong: (r?.wrong ?? 0) + (ok ? 0 : 1), last: d, ...(ok ? { guess: true } : a.conf === 3 ? { sure: true } : {}) }; S.review.set(t.id, n); ops.push({ s: 'review', v: n }); }
     else if (r && r.last < d) { // erst am nächsten Tag zählt eine richtige Antwort als behalten
       repaired = 1;
       if (r.box >= 2) { S.review.delete(t.id); ops.push({ s: 'review', del: t.id }); }
-      else { const n = { ...r, box: r.box + 1, due: addDays(d, INTERVALS[r.box + 1]), last: d }; S.review.set(t.id, n); ops.push({ s: 'review', v: n }); }
+      else { const n: ReviewItem = { id: r.id, area: r.area, skill: r.skill, wrong: r.wrong, box: r.box + 1, due: addDays(d, INTERVALS[r.box + 1]), last: d }; S.review.set(t.id, n); ops.push({ s: 'review', v: n }); }
     }
   }
+  if (a.conf) { const cf = S.p.conf.map(x => [...x]) as Profile['conf'], x = cf[a.conf - 1]; x[0]++; if (ok) x[1]++; S.p = { ...S.p, conf: cf }; }
   S.p = { ...S.p, traps: tr, skills: { ...S.p.skills, [k]: updateSkill(S.p.skills[k], att) }, count: { ...c, answers: c.answers + 1, correct: c.correct + (ok ? 1 : 0), hard: c.hard + (ok && t.diff === 3 ? 1 : 0), run, bestRun: Math.max(c.bestRun, run), early: c.early + (h >= 4 && h < 7 ? 1 : 0), late: c.late + (h >= 23 || h < 3 ? 1 : 0), repaired: c.repaired + repaired } };
   const day = dayOf(d); S.days.set(d, { ...day, n: day.n + 1, ok: day.ok + (ok ? 1 : 0), secs: day.secs + a.secs });
-  const s = S.p.streak;
-  if (day.n + 1 >= PULSE_MIN && s.last !== d) { const cur = s.last === addDays(d, -1) ? s.cur + 1 : 1; S.p = { ...S.p, streak: { ...s, cur, best: Math.max(s.best, cur), last: d } }; S.party.push({ k: 'streak', n: cur }); }
+  if (day.n + 1 >= PULSE_MIN) beat();
   if (xp && !quiet) gain(xp);
   return { ok, trap, xp };
 }
@@ -123,7 +130,7 @@ export function recordGrid(rule: string, diff: Diff, share: number, secs: number
   S.attempts.push(att); const day = dayOf(d); S.days.set(d, { ...day, n: day.n + 5, ok: day.ok + Math.round(share * 5), secs: day.secs + secs });
   let st = S.p.skills[k]; st = updateSkill(st, att); st = { ...st, m: st.m * .4 + share * .6 };
   S.p = { ...S.p, skills: { ...S.p.skills, [k]: st }, count: { ...S.p.count, answers: S.p.count.answers + 1, correct: S.p.count.correct + (ok ? 1 : 0) }, best: { ...S.p.best, konz: Math.max(S.p.best.konz, share) } };
-  const s = S.p.streak; if (s.last !== d) { const cur = s.last === addDays(d, -1) ? s.cur + 1 : 1; S.p = { ...S.p, streak: { ...s, cur, best: Math.max(s.best, cur), last: d } }; S.party.push({ k: 'streak', n: cur }); }
+  beat();
   const xp = Math.round(share * 24 * (mode === 'test' ? 1.5 : 1)); gain(xp); trophies(); save([{ s: 'attempts', v: att }, pOp(), dOp(d)]); emit(); return xp;
 }
 
@@ -169,7 +176,15 @@ export function roundDone(mode: Mode, rs: Res[], score = 0): { xp: number; pearl
   if (mode === 'blitz') { c.blitz++; if (score > b.blitz) { rec = b.blitz > 0; b.blitz = score; pearls = 5; } }
   S.p = { ...S.p, count: c, best: b }; gain(xp, pearls); reschedule(rs); trophies(); save([pOp(), dOp(today())]); emit(); return { xp, pearls, record: rec };
 }
-export const dueReviews = () => [...S.review.values()].filter(r => r.due <= today()).sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : b.wrong - a.wrong));
+/** Kleine Trainer ohne gespeicherte Aufgaben (Kopfrechnen, Merken): zählen für Tagesziel, Serie und Bestwert. */
+export function drillDone(key: string, score: number, o: { xp: number; n: number; ok: number; secs: number }): { xp: number; pearls: number; record: boolean } {
+  const d = today(), day = dayOf(d), old = S.p.rec[key] ?? 0, better = score > old, record = better && old > 0, pearls = record ? 5 : 0;
+  S.days.set(d, { ...day, n: day.n + o.n, ok: day.ok + o.ok, secs: day.secs + o.secs });
+  if (better) S.p = { ...S.p, rec: { ...S.p.rec, [key]: score } };
+  if (day.n + o.n >= PULSE_MIN && o.n) beat();
+  gain(o.xp, pearls); trophies(); save([pOp(), dOp(d)]); emit(); return { xp: o.xp, pearls, record };
+}
+export const dueReviews = () => [...S.review.values()].filter(r => r.due <= today()).sort((a, b) => Number(!!b.sure) - Number(!!a.sure) || (a.due < b.due ? -1 : a.due > b.due ? 1 : b.wrong - a.wrong));
 /** Wie oft Vorlagen zuletzt vorkamen – für Abwechslung */
 export function recentTemplates(n = 160): Map<string, number> { const m = new Map<string, number>(); S.attempts.slice(-n).forEach(a => { const t = a.task.split('#')[0]; m.set(t, (m.get(t) ?? 0) + 1); }); return m; }
 export function recentTexts(): string[] { const out: string[] = []; for (const a of S.attempts) if (a.area === 'text') { const g = a.task.split('/')[1].replace(/-\d+#.*/, ''); const i = out.indexOf(g); if (i >= 0) out.splice(i, 1); out.push(g); } return out; }

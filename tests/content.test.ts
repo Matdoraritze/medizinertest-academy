@@ -7,7 +7,7 @@ import { Rng } from '../src/lib/rng';
 import { questions, makePersons } from '../src/content/fakten';
 import { SUBJECT } from '../src/content/natwi';
 
-const BAD = /undefined|NaN|Infinity|\[object|,,|\.\.(?!\.)|  \S/;
+const BAD = /undefined|NaN(?!O)|Infinity|\[object|,,|\.\.(?!\.)|  \S/;
 const N = 160;
 /** Zahlen wie im Deutschen üblich: Minus als „−“, Tausenderpunkt, Dezimalkomma */
 const FORM: [RegExp, string][] = [[/(^|[\s(=:·^])-\d/, 'Bindestrich statt Minus'], [/(?<![\d,.])\d{5,}(?![\d]*,)/, 'Tausenderpunkt fehlt'], [/\d\.\d{1,2}(?!\d|\.)/, 'Punkt statt Komma'], [/[+−·] [+−] ?\d/, 'zwei Rechenzeichen hintereinander'], [/(?<![\d,.])1 (Stunden|Tage|Minuten|Tabletten|Personen|Zellen)\b/, 'Einzahl mit Mehrzahl']];
@@ -74,7 +74,7 @@ describe('Lektionen', () => {
         expect(l.learn.some(k => k.k === 'check'), `${a.id}/${l.id} ohne Verständnisfrage`).toBe(true);
         for (const k of l.learn) if (k.k === 'check') { expect(new Set(k.opts).size, k.q).toBe(k.opts.length); expect(k.a).toBeLessThan(k.opts.length); expect(k.ex.length).toBeGreaterThan(10); }
         for (const s of l.skills) expect(c.skills[s], `${a.id}/${l.id}: ${s}`).toBeTruthy();
-        expect(JSON.stringify(l.learn), `${a.id}/${l.id}`).not.toMatch(/undefined|NaN|Infinity|\[object/);
+        expect(JSON.stringify(l.learn), `${a.id}/${l.id}`).not.toMatch(/undefined|NaN(?!O)|Infinity|\[object/);
       }
       for (const t of c.templates) expect(c.skills[t.skill], `${t.id}: ${t.skill}`).toBeTruthy();
     }

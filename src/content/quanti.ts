@@ -27,7 +27,7 @@ x.gen('einheit-konz', 2, r => {
   const g = c / 100 * V;
   return { q: `Eine Lösung ist ${fmt(c)}-prozentig (Gramm Wirkstoff pro 100 ml). Wie viel Milligramm Wirkstoff enthalten ${V} ml?`,
     ...numeric(r, g * 1000, [[g, 'Das sind Gramm, nicht Milligramm.', 'einheit'], [g * 100, 'Um eine Zehnerpotenz verrutscht: 1 g = 1.000 mg.', 'einheit'], [g * 10000, 'Um eine Zehnerpotenz verrutscht.', 'einheit'], [c * V * 1000, 'Die 100 ml Bezugsgröße wurde vergessen.', 'prozentbasis']] as W[], n => `${fmt(n, 1)} mg`),
-    ex: `${fmt(c)} g in 100 ml → in ${V} ml: ${fmt(c)} · ${V}/100 = ${fmt(g, 3)} g = ${fmt(g * 1000)} mg.` };
+    ex: `Pro Milliliter: ${fmt(c)} g : 100 ml = ${fmt(c / 100, 4)} g. In ${V} ml: ${fmt(c / 100, 4)} · ${V} = ${fmt(g, 3)} g = ${fmt(g * 1000)} mg.` };
 });
 x.gen('zellen', 3, r => {
   const n = r.pick([4.5, 5, 6]), V = r.pick([5, 4, 6]);
@@ -64,7 +64,7 @@ x.gen('poiseuille', 2, r => {
   const w = opts.filter(o => o !== res).slice(0, 4);
   return { q: `Die Volumenstromstärke in einem Blutgefäß ist nach Hagen-Poiseuille\n\nI = π · r⁴ · Δp : (8 · η · l)\n\nDer Radius r wird ${f[1]}${l ? ' und gleichzeitig wird die Gefäßlänge l verdoppelt' : ''}, alles andere bleibt gleich. Wie ändert sich die Stromstärke I?`,
     a: s(res), w: w.map(o => o === f[0] ? [s(o), 'Der Radius geht mit der 4. Potenz ein, nicht linear.', 'linear'] as [string, string, 'linear'] : l && o === f[2] ? [s(o), 'Die doppelte Länge wurde nicht berücksichtigt.', 'uebersehen'] as [string, string, 'uebersehen'] : s(o)), keep: [res, ...w].sort((a, b) => a - b).map(s),
-    ex: `r⁴: (${up ? '2' : '1/2'})⁴ = ${up ? '16' : '1/16'}.${l ? ` l steht im Nenner: doppelte Länge halbiert → ${up ? '16 : 2 = 8' : '1/16 : 2 = 1/32'}.` : ''} Deshalb regelt der Körper die Durchblutung vor allem über den Gefäßradius.` };
+    ex: `r⁴: (${up ? '2' : '1/2'})⁴ = ${up ? '16' : '1/16'}.${l ? ` Die Länge steht im Nenner, doppelte Länge halbiert also: ${up ? '16 : 2 = 8' : '1/16 : 2 = 1/32'}.` : ''} Deshalb regelt der Körper die Durchblutung vor allem über den Gefäßradius.` };
 });
 x.gen('skalen', 1, r => {
   const it = r.pick([
@@ -115,7 +115,7 @@ x.gen('perfusor', 2, r => {
   const res = c * rate / 60;
   return { q: `In einer 50-ml-Spritze sind ${mg} mg eines Wirkstoffs gelöst. Eine Pumpe verabreicht ${rate} ml pro Stunde. Wie viel Mikrogramm Wirkstoff erhält die Person pro Minute?`,
     ...numeric(r, res, [[c * rate, 'Das ist die Menge pro Stunde.', 'einheit'], [res / 1000, 'Das ist der Wert in Milligramm.', 'einheit'], [mg * rate / 60, 'Die Konzentration (mg pro ml) wurde nicht gebildet.', 'uebersehen'], [c / rate, none, 'kehrwert'], [res * 10, none, 'einheit']] as W[], n => `${fmt(n, 2)} µg/min`),
-    ex: `Konzentration: ${mg} mg : 50 ml = ${fmt(mg / 50)} mg/ml = ${fmt(c)} µg/ml. Pro Stunde: ${fmt(c)} · ${rate} = ${fmt(c * rate)} µg. Pro Minute: : 60 = ${fmt(res, 2)} µg.` };
+    ex: `Konzentration: ${mg} mg : 50 ml = ${fmt(mg / 50)} mg/ml = ${fmt(c)} µg/ml. Pro Stunde: ${fmt(c)} · ${rate} = ${fmt(c * rate)} µg. Pro Minute: ${fmt(c * rate)} : 60 = ${fmt(res, 2)} µg.` };
 });
 x.gen('verteil', 2, r => {
   const D = r.pick([100, 200, 300, 500]), V = r.pick([10, 20, 40, 50]), F = r.pick([50, 80, 100]);
@@ -137,7 +137,7 @@ x.gen('bilanz', 3, r => {
   const res = vo2 / (O2a - O2v);
   return { q: `Nach dem Fickschen Prinzip gilt: Sauerstoffaufnahme = Herzzeitvolumen · (arterieller − venöser O~2~-Gehalt).\n\nEine Person nimmt ${vo2} ml O~2~ pro Minute auf. Arterielles Blut enthält ${O2a} ml O~2~ pro Liter, venöses ${O2v} ml pro Liter. Wie groß ist das Herzzeitvolumen?`,
     ...numeric(r, res, [[vo2 / O2a, 'Es zählt die **Differenz** der Gehalte.', 'uebersehen'], [vo2 / O2v, 'Es zählt die **Differenz** der Gehalte.', 'uebersehen'], [(O2a - O2v) / vo2 * 10, none, 'kehrwert'], [vo2 / (O2a + O2v) * 10, none, 'formel']] as W[], n => `${fmt(n, 1)} l/min`),
-    ex: `HZV = ${vo2} ml/min : (${O2a} − ${O2v}) ml/l = ${vo2} : ${O2a - O2v} = ${fmt(res, 1)} l/min.` };
+    ex: `Jeder Liter Blut gibt ab: ${O2a} − ${O2v} = ${O2a - O2v} ml O~2~. Gebraucht werden ${vo2} ml pro Minute: ${vo2} : ${O2a - O2v} = ${fmt(res, 1)} l/min.` };
 });
 
 /* ── Anteile ── */
@@ -169,7 +169,7 @@ x.gen('relabs', 1, r => {
   const rel = (b - a) / a * 100;
   return { q: `Der Anteil der Betroffenen steigt von ${a} % auf ${b} %. Welche Aussage ist korrekt?`, a: `Er steigt um ${b - a} Prozentpunkt${b - a > 1 ? 'e' : ''} bzw. relativ um ${fmt(rel, 0)} %.`,
     w: [[`Er steigt um ${b - a} % bzw. um ${fmt(rel, 0)} Prozentpunkte.`, 'Prozent und Prozentpunkte vertauscht.', 'absolut'], [`Er steigt um ${b - a} Prozentpunkt${b - a > 1 ? 'e' : ''} bzw. relativ um ${b - a} %.`, 'Relativ heißt: bezogen auf den Ausgangswert.', 'absolut'], [`Er steigt um ${b - a} Prozentpunkt${b - a > 1 ? 'e' : ''} bzw. relativ um ${fmt((b - a) / b * 100, 1)} %.`, 'Der Grundwert ist der Ausgangswert, nicht der Endwert.', 'prozentbasis'], [`Er steigt um ${fmt(b / a * 100, 0)} %.`, 'Das ist der Endwert in Prozent des Anfangswerts.', 'prozentbasis']],
-    ex: `Differenz: ${b} − ${a} = ${b - a} Prozentpunkte. Relativ: ${b - a} : ${a} = ${fmt(rel, 0)} %.` };
+    ex: `Differenz: ${b} − ${a} = ${b - a} Prozentpunkt${b - a > 1 ? 'e' : ''}. Relativ: ${b - a} : ${a} = ${fmt(rel, 0)} %.` };
 });
 x.gen('haem', 2, r => {
   const bv = r.pick([4, 5, 6]), hkt = r.pick([40, 45, 50]), p = r.pick([500, 1000]);
@@ -203,7 +203,7 @@ x.gen('clearance', 2, r => {
   const res = U * V / P;
   return { q: `Die Kreatinin-Clearance berechnet sich nach Cl = U · V : P.\n\nU = ${U} mg/100 ml (Konzentration im Harn), V = ${fmt(V)} ml/min (Harnzeitvolumen), P = ${fmt(P)} mg/100 ml (Konzentration im Plasma).\n\nWie groß ist die Clearance?`,
     ...numeric(r, res, [[P * V / U * 1000, 'U und P wurden vertauscht.', 'kehrwert'], [res / 100, 'Die 100 ml kürzen sich heraus – sie stehen in Zähler und Nenner.', 'einheit'], [U * V, 'Die Division durch P fehlt.', 'teilschritt'], [U / (V * P), 'V gehört in den Zähler.', 'formel']] as W[], n => `${fmt(n, 1)} ml/min`),
-    ex: `Cl = ${U} · ${fmt(V)} : ${fmt(P)} = ${fmt(res, 1)} ml/min. Die Konzentrationseinheit kürzt sich weg.` };
+    ex: `Ausgeschieden pro Minute: ${U} · ${fmt(V)} = ${fmt(U * V)}. Geteilt durch die Plasmakonzentration: ${fmt(U * V)} : ${fmt(P)} = ${fmt(res, 1)} ml/min. Merke: Die Konzentrationseinheit kürzt sich weg, übrig bleibt ein Volumen pro Zeit.` };
 });
 x.gen('anion', 2, r => {
   const f = r.int(1, 2);
@@ -212,7 +212,7 @@ x.gen('anion', 2, r => {
     const res = c - h - t / 5;
     return { q: `Nach der Friedewald-Formel gilt: LDL = Gesamtcholesterin − HDL − Triglyceride : 5 (alle in mg/dl).\n\nGesamtcholesterin ${c}, HDL ${h}, Triglyceride ${t}. Wie hoch ist das LDL?`,
       ...numeric(r, res, [[(c - h - t) / 5, 'Nur die Triglyceride werden durch 5 geteilt.', 'formel'], [c - h + t / 5, 'Vorzeichenfehler.', 'richtung'], [c - h - t, 'Die Division durch 5 fehlt.', 'uebersehen'], [c - h, 'Der Triglyceridanteil fehlt.', 'uebersehen']] as W[], n => `${fmt(n, 0)} mg/dl`),
-      ex: `${c} − ${h} − ${t}/5 = ${c - h} − ${t / 5} = ${res} mg/dl. Punkt- vor Strichrechnung.` };
+      ex: `Punkt vor Strich: ${t} : 5 = ${t / 5}. Einsetzen: ${c} − ${h} − ${t / 5} = ${res} mg/dl.` };
   }
   const s = r.pick([120, 130, 150]), d = r.pick([60, 75, 90]);
   const res = d + (s - d) / 3;
@@ -259,7 +259,7 @@ x.gen('kumul', 3, r => {
   const res = D + D / 2 + D / 4;
   return { q: `Eine Person erhält alle 12 Stunden ${D} mg eines Wirkstoffs direkt in die Vene. Die Halbwertszeit beträgt 12 Stunden.\n\nWie viel Wirkstoff befindet sich **unmittelbar nach der dritten Gabe** im Körper?`,
     ...numeric(r, res, [[3 * D, 'Zwischen den Gaben wird Wirkstoff abgebaut.', 'uebersehen'], [D * 1.5, 'Das ist der Stand nach der zweiten Gabe.', 'teilschritt'], [res - D, 'Das ist der Stand unmittelbar **vor** der dritten Gabe.', 'detail'], [D * 2, 'Diesem Wert nähert sich der Spiegel nach vielen Gaben.', 'zuviel']] as W[], v => `${fmt(v, 0)} mg`),
-    ex: `Nach Gabe 1: ${D}. Vor Gabe 2: ${D / 2}, danach ${D * 1.5}. Vor Gabe 3: ${D * .75}, danach ${res} mg. Der Spiegel nähert sich ${2 * D} mg an (Steady State).` };
+    ex: `Nach Gabe eins sind es ${D} mg. Bis zur zweiten Gabe halbiert, dann neu dazu: ${D / 2} + ${D} = ${D * 1.5} mg. Bis zur dritten Gabe wieder halbiert, dann neu dazu: ${D * .75} + ${D} = ${res} mg. Der Spiegel nähert sich ${2 * D} mg an (Steady State).` };
 });
 x.gen('schwaech', 2, r => {
   const d = r.pick([2, 3, 5]), n = r.int(2, 4);

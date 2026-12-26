@@ -162,6 +162,7 @@ export function bio(x: A): Record<string, Lesson> {
   return {
     zelle: { id: 'zelle', title: 'Zellbiologie', sub: 'Organellen, Membran, Zellteilung, Blutgruppen', skills: ['zelle'], learn: [
       { k: 'text', title: 'Zwei Baupläne', body: '**Prokaryoten** (Bakterien): kein Zellkern, ringförmige DNA, 70S-Ribosomen, Zellwand aus Murein.\n\n**Eukaryoten** (Mensch, Pflanze, Pilz): Zellkern, membranumhüllte Organellen, 80S-Ribosomen.\n\nDieser Unterschied ist der Angriffspunkt vieler Antibiotika.' },
+      { k: 'widget', title: 'Rundgang durch die Zelle', body: 'Tippe auf ein Organell oder blättere durch.', w: 'cell' },
       { k: 'steps', title: 'Der Weg eines Sekretproteins', steps: [['Zellkern', 'Bauplan wird abgeschrieben (mRNA)'], ['Raues ER', 'Ribosomen bauen das Protein in das ER hinein'], ['Golgi-Apparat', 'Protein wird modifiziert, sortiert und verpackt'], ['Vesikel', 'Verschmilzt mit der Zellmembran: **Exozytose**']] },
       { k: 'check', q: 'Welche Zelle hat besonders viel glattes ER?', opts: ['Leberzelle (Entgiftung, Lipidsynthese)', 'Antikörperbildende Plasmazelle', 'Reifer Erythrozyt', 'Hornzelle'], a: 0, ex: 'Glattes ER: Lipide und Entgiftung. Plasmazellen bilden Proteine und brauchen **raues** ER.' },
       { k: 'widget', title: 'Mitose und Meiose zählen', body: 'Tippe dich durch die Phasen und beobachte Chromosomen und Chromatiden getrennt.', w: 'meiosis' },
@@ -176,7 +177,7 @@ export function bio(x: A): Record<string, Lesson> {
       { k: 'example', title: 'Hardy-Weinberg in drei Schritten', q: 'Mukoviszidose tritt bei etwa 1 von 2.500 Neugeborenen auf. Wie viele Menschen sind Überträger?', steps: ['Krank ist aa: q² = 1/2.500', 'Wurzel ziehen: q = 1/50 = 0,02', 'Überträger: 2pq ≈ 2 · 1 · 0,02'], result: 'etwa 4 % – jede 25. Person' },
       { k: 'check', q: 'Ein gesunder Mann hat einen Bruder mit einer autosomal-rezessiven Krankheit, die Eltern sind gesund. Mit welcher Wahrscheinlichkeit ist er Überträger?', opts: ['2/3', '1/2', '1/4', '3/4'], a: 0, ex: 'Er ist gesund, also scheidet aa aus. Von den übrigen drei Kombinationen (AA, Aa, aA) sind zwei Überträger.' },
     ] },
-    molgen: { id: 'molgen', title: 'Molekulargenetik & Evolution', sub: 'DNA, Proteinbiosynthese, PCR', skills: ['molgen'], learn: [
+    molgen: { id: 'molgen', title: 'Molekulargenetik', sub: 'DNA, Proteinbiosynthese, Mutationen', skills: ['molgen'], learn: [
       { k: 'text', title: 'Vom Gen zum Protein', body: '**DNA** –Transkription→ **mRNA** –Translation→ **Protein**\n\n- A paart mit T (in RNA: U), G mit C\n- 3 Basen = 1 Codon = 1 Aminosäure\n- Start: AUG (Methionin) · Stopp: UAA, UAG, UGA\n- Gelesen wird die mRNA von 5\' nach 3\'' },
       { k: 'steps', title: 'Matrize übersetzen', steps: [['Matrize', '3\'-TAC GGA-5\''], ['Paaren', 'T→A, A→U, C→G, G→C'], ['mRNA', '5\'-AUG CCU-3\''], ['Protein', 'Met – Pro']] },
       { k: 'widget', title: 'Leserasterverschiebung', body: 'Lösche eine Base und sieh, was mit allen folgenden Aminosäuren passiert.', w: 'codon' },
@@ -192,7 +193,7 @@ export function bio(x: A): Record<string, Lesson> {
       { k: 'text', title: 'Hemmtypen unterscheiden', body: '- **Kompetitiv**: Hemmstoff sitzt im aktiven Zentrum. Viel Substrat hilft. K~M~ steigt, V~max~ bleibt.\n- **Nichtkompetitiv**: Hemmstoff sitzt woanders. Viel Substrat hilft nicht. V~max~ sinkt.\n- **Allosterisch**: Regulation über eine zweite Bindungsstelle – hemmend oder aktivierend.' },
       { k: 'check', q: 'Trotz sehr hoher Substratkonzentration erreicht ein gehemmtes Enzym nur 50 % seiner V~max~. Welche Hemmung liegt vor?', opts: ['Nichtkompetitiv', 'Kompetitiv', 'Keine', 'Substratüberschuss'], a: 0, ex: 'Bei kompetitiver Hemmung würde viel Substrat den Hemmstoff verdrängen.' },
     ] },
-    nerven: { id: 'nerven', title: 'Nerven, Sinne & Hormone', sub: 'Aktionspotenzial, Auge, Ohr, Regelkreise', skills: ['nerven'], learn: [
+    nerven: { id: 'nerven', title: 'Nerven & Hormone', sub: 'Aktionspotenzial, Synapse, Regelkreise', skills: ['nerven'], learn: [
       { k: 'text', title: 'Die ungleiche Verteilung', body: '**Innen viel K^+^, außen viel Na^+^.** (Merkhilfe: Die Zelle ist eine Banane im Salzwasser.)\n\nIn Ruhe ist die Membran vor allem für K^+^ durchlässig → K^+^ strömt aus → innen negativ, etwa −70 mV.' },
       { k: 'widget', title: 'Aktionspotenzial erkunden', body: 'Fahre mit dem Regler durch die Phasen und lies ab, welche Kanäle offen sind.', w: 'ap' },
       { k: 'check', q: 'Ein Gift blockiert spannungsgesteuerte Na^+^-Kanäle. Welche Folge hat das?', opts: ['Keine Aktionspotenziale', 'Dauerhafte Aktionspotenziale', 'Fehlende Repolarisation', 'Verlust des Ruhepotenzials'], a: 0, ex: 'Ohne Na^+^-Einstrom keine Depolarisation. So wirkt das Gift des Kugelfischs – und in milder Form ein Lokalanästhetikum.' },

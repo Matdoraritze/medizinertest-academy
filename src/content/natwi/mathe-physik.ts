@@ -34,6 +34,24 @@ export function mathePhysik(x: A): Record<string, Lesson> {
       w: c.map(t => t === say(naive) ? [t, 'Prozente mit verschiedenem Grundwert darf man nicht einfach addieren.', 'prozentbasis'] as [string, string, 'prozentbasis'] : t),
       ex: `Mit Faktoren rechnen: ${fmt(1 + up / 100)} · ${fmt(1 - dn / 100)} = ${fmt((100 + res) / 100, 4)}. Das sind ${say(res)}. Der zweite Prozentsatz bezieht sich auf den bereits veränderten Wert.` };
   });
+  x.gen('m-grundwert', 2, r => {
+    const p = r.pick([10, 20, 25, 50]), up = r.chance(.5), g = r.pick([40, 60, 80, 120, 200, 240]), f = up ? 1 + p / 100 : 1 - p / 100, now = g * f;
+    return { q: `Nach einer ${up ? 'Zunahme' : 'Abnahme'} um ${p} % beträgt ein Messwert ${fmt(now, 1)}. Wie groß war er vorher?`,
+      ...numeric(r, g, [[now * (up ? 1 - p / 100 : 1 + p / 100), `Hier wurden ${p} % vom neuen Wert ${up ? 'abgezogen' : 'addiert'}. Die Prozente beziehen sich aber auf den alten Wert.`, 'prozentbasis'], [now * f, 'Es wurde noch einmal in dieselbe Richtung gerechnet.', 'richtung'], [now * p / 100, 'Das ist nur ein Prozentanteil des neuen Werts.', 'teilschritt']], n => fmt(n, 1)),
+      ex: `Der neue Wert entspricht ${up ? 100 + p : 100 - p} % des alten: neu = alt · ${fmt(f)}.\nAlso alt = ${fmt(now, 1)} : ${fmt(f)} = ${g}.\nProbe: ${g} ${up ? '+' : '−'} ${p} % von ${g} = ${fmt(now, 1)}.` };
+  });
+  x.gen('m-punkte', 1, r => {
+    const a = r.pick([4, 5, 8, 10, 20, 40]), b = a * r.pick([1.5, 2, 1.25]), rel = (b / a - 1) * 100, pp = b - a;
+    return { q: `Der Anteil geimpfter Personen steigt von ${fmt(a)} % auf ${fmt(b)} %. Welche Beschreibung ist richtig?`, a: `ein Anstieg um ${fmt(pp)} Prozentpunkte, das sind ${fmt(rel)} %`,
+      w: [[`ein Anstieg um ${fmt(pp)} %, das sind ${fmt(rel)} Prozentpunkte`, 'Genau vertauscht: Der Unterschied zweier Prozentwerte heißt Prozentpunkte.', 'begriff'], [`ein Anstieg um ${fmt(pp)} Prozentpunkte, das sind ebenfalls ${fmt(pp)} %`, 'Der relative Anstieg bezieht sich auf den Ausgangswert, nicht auf 100.', 'absolut'], [`ein Anstieg um ${fmt(rel)} Prozentpunkte, das sind ebenfalls ${fmt(rel)} %`, 'Prozentpunkte sind die einfache Differenz.', 'absolut'], [`ein Anstieg um ${fmt(b)} Prozentpunkte, das sind ${fmt(pp)} %`, `${fmt(b)} % ist der neue Anteil, nicht die Änderung.`, 'begriff']],
+      ex: `Differenz: ${fmt(b)} − ${fmt(a)} = ${fmt(pp)} Prozentpunkte.\nRelativ zum Ausgangswert: ${fmt(pp)} : ${fmt(a)} = ${fmt(rel / 100)} = ${fmt(rel)} %.` };
+  });
+  x.gen('m-dreisatz', 1, r => {
+    const [n, h, m] = r.pick([[6, 4, 8], [4, 6, 3], [5, 12, 6], [3, 10, 5], [8, 3, 4], [10, 6, 4]] as const), v = n * h / m;
+    return { q: `${n} gleiche Pumpen leeren ein Becken in ${h} Stunden. Wie lange brauchen ${m} dieser Pumpen?`,
+      ...numeric(r, v, [[h * m / n, 'Mehr Pumpen brauchen weniger Zeit. Hier wurde proportional statt umgekehrt proportional gerechnet.', 'umkehr'], [h + (n - m), 'Die Zeit ändert sich nicht um die Zahl der Pumpen, sondern im Verhältnis.', 'linear'], [n * h, 'So lange bräuchte eine einzige Pumpe.', 'teilschritt']], z => `${fmt(z, 1)} Stunden`),
+      ex: `Umgekehrt proportional: Das Produkt bleibt gleich.\nEine Pumpe bräuchte ${n} · ${h} = ${n * h} Stunden.\n${m} Pumpen brauchen ${n * h} : ${m} = ${fmt(v, 1)} Stunden.` };
+  });
   x.gen('m-wuerfel', 2, r => {
     const f = r.pick([2, 3, 4]), what = r.pick(['Volumen', 'Oberfläche']);
     const p = what === 'Volumen' ? 3 : 2, res = f ** p;
@@ -53,8 +71,8 @@ export function mathePhysik(x: A): Record<string, Lesson> {
     const n = r.int(2, 3), p = r.pick([.1, .2, .5]);
     const res = 1 - (1 - p) ** n;
     return { q: `Ein Test zeigt bei jeder Durchführung unabhängig mit einer Wahrscheinlichkeit von ${fmt(p * 100)} % einen Fehler. Wie wahrscheinlich ist **mindestens ein** Fehler bei ${n} Durchführungen?`,
-      ...numeric(r, res * 100, [[p * n * 100, 'Wahrscheinlichkeiten für „mindestens einmal“ darf man nicht addieren.', 'linear'], [p ** n * 100, 'Das ist die Wahrscheinlichkeit, dass alle Durchführungen fehlerhaft sind.', 'umkehr'], [(1 - p) ** n * 100, 'Das ist die Wahrscheinlichkeit für gar keinen Fehler.', 'umkehr']], v => `${fmt(v, 2)} %`),
-      ex: `Über das Gegenereignis: Kein Fehler hat die Wahrscheinlichkeit ${fmt(1 - p)}^${n}^ = ${fmt((1 - p) ** n, 4)}. Mindestens ein Fehler: 1 − ${fmt((1 - p) ** n, 4)} = ${fmt(res * 100, 2)} %.` };
+      ...numeric(r, res * 100, [[p * n * 100, 'Wahrscheinlichkeiten für „mindestens einmal“ darf man nicht addieren.', 'linear'], [p ** n * 100, 'Das ist die Wahrscheinlichkeit, dass alle Durchführungen fehlerhaft sind.', 'umkehr'], [(1 - p) ** n * 100, 'Das ist die Wahrscheinlichkeit für gar keinen Fehler.', 'umkehr']], v => `${fmt(v, 1)} %`, [.5, .7, .8, .9, 1.1, 1.2, 1.3, .6, .4, 1.4], { max: 99 }),
+      ex: `Über das Gegenereignis: Kein Fehler hat die Wahrscheinlichkeit ${fmt(1 - p)}^${n}^ = ${fmt((1 - p) ** n, 4)}. Mindestens ein Fehler: 1 − ${fmt((1 - p) ** n, 4)} = ${fmt(res, 4)} = ${fmt(res * 100, 1)} %.` };
   });
   x.mc('m-median', 1, 'Fünf Personen haben Ruhepulse von 58, 62, 62, 70 und 98 Schlägen pro Minute. Welche Aussage trifft zu?', 'Der Mittelwert ist größer als der Median.', [['Median und Mittelwert sind gleich.', 'Mittelwert 70, Median 62.'], ['Der Median beträgt 70.', '70 ist der Mittelwert, der mittlere Wert der Reihe ist 62.', 'begriff'], ['Ohne den Wert 98 bliebe der Mittelwert gleich.', 'Der Ausreißer zieht den Mittelwert nach oben: ohne ihn wären es 63.'], ['Der Median reagiert stärker auf Ausreißer als der Mittelwert.', 'Genau umgekehrt: Der Median ist robust.', 'umkehr']], 'Mittelwert: (58 + 62 + 62 + 70 + 98) : 5 = 350 : 5 = 70. Median (mittlerer Wert der sortierten Reihe) = 62. Der Ausreißer 98 zieht nur den Mittelwert nach oben.');
   x.mc('m-logregel', 2, 'Welcher Ausdruck ist gleich log(a² · b)?', '2 · log a + log b', [['2 · log a · log b', 'Aus dem Produkt wird eine Summe, kein Produkt von Logarithmen.', 'formel'], ['log a² · log b', 'Aus dem Produkt wird eine Summe.', 'formel'], ['(log a + log b)²', 'Der Exponent 2 gehört nur zu a.', 'formel'], ['2 · (log a + log b)', 'Der Faktor 2 gilt nur für a, nicht für b.', 'detail']], 'log(x · y) = log x + log y und log(xⁿ) = n · log x. Also: log(a²) + log b = 2 · log a + log b.');
@@ -127,7 +145,7 @@ export function mathePhysik(x: A): Record<string, Lesson> {
     return { q: ser ? `Zwei Widerstände von ${a} Ω und ${b} Ω sind parallel geschaltet, dahinter liegt ein dritter von ${s} Ω in Reihe. Wie groß ist der Gesamtwiderstand?` : `Zwei Widerstände von ${a} Ω und ${b} Ω sind parallel geschaltet. Wie groß ist der Gesamtwiderstand?`,
       fig: { k: 'draw', name: 'circuit', p: { a, b, s: ser ? s : 0 } },
       ...numeric(r, res, [[a + b + (ser ? s : 0), 'Das wäre reine Reihenschaltung.', 'formel'], [(a + b) / 2 + (ser ? s : 0), 'Der Mittelwert ist nicht der Parallelwiderstand.', 'formel'], ser ? [p, 'Der in Reihe liegende Widerstand fehlt noch.', 'teilschritt'] : [a - b || 5, undefined as unknown as string]], n => `${fmt(n, 1)} Ω`),
-      ex: `Parallel: R = (${a} · ${b}) : (${a} + ${b}) = ${a * b} : ${a + b} = ${p} Ω${ser ? `. In Reihe dazu: ${p} + ${s} = ${res} Ω` : ''}. Probe: Der Parallelwiderstand ist immer kleiner als der kleinste Einzelwiderstand.` };
+      ex: `Parallel: R = (${a} · ${b}) : (${a} + ${b}) = ${fmt(a * b)} : ${a + b} = ${p} Ω${ser ? `. In Reihe dazu: ${p} + ${s} = ${res} Ω` : ''}. Probe: Der Parallelwiderstand ist immer kleiner als der kleinste Einzelwiderstand.` };
   });
   x.gen('e-gas', 2, r => {
     const [t1, t2, f] = r.pick([[27, 327, 2], [-73, 127, 2], [27, 177, 1.5], [-23, 227, 2]] as const);
@@ -140,7 +158,7 @@ export function mathePhysik(x: A): Record<string, Lesson> {
     const m = r.pick([.5, 1, 2]), dT = r.pick([5, 10, 20, 50]);
     const Q = 4.2 * m * dT;
     return { q: `Wie viel Wärme wird benötigt, um ${fmt(m)} kg Wasser um ${dT} K zu erwärmen (c = 4,2 kJ/(kg · K))?`,
-      ...numeric(r, Q, [[4.2 * dT / m, 'Mehr Masse braucht mehr Wärme – m gehört in den Zähler.', 'kehrwert'], [4.2 * m * (dT + 273), 'Temperaturdifferenzen sind in °C und K gleich groß – 273 darf nicht addiert werden.', 'einheit'], [Q * 1000, 'Das wäre der Wert in Joule.', 'einheit']], n => `${fmt(n, 1)} kJ`),
+      ...numeric(r, Q, [[4.2 * dT / m, 'Mehr Masse braucht mehr Wärme – m gehört in den Zähler.', 'kehrwert'], [4.2 * m * (dT + 273), 'Temperaturdifferenzen sind in °C und K gleich groß – 273 darf nicht addiert werden.', 'einheit'], [Q * 1000, 'Das wäre der Wert in Joule.', 'einheit']], n => `${fmt(n, n > 500 ? 0 : 1)} kJ`),
       ex: `Q = c · m · ΔT = 4,2 · ${fmt(m)} · ${dT} = ${fmt(Q, 1)} kJ.` };
   });
   x.gen('e-leist', 2, r => {
@@ -151,6 +169,7 @@ export function mathePhysik(x: A): Record<string, Lesson> {
   x.mc('e-reihe', 1, 'Zwei gleiche Lampen sind in Reihe an eine Batterie angeschlossen. Eine brennt durch. Was geschieht mit der anderen?', 'Sie erlischt, da der Stromkreis unterbrochen ist.', [['Sie leuchtet heller, da sie die ganze Spannung erhält.', 'Ohne geschlossenen Stromkreis fließt gar kein Strom.', 'begriff'], ['Sie leuchtet unverändert weiter.', 'Das gilt für eine Parallelschaltung.', 'begriff'], ['Sie leuchtet halb so hell.'], ['Sie brennt ebenfalls durch.']], 'In einer Reihenschaltung gibt es nur einen Stromweg. Ist er unterbrochen, fließt nirgends Strom.');
   x.mc('e-coulomb', 2, 'Der Abstand zweier Punktladungen wird verdoppelt. Die Coulomb-Kraft zwischen ihnen …', 'sinkt auf ein Viertel.', [['sinkt auf die Hälfte.', 'Der Abstand geht quadratisch ein.', 'linear'], ['verdoppelt sich.', undefined, 'kehrwert'], ['bleibt gleich.'], ['sinkt auf ein Achtel.', undefined, 'formel']], 'F ist proportional zu Q~1~ · Q~2~ / r². Doppelter Abstand: 1/2² = 1/4.');
   x.mc('e-kondensator', 3, 'Ein geladener Plattenkondensator ist von der Spannungsquelle getrennt. Nun wird der Plattenabstand verdoppelt. Was geschieht?', 'Die Ladung bleibt gleich, die Spannung verdoppelt sich.', [['Die Ladung halbiert sich, die Spannung bleibt gleich.', 'Das gilt, wenn die Spannungsquelle angeschlossen bleibt.', 'detail'], ['Ladung und Spannung bleiben gleich.', 'Die Kapazität halbiert sich, also muss sich etwas ändern.'], ['Die Kapazität verdoppelt sich.', 'C ist umgekehrt proportional zum Abstand.', 'kehrwert'], ['Die Ladung verdoppelt sich, die Spannung halbiert sich.', undefined, 'umkehr']], 'C = ε · A/d halbiert sich bei doppeltem Abstand. Getrennt von der Quelle kann die Ladung nicht abfließen. Aus U = Q/C folgt die doppelte Spannung.');
+  x.mc('e-entropie', 2, 'Ein heißer Metallblock liegt in kaltem Wasser. Warum gibt das Wasser nie von selbst Wärme an den heißeren Block ab?', 'Weil dabei die Gesamtentropie sinken würde.', [['Weil dabei Energie aus dem Nichts entstünde.', 'Die Energiebilanz ginge auf. Der erste Hauptsatz verbietet den Vorgang nicht.', 'begriff'], ['Weil Wasser keine Wärme speichern kann.', 'Wasser hat sogar eine besonders große Wärmekapazität.'], ['Weil Metall Wärme schlechter leitet als Wasser.', 'Metalle leiten Wärme viel besser.', 'umkehr'], ['Weil der Block dafür schmelzen müsste.', 'Mit einem Phasenübergang hat das nichts zu tun.']], 'Der zweite Hauptsatz gibt die Richtung vor: In einem abgeschlossenen System nimmt die Entropie nicht ab. Wärme fließt deshalb von selbst nur vom Heißen zum Kalten. Eine Wärmepumpe kann es umdrehen, braucht dafür aber zusätzliche Arbeit.');
   x.mc('e-hauptsatz', 1, 'Was besagt der erste Hauptsatz der Thermodynamik?', 'Die innere Energie eines Systems ändert sich nur durch Zufuhr oder Abgabe von Wärme und Arbeit.', [['Wärme fließt von selbst immer vom wärmeren zum kälteren Körper.', 'Das ist der zweite Hauptsatz.', 'begriff'], ['Die Entropie eines abgeschlossenen Systems nimmt nie ab.', 'Das ist der zweite Hauptsatz.', 'begriff'], ['Der absolute Nullpunkt ist nicht erreichbar.', 'Das ist der dritte Hauptsatz.', 'begriff'], ['Wärme lässt sich vollständig in Arbeit umwandeln.', 'In einer periodisch arbeitenden Maschine verbietet genau das der zweite Hauptsatz.', 'begriff']], 'Der erste Hauptsatz ist der Energieerhaltungssatz: ΔU = Q + W.');
   x.mc('e-boyle', 1, 'Beim Einatmen vergrößert sich das Volumen des Brustkorbs. Warum strömt Luft in die Lunge?', 'Weil der Druck in der Lunge unter den Außendruck sinkt.', [['Weil der Druck in der Lunge über den Außendruck steigt.', 'Dann würde Luft ausströmen.', 'richtung'], ['Weil die Temperatur in der Lunge sinkt.'], ['Weil sich die Luftteilchen gegenseitig anziehen.'], ['Weil die Stoffmenge in der Lunge vorher abnimmt.']], 'Bei konstanter Temperatur gilt p · V = konstant (Boyle-Mariotte): Wird das Volumen größer, sinkt der Druck – Luft strömt entlang des Druckgefälles ein.');
   x.mc('e-wechsel', 3, 'Eine Wechselspannung hat eine Frequenz von 50 Hz. Wie lange dauert eine volle Periode?', '20 ms', [['50 ms', undefined, 'begriff'], ['2 ms', undefined, 'einheit'], ['10 ms', 'Das ist nur eine Halbwelle.', 'teilschritt'], ['200 ms', undefined, 'einheit']], 'T = 1/f = 1/50 s = 0,02 s = 20 ms.');
@@ -161,7 +180,7 @@ export function mathePhysik(x: A): Record<string, Lesson> {
     const f = r.pick([2, 5, 10, 20]), M = 1e6, c = 1500;
     const lam = c / (f * M) * 1000;
     return { q: `Ultraschall breitet sich im Gewebe mit etwa 1.500 m/s aus. Welche Wellenlänge hat Ultraschall der Frequenz ${f} MHz?`,
-      ...numeric(r, lam, [[lam * 10, undefined as unknown as string, 'einheit'], [lam / 10, undefined as unknown as string, 'einheit'], [f / 1.5, 'Frequenz und Geschwindigkeit wurden vertauscht.', 'kehrwert']], n => `${fmt(n, 4)} mm`),
+      ...numeric(r, lam, [[lam * 10, undefined as unknown as string, 'einheit'], [lam / 10, undefined as unknown as string, 'einheit'], [f / 1.5, 'Frequenz und Geschwindigkeit wurden vertauscht.', 'kehrwert']], n => `${fmt(+n.toPrecision(2), 4)} mm`),
       ex: `λ = c : f = 1.500 m/s : ${fmt(f * M)} Hz = ${fmt(lam, 4)} · 10^−3^ m = ${fmt(lam, 4)} mm. Je höher die Frequenz, desto kleiner die Wellenlänge – und desto feiner die Auflösung.` };
   });
   const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
@@ -176,7 +195,7 @@ export function mathePhysik(x: A): Record<string, Lesson> {
     const k = r.int(2, 4), d = k * 10;
     return { q: `Der Schallpegel steigt um ${d} dB. Auf das Wievielfache steigt die Schall**intensität**?`, a: `auf das ${fmt(10 ** k)}-Fache`, 
       w: [[`auf das ${fmt(d)}-Fache`, 'Die Dezibel-Skala ist logarithmisch, nicht linear.', 'linear'], [`auf das ${k}-Fache`, 'Das ist nur die Zahl der Zehnerpotenzen.', 'teilschritt'], [`auf das ${fmt(10 ** (k + 1))}-Fache`, 'Eine Zehnerpotenz zu viel.', 'einheit'], [k % 2 ? `auf das ${fmt(10 ** (k + 2))}-Fache` : `auf das ${fmt(10 ** (k / 2))}-Fache`, k % 2 ? undefined : 'Das ist der Faktor für den Schalldruck (20 dB pro Zehnerpotenz).', 'begriff']],
-      ex: `L = 10 · log(I/I~0~). Je 10 dB verzehnfacht sich die Intensität: ${d} dB = ${k} Zehnerpotenz${k > 1 ? 'en' : ''} = Faktor ${fmt(10 ** k)}. Beim Schall**druck** wären 20 dB nötig.` };
+      ex: `L = 10 · log(I/I~0~). Je 10 dB verzehnfacht sich die Intensität: ${d} dB = ${k} Zehnerpotenz${k > 1 ? 'en' : ''} = Faktor ${fmt(10 ** k)}. Zum Vergleich: Eine Verzehnfachung des Schall**drucks** entspricht 20 dB.` };
   });
   x.gen('w-dpt', 2, r => {
     const D = r.pick([2, 4, 5, 10, 20, 50]);
@@ -211,18 +230,21 @@ export function mathePhysik(x: A): Record<string, Lesson> {
       { k: 'text', title: 'Energie wandert, sie verschwindet nicht', body: 'Lageenergie: E = m · g · h\nBewegungsenergie: E = ½ · m · v²\nArbeit: W = F · s\nLeistung: P = W : t\n\nBeim freien Fall wird Lage- zu Bewegungsenergie. Gleichsetzen und die Masse kürzt sich weg: **v = √(2 · g · h)**.' },
       { k: 'widget', title: 'Linear oder quadratisch?', body: 'Verdopple Masse und Geschwindigkeit getrennt. Welche Größe treibt die Energie stärker?', w: 'ekin' },
       { k: 'example', title: 'Hebel im Körper', q: 'Der Bizeps greift 5 cm vor dem Ellenbogen an, die Last (40 N) hängt 35 cm davor. Welche Muskelkraft ist nötig?', steps: ['Hebelgesetz: Kraft · Kraftarm = Last · Lastarm', 'F · 5 cm = 40 N · 35 cm', 'F = 40 · 7'], result: '280 N – das Siebenfache der Last' },
+      { k: 'widget', title: 'Dein Unterarm als Hebel', body: 'Verändere Last und Abstände. Warum muss der Muskel so viel stärker ziehen, als die Last wiegt?', w: 'lever' },
       { k: 'check', q: 'Zwei Kinder sitzen auf einer Wippe im Gleichgewicht. Kind A (20 kg) sitzt 3 m von der Mitte. Wo sitzt Kind B (30 kg)?', opts: ['2 m', '4,5 m', '3 m', '1,5 m'], a: 0, ex: '20 · 3 = 60 = 30 · s → s = 2 m. Wer schwerer ist, sitzt näher an der Mitte.' },
     ] },
     elektro: { id: 'elektro', title: 'Wärme & Elektrizität', sub: 'Gasgesetze, Stromkreise, Ohm', skills: ['elektro'], learn: [
       { k: 'text', title: 'Strom als Wasserkreislauf', body: '- **Spannung U** ist der Druckunterschied (Volt)\n- **Stromstärke I** ist die Wassermenge pro Zeit (Ampere)\n- **Widerstand R** ist die Engstelle (Ohm)\n\n**U = R · I** und **P = U · I**' },
       { k: 'widget', title: 'Ohmsches Gesetz zum Anfassen', body: 'Verändere Spannung und Widerstand. Achte darauf, wie stark die Leistung reagiert.', w: 'ohm' },
       { k: 'steps', title: 'Schaltungen vereinfachen', steps: [['Reihe', 'Ein Weg: gleicher Strom, Spannungen addieren sich. R = R~1~ + R~2~'], ['Parallel', 'Mehrere Wege: gleiche Spannung, Ströme addieren sich. R = (R~1~ · R~2~) : (R~1~ + R~2~)'], ['Von innen nach außen', 'Erst die Parallelgruppe zu einem Ersatzwiderstand zusammenfassen, dann in Reihe addieren.'], ['Kontrolle', 'Parallel ist immer **kleiner** als der kleinste Einzelwiderstand.']] },
+      { k: 'widget', title: 'Reihe oder parallel?', body: 'Dreh eine Lampe heraus und vergleiche beide Schaltungen.', w: 'circuit' },
       { k: 'check', q: 'Drei gleiche Widerstände von je 30 Ω sind parallel geschaltet. Gesamtwiderstand?', opts: ['10 Ω', '90 Ω', '30 Ω', '15 Ω'], a: 0, ex: 'n gleiche Widerstände parallel: R/n = 30/3 = 10 Ω.' },
       { k: 'text', title: 'Gase: immer in Kelvin', body: '**p · V = n · R · T**\n\n- T konstant: p · V = konstant (doppeltes Volumen → halber Druck)\n- V konstant: p proportional zu T\n- p konstant: V proportional zu T\n\n**T in Kelvin = °C + 273.** Von 27 °C auf 327 °C verdoppelt sich die absolute Temperatur (300 K → 600 K) – nicht etwa das Zwölffache.' },
       { k: 'check', q: 'Ein Gas wird bei konstantem Druck von 300 K auf 450 K erwärmt. Das Volumen …', opts: ['steigt auf das 1,5-Fache', 'verdoppelt sich', 'bleibt gleich', 'sinkt auf 2/3'], a: 0, ex: 'V ist proportional zu T: 450/300 = 1,5.' },
     ] },
     wellen: { id: 'wellen', title: 'Wellen & Optik', sub: 'Linsen, Schall, Brechung', skills: ['wellen'], learn: [
       { k: 'text', title: 'Eine Formel für alle Wellen', body: '**c = λ · f** – Geschwindigkeit = Wellenlänge · Frequenz.\n\nBeim Wechsel des Mediums bleibt die **Frequenz** gleich. Geschwindigkeit und Wellenlänge ändern sich gemeinsam.' },
+      { k: 'widget', title: 'Frequenz gegen Wellenlänge', body: 'Erhöhe die Frequenz und beobachte den Abstand der Wellenberge.', w: 'wave' },
       { k: 'steps', title: 'Brechung merken', steps: [['Ins dichtere Medium', 'Licht wird langsamer und **zum Lot hin** gebrochen (Luft → Wasser).'], ['Ins dünnere Medium', 'Licht wird schneller und **vom Lot weg** gebrochen.'], ['Totalreflexion', 'Nur vom dichteren ins dünnere Medium, ab dem Grenzwinkel. Prinzip des Endoskops.']] },
       { k: 'widget', title: 'Sammellinse', body: 'Schiebe den Gegenstand. Was passiert, wenn er die Brennweite unterschreitet?', w: 'lens' },
       { k: 'example', title: 'Linsengleichung rechnen', q: 'Gegenstandsweite g = 30 cm, Brennweite f = 10 cm. Wo liegt das Bild?', steps: ['1/b = 1/f − 1/g = 1/10 − 1/30', 'Auf einen Nenner: 3/30 − 1/30 = 2/30', 'Kehrwert nicht vergessen: b = 30/2'], result: 'b = 15 cm' },

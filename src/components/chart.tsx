@@ -72,4 +72,4 @@ export function Chart({ f, h = 250, hover }: { f: Extract<Figure, { k: 'line' | 
     </figure>
   );
 }
-function wrapWords(c: string): string[] { const w = c.split(/(?<=[\s-])/), out = ['']; w.forEach(p => { if ((out[out.length - 1] + p).length > 10 && out[out.length - 1] && out.length < 2) out.push(p); else out[out.length - 1] += p; }); return out.map(s => s.trim()); }
+function wrapWords(c: string): string[] { const w = c.match(/[^\s-]*[\s-]|[^\s-]+$/g) ?? [c], out = ['']; w.forEach(p => { if ((out[out.length - 1] + p).length > 10 && out[out.length - 1] && out.length < 2) out.push(p); else out[out.length - 1] += p; }); return out.map(s => s.trim()); }

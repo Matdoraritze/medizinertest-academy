@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useRef } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Figure as Fig } from '../core/types';
 import { blobFill, makeBlob, polyPath } from '../lib/blob';
 import { alter, CROP, drawScene, makeScene } from '../lib/pattern';
 import { drawTubes, makeTubes, project, type TubeColors, type V3 } from '../lib/tube';
 import { Chart } from './chart';
+import { Icon } from './icons';
 import { inline, Rich, T } from './rich';
-import { px, useWidth } from './ui';
+import { px, Seg, useWidth } from './ui';
 
 export const TUBE: TubeColors = { body: ['#E8587C', '#3E8FD0'], edge: '#2B1B33', shine: 'rgba(255,255,255,.42)', frame: '#7F8CA3', frameBack: '#B7C1D1' };
 const dpr = () => Math.min(3, window.devicePixelRatio || 1);
@@ -15,13 +16,13 @@ export function Canvas({ size, draw, deps, cls, label }: { size: number; draw: (
   useEffect(() => { const c = ref.current; if (!c || size < 4) return; const d = dpr(); c.width = c.height = Math.round(size * d); const x = c.getContext('2d')!; x.setTransform(d, 0, 0, d, 0, 0); draw(x, size); }, [size, ...deps]);
   return <canvas ref={ref} class={cls} style={{ width: px(size), height: px(size) }} role="img" aria-label={label} />;
 }
-function Tube({ f }: { f: Extract<Fig, { k: 'tube' }> }) {
-  const [ref, W] = useWidth(320), t = useMemo(() => makeTubes(f.seed, f.level), [f.seed, f.level]), s = Math.min(280, (W - 12) / 2);
+function Tube({ f, big }: { f: Extract<Fig, { k: 'tube' }>; big?: boolean }) {
+  const [ref, W] = useWidth(320), t = useMemo(() => makeTubes(f.seed, f.level), [f.seed, f.level]), s = Math.min(big ? 620 : 280, (W - 12) / 2);
   const one = (v: typeof f.view, cap: string) => <figure class="tube"><Canvas size={s} draw={(c, z) => drawTubes(c, z, t, project[v] as (p: V3) => V3, TUBE)} deps={[f.seed, v]} label={`Schlauch im Würfel, ${cap}`} /><figcaption>{cap}</figcaption></figure>;
   return <div class="tubes" ref={ref}>{one('vorne', 'Von vorne')}{f.pair !== false && one(f.view, 'Von wo?')}</div>;
 }
-function Pattern({ f, solved, spots }: { f: Extract<Fig, { k: 'pattern' }>; solved?: boolean; spots?: { x: number; y: number }[] }) {
-  const [ref, W] = useWidth(320), base = useMemo(() => makeScene(f.seed, f.kind, f.level), [f.seed, f.kind, f.level]), size = f.crop ? W : Math.min(W, 420);
+function Pattern({ f, solved, spots, big }: { f: Extract<Fig, { k: 'pattern' }>; solved?: boolean; spots?: { x: number; y: number }[]; big?: boolean }) {
+  const [ref, W] = useWidth(320), base = useMemo(() => makeScene(f.seed, f.kind, f.level), [f.seed, f.kind, f.level]), size = f.crop ? W : Math.min(W, big ? 1000 : 420);
   const alt = useMemo(() => (f.crop && f.err !== undefined ? alter(base, f.crop, f.err, f.level) : null), [base, f.err]);
   const view = f.crop ? { ...f.crop, w: CROP } : { x: 0, y: 0, w: 100 };
   return <div class={`pat ${f.crop ? 'crop' : ''}`} ref={ref}><div class="pat-in" style={{ width: px(size), height: px(size) }}><Canvas size={size} draw={(c, z) => drawScene(c, z, alt?.scene ?? base, view)} deps={[alt, base]} label={f.crop ? 'Musterausschnitt' : 'Muster'} />
@@ -60,13 +61,26 @@ function Pedigree() {
   return <figure class="ped"><svg class="draw" viewBox="0 0 320 180" role="img" aria-label="Stammbaum: Beide Eltern gesund, eine Tochter betroffen, zwei weitere Kinder gesund"><path class="w" d="M123 40H197M160 40V88M70 88H250M70 88V113M160 88V113M250 88V113" />{M(110, 40, false, '1')}{W(210, 40, false, '2')}{M(70, 126, false, '3')}{W(160, 127, true, '4')}{W(250, 127, false, '5')}</svg><figcaption>□ Mann · ○ Frau · gefüllt = betroffen</figcaption></figure>;
 }
 export function Passage({ f }: { f: Extract<Fig, { k: 'passage' }> }) { return <article class="passage"><h2>{f.title}</h2><Rich text={f.body} /></article>; }
-export function Figure({ f, solved, spots, small }: { f: Fig; solved?: boolean; spots?: { x: number; y: number }[]; small?: boolean }) {
+type FigP = { f: Fig; solved?: boolean; spots?: { x: number; y: number }[]; small?: boolean; big?: number };
+const ZOOM = new Set(['line', 'bar', 'scatter', 'table', 'draw', 'tube', 'pattern']);
+/** Abbildung mit Lupe: Auf dem Telefon lassen sich Diagramme, Tabellen und Zeichnungen bildschirmfüllend ansehen. */
+export function Figure(p: FigP) {
+  const [open, set] = useState(false);
+  if (p.small || !ZOOM.has(p.f.k)) return <Draw {...p} />;
+  return <div class="figw"><Draw {...p} /><button type="button" class="zoomb" onClick={() => set(true)}><Icon n="zoom" s={18} /> Vergrößern</button>{open && <Zoom p={p} close={() => set(false)} />}</div>;
+}
+function Zoom({ p, close }: { p: FigP; close: () => void }) {
+  const [z, set] = useState(p.f.k === 'pattern' || p.f.k === 'tube' ? 1.5 : 2), box = useRef<HTMLDivElement>(null);
+  useEffect(() => { const old = document.activeElement as HTMLElement | null; box.current?.focus(); const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } }; addEventListener('keydown', k, true); document.body.classList.add('locked'); return () => { removeEventListener('keydown', k, true); document.body.classList.remove('locked'); old?.focus?.(); }; }, []);
+  return <div class="zoom" role="dialog" aria-modal="true" aria-label="Vergrößerte Abbildung" tabIndex={-1} ref={box}><div class="zoom-h"><Seg label="Größe" opts={[[1, 'Normal'], [1.5, 'Groß'], [2, 'Sehr groß']]} v={z} set={set} /><button type="button" class="round" aria-label="Schließen" onClick={close}><Icon n="x" /></button></div><div class="zoom-b"><div style={{ width: `${z * 100}%` }}><Draw key={z} {...p} big={z} /></div></div></div>;
+}
+function Draw({ f, solved, spots, small, big }: FigP) {
   switch (f.k) {
-    case 'line': case 'bar': case 'scatter': return <Chart f={f} h={small ? 200 : 260} />;
+    case 'line': case 'bar': case 'scatter': return <Chart f={f} h={small ? 200 : big ? Math.max(260, Math.min(innerHeight - 220, 230 * big)) : 260} />;
     case 'table': return <figure class="tbl">{f.title && <figcaption>{inline(f.title)}</figcaption>}<div class="tbl-s" tabIndex={0} role="region" aria-label={f.title ?? 'Tabelle'}><table><thead><tr>{f.head.map((h, i) => <th key={i} scope="col">{inline(h)}</th>)}</tr></thead><tbody>{f.rows.map((r, i) => <tr key={i}>{r.map((c, j) => j ? <td key={j}>{inline(c)}</td> : <th key={j} scope="row">{inline(c)}</th>)}</tr>)}</tbody></table></div>{f.note && <p class="note"><T t={f.note} /></p>}</figure>;
     case 'passage': return <Passage f={f} />;
-    case 'pattern': return <Pattern f={f} solved={solved} spots={spots} />;
-    case 'tube': return <Tube f={f} />;
+    case 'pattern': return <Pattern f={f} solved={solved} spots={spots} big={!!big} />;
+    case 'tube': return <Tube f={f} big={!!big} />;
     case 'blob': return <div class="blob-w"><BlobFig seed={f.seed} fill={solved && f.letters ? blobFill(f.seed) : f.fill} letters={f.letters} size={small ? 150 : 210} /></div>;
     case 'draw': return f.name === 'circuit' ? <Circuit {...(f.p as unknown as { a: number; b: number; s: number })} /> : f.name === 'lens' ? <LensFig {...(f.p as unknown as { g: number; f: number; b: number })} hide={!solved} /> : <Pedigree />;
   }

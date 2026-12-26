@@ -1,11 +1,11 @@
 import { Component } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icon } from './components/icons';
 import { Lotte } from './components/lotte';
 import { PartyHost } from './components/party';
 import { AREA } from './core/areas';
 import type { AreaId } from './core/types';
-import { usePath } from './lib/router';
+import { dirOf, usePath, type Dir } from './lib/router';
 import { applyUpdate, onUpdate } from './pwa';
 import { Analysis, Plan } from './screens/analysis';
 import { ExamHub, ExamResult, ExamRun } from './screens/exam';
@@ -16,11 +16,12 @@ import { Onboarding } from './screens/onboarding';
 import { Profile, Shop, Trophies } from './screens/profile';
 import { RoundScreen } from './screens/round';
 import { Settings } from './screens/settings';
+import { Lexikon, Topics } from './screens/themen';
 import { Training } from './screens/training';
 import { download } from './state/backup';
 import { dueReviews, useStore } from './state/store';
 
-const TABS: [string, string, string, RegExp][] = [['/', 'home', 'Heute', /^\/$/], ['/lernen', 'learn', 'Lernen', /^\/lernen/], ['/training', 'training', 'Training', /^\/training/], ['/exam', 'exam', 'Prüfung', /^\/exam/], ['/profil', 'profile', 'Profil', /^\/(profil|shop|trophaeen|analyse|plan|einstellungen)/]];
+const TABS: [string, string, string, RegExp][] = [['/', 'home', 'Heute', /^\/$/], ['/lernen', 'learn', 'Lernen', /^\/(lernen|themen|lexikon)/], ['/training', 'training', 'Training', /^\/training/], ['/exam', 'exam', 'Prüfung', /^\/exam/], ['/profil', 'profile', 'Profil', /^\/(profil|shop|trophaeen|analyse|plan|einstellungen)/]];
 function route(p: string): [preact.ComponentChildren, boolean, string] {
   const s = p.split('/').slice(1);
   switch (s[0]) {
@@ -35,6 +36,8 @@ function route(p: string): [preact.ComponentChildren, boolean, string] {
     case 'shop': return [<Shop />, true, 'Shop'];
     case 'analyse': return [<Analysis />, true, 'Analyse'];
     case 'plan': return [<Plan />, true, 'Lernplan'];
+    case 'themen': return [<Topics />, true, 'Themenkarte'];
+    case 'lexikon': return [<Lexikon key={s[1]} id={s[1]} />, true, 'Nachschlagen'];
     case 'einstellungen': return [<Settings />, true, 'Einstellungen'];
     default: return [<Gone text="Diese Seite gibt es nicht." to="/" />, true, 'Nicht gefunden'];
   }
@@ -49,13 +52,14 @@ export class Guard extends Component<{ children: preact.ComponentChildren }, { e
 }
 export function App() {
   const S = useStore(), p = usePath(), [upd, setUpd] = useState(false), first = S.ready && !S.p.onboarded, [view, tabs, title] = S.ready && !first ? route(p) : [null, false, 'Willkommen'];
+  const was = useRef<{ p: string; dir: Dir }>({ p, dir: '' }); if (was.current.p !== p) was.current = { p, dir: dirOf(was.current.p, p) };
   useEffect(() => onUpdate(() => setUpd(true)), []);
   useEffect(() => { document.title = `${title} · Medizinertest Academy`; if (!p.startsWith('/lernen/')) scrollTo(0, 0); }, [p, title]);
   if (!S.ready) return <div class="boot"><Lotte size={140} /></div>;
   const due = dueReviews().length;
   return <div class={`app ${tabs ? 'tabs' : 'full'}`}>
     {tabs && <nav class="tabbar" aria-label="Hauptnavigation"><a href="#/" class="logo"><Lotte still size={42} morph={S.p.avatar.morph} /><b>Medizinertest<br />Academy</b></a>{TABS.map(([to, ic, l, re]) => { const on = re.test(p); return <a key={to} href={`#${to}`} class={on ? 'on' : ''} aria-current={on ? 'page' : undefined}><span class="ti"><Icon n={ic} s={26} w={on ? 2.500 : 2} />{to === '/training' && due > 0 && <em>{due > 9 ? '9+' : due}</em>}</span><span>{l}</span></a>; })}</nav>}
-    <div class="view" key={first ? 'onb' : p.split('/').slice(0, 5).join('/')}>{S.error && <p class="warn top-warn" role="alert">{S.error}</p>}{first ? <Onboarding /> : view}</div>
+    <div class={`view ${was.current.dir}`} key={first ? 'onb' : p.split('/').slice(0, 5).join('/')}>{S.error && <p class="warn top-warn" role="alert">{S.error}</p>}{first ? <Onboarding /> : view}</div>
     {!first && <PartyHost />}
     {upd && tabs && <div class="upd"><span>Eine neue Version ist da.</span><button type="button" class="btn b-white small" onClick={applyUpdate}>Aktualisieren</button></div>}
   </div>;

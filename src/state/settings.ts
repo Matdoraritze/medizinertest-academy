@@ -1,7 +1,7 @@
 import { CLAUDE } from '../lib/host';
 /** Einfache Anzeige-Einstellungen liegen im LocalStorage, damit sie vor dem ersten Bild feststehen. */
-export interface Settings { mode: 'auto' | 'light' | 'dark'; sound: boolean; motion: 'auto' | 'less'; size: 'normal' | 'gross'; timer: boolean; vibrate: boolean }
-const KEY = 'mta.settings', DEF: Settings = { mode: 'auto', sound: true, motion: 'auto', size: 'normal', timer: true, vibrate: true };
+export interface Settings { mode: 'auto' | 'light' | 'dark'; sound: boolean; motion: 'auto' | 'less'; size: 'normal' | 'gross'; timer: boolean; vibrate: boolean; /** Sicherheit abfragen */ sure: boolean }
+const KEY = 'mta.settings', DEF: Settings = { mode: 'auto', sound: true, motion: 'auto', size: 'normal', timer: true, vibrate: true, sure: true };
 let cur: Settings = DEF; const subs = new Set<() => void>();
 try { cur = { ...DEF, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; } catch { /* Voreinstellung */ }
 export const settings = () => cur;

@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { stepsOf, type Solve } from '../core/steps';
 import type { Task } from '../core/types';
 import { play } from '../lib/sound';
 import { Figure, Passage } from './figure';
+import { LexHint } from './lex';
 import { Icon } from './icons';
 import { inline, Rich } from './rich';
-import { Seg } from './ui';
+import { Btn, Seg } from './ui';
 
 const L = ['A', 'B', 'C', 'D', 'E', 'F'], ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 /** Darstellung einer Aufgabe. solved: Lösung einblenden */
@@ -42,8 +44,17 @@ export function TaskView({ task: t, choice, choose, solved }: { task: Task; choi
   if (!passage) return <div class="task" data-task={t.id}>{q}</div>;
   return <div class={`task two p-${pane}`} data-task={t.id}><div class="paneseg"><Seg label="Ansicht" opts={[['text', 'Text'], ['frage', 'Frage']]} v={pane} set={setPane} /></div><div class="pane-t"><Passage f={passage} /><button type="button" class="toq" onClick={() => setPane('frage')}>Zur Frage <Icon n="right" s={18} /></button></div><div class="pane-q">{q}</div></div>;
 }
+/** Rechenweg zum Aufdecken: vor jedem Schritt erst selbst überlegen */
+function Steps({ s, all, right }: { s: Solve; all: boolean; right?: string }) {
+  const [n, set] = useState(all ? s.steps.length : 0), done = n >= s.steps.length, nx = s.steps[n];
+  return <div class="way"><div class="row"><b>Rechenweg</b>{!done && <button type="button" class="link" onClick={() => set(s.steps.length)}>Alles zeigen</button>}</div>
+    {!done && !n && <p class="mut sm">Decke Schritt für Schritt auf und überlege vorher selbst, was kommt.</p>}
+    <ol class="exs">{s.steps.slice(0, n).map((x, i) => <li key={i}><Rich text={x.label && !x.text.startsWith(x.label) ? `**${x.label}:** ${x.text}` : x.text.replace(/^([^:*]{3,40}): /, (m, l: string) => (x.label === l ? `**${l}:** ` : m))} /></li>)}</ol>
+    {!done ? <Btn full small kind="white" onClick={() => { play('bubble'); set(n + 1); }}>{`Schritt ${n + 1} zeigen${nx.label ? `: ${nx.label}` : ''}`}</Btn> : <>{right && <div class="why r"><b>Richtig</b><Rich text={right} /></div>}{s.note && <Rich text={s.note} />}</>}</div>;
+}
 /** Lösungsteil einer Aufgabe: warum falsch, warum richtig */
 export function Solution({ task: t, choice }: { task: Task; choice: number | null }) {
-  const o = choice === null ? undefined : t.options[choice], right = t.options[t.answer], plainOpt = !right.fig && right.t.length > 2;
-  return <div class="sol">{o && !o.ok && o.why && <div class="why"><b>Deine Wahl</b><Rich text={o.why} /></div>}{!o?.ok && plainOpt && <div class="why r"><b>Richtig</b><Rich text={right.t} /></div>}<Rich text={t.explain} /></div>;
+  const o = choice === null ? undefined : t.options[choice], right = t.options[t.answer], plainOpt = !right.fig && right.t.length > 2, way = stepsOf(t);
+  if (way) return <div class="sol">{o && !o.ok && o.why && <div class="why"><b>Deine Wahl</b><Rich text={o.why} /></div>}<Steps key={t.id} s={way} all={!!o?.ok} right={o?.ok ? undefined : right.t} /><LexHint task={t} /></div>;
+  return <div class="sol">{o && !o.ok && o.why && <div class="why"><b>Deine Wahl</b><Rich text={o.why} /></div>}{!o?.ok && plainOpt && <div class="why r"><b>Richtig</b><Rich text={right.t} /></div>}<Rich text={t.explain} /><LexHint task={t} /></div>;
 }

@@ -35,7 +35,7 @@ export interface Day { day: string; xp: number; n: number; ok: number; secs: num
 export const emptyProfile = (day: string): Profile => ({
   v: 1, created: day, name: '', exam: '', goal: 60, onboarded: false, xp: 0, pearls: 0, earned: 0,
   streak: { cur: 0, best: 0, last: '', defis: 1, saved: [] }, lessons: {}, skills: {}, traps: {}, trophies: {},
-  owned: ['morph:rosa', 'item:ohne', 'theme:standard'], avatar: { morph: 'rosa', item: 'ohne' }, theme: 'standard',
+  owned: ['morph:rosa', 'item:ohne', 'theme:standard', 'deko:gras'], avatar: { morph: 'rosa', item: 'ohne' }, theme: 'standard',
   count: { answers: 0, correct: 0, lessons: 0, tests: 0, perfect: 0, reviews: 0, exams: 0, hard: 0, early: 0, late: 0, chests: 0, blitz: 0, daily: 0, run: 0, bestRun: 0, repaired: 0 },
   best: { blitz: 0, exam: 0, day: 0, fakten: 0, konz: 0 }, dailyDone: '', backupAt: '', tips: [],
   conf: [[0, 0], [0, 0], [0, 0]], rec: {}, tank: { pos: {}, off: [], fed: '', meals: 0 }, memo: { route: [], notes: [] }, check: [],

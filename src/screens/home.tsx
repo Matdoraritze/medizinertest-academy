@@ -10,7 +10,7 @@ import { areaProgress, levelOf, nextActivities, nextLesson, skillViews, strength
 import { DAILY } from '../core/game';
 import { diffDays, fromKey, longDate } from '../lib/date';
 import { pct } from '../lib/format';
-import { dayOf, doneExams, dueReviews, openExam, PULSE_MIN, recentAreas, today, useStore } from '../state/store';
+import { canFeed, dayOf, doneExams, dueReviews, openExam, PULSE_MIN, recentAreas, today, useStore } from '../state/store';
 
 const hello = (h: number) => (h < 5 ? 'Noch wach' : h < 11 ? 'Guten Morgen' : h < 17 ? 'Hallo' : 'Guten Abend');
 export function useNext() {
@@ -49,6 +49,7 @@ export function Home() {
         <Pulse p={p} days={S.days} day={day} />
       </section>
 
+      {canFeed() && <a class="alt feed" href="#/aquarium" style={{ '--h': 215 } as Record<string, number>}><span class="ai"><Icon n="fish" /></span><span><b>Futterzeit bei Lotte</b><small>Dein Lernen für heute zählt schon</small></span><Icon n="chev" s={18} /></a>}
       <div class="duo">
         <section class="card goal"><Ring v={d.xp / p.goal} size={92} w={10}><b>{d.xp}</b><small>/ {p.goal}</small></Ring><div><h2>Tagesziel</h2><p class="mut">{d.xp >= p.goal ? 'Geschafft! Alles Weitere ist Zugabe.' : `Noch ${p.goal - d.xp} XP`}</p></div></section>
         <a class="card count" href="#/plan">{left >= 0 ? <><b class="huge2">{left}</b><div><h2>{left === 1 ? 'Tag' : 'Tage'} bis zum Test</h2><p class="mut">{longDate(p.exam)}</p></div></> : <><Icon n="calendar" s={34} /><div><h2>Testtermin eintragen</h2><p class="mut">Dann plane ich deine Wochen.</p></div></>}<Icon n="chev" s={18} /></a>

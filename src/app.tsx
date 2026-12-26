@@ -7,6 +7,7 @@ import { AREA } from './core/areas';
 import type { AreaId } from './core/types';
 import { dirOf, usePath, type Dir } from './lib/router';
 import { applyUpdate, onUpdate } from './pwa';
+import { Aquarium } from './screens/aquarium';
 import { Analysis, Plan } from './screens/analysis';
 import { ExamHub, ExamResult, ExamRun } from './screens/exam';
 import { Home } from './screens/home';
@@ -24,7 +25,7 @@ import { Training } from './screens/training';
 import { download } from './state/backup';
 import { dueReviews, useStore } from './state/store';
 
-const TABS: [string, string, string, RegExp][] = [['/', 'home', 'Heute', /^\/$/], ['/lernen', 'learn', 'Lernen', /^\/(lernen|themen|lexikon)/], ['/training', 'training', 'Training', /^\/(training|kopfrechnen|tempo|merken)/], ['/exam', 'exam', 'Prüfung', /^\/exam/], ['/profil', 'profile', 'Profil', /^\/(profil|shop|trophaeen|analyse|plan|einstellungen)/]];
+const TABS: [string, string, string, RegExp][] = [['/', 'home', 'Heute', /^\/$/], ['/lernen', 'learn', 'Lernen', /^\/(lernen|themen|lexikon)/], ['/training', 'training', 'Training', /^\/(training|kopfrechnen|tempo|merken)/], ['/exam', 'exam', 'Prüfung', /^\/exam/], ['/profil', 'profile', 'Profil', /^\/(profil|shop|aquarium|trophaeen|analyse|plan|einstellungen)/]];
 function route(p: string): [preact.ComponentChildren, boolean, string] {
   const s = p.split('/').slice(1);
   switch (s[0]) {
@@ -36,6 +37,7 @@ function route(p: string): [preact.ComponentChildren, boolean, string] {
     case 'exam': return s[1] === 'run' ? [<ExamRun key={s[2]} id={s[2]} />, false, 'Simulation'] : s[1] === 'result' ? [<ExamResult key={s[2]} id={s[2]} />, true, 'Auswertung'] : [<ExamHub />, true, 'Prüfung'];
     case 'profil': return [<Profile />, true, 'Profil'];
     case 'trophaeen': return [<Trophies />, true, 'Trophäen'];
+    case 'aquarium': return [<Aquarium />, true, 'Lottes Aquarium'];
     case 'shop': return [<Shop />, true, 'Shop'];
     case 'analyse': return [<Analysis />, true, 'Analyse'];
     case 'plan': return [<Plan />, true, 'Lernplan'];

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { AREA } from '../core/areas';
 import { getTask, hasTask } from '../core/tasks';
 import { detectTrap, INTERVALS, levelOf, scheduleSkill, updateSkill } from '../core/engine';
+import { DEKO_BY, dekoLock, MEAL_PEARLS, owns, slotsFree } from '../core/tank';
 import { answerXp, BONUS, itemLock, itemOf, MAX_DEFIS, newTrophies, PEARLS, rollFind, type Find, type Trophy } from '../core/game';
 import { emptyProfile, lessonKey, skillKey, upgrade, type Attempt, type Conf, type Day, type Mode, type Profile, type ReviewItem } from '../core/model';
 import { buildExam, scoreExam, type Exam, type ExamKind } from '../core/exam';
@@ -219,6 +220,25 @@ export function buy(id: string): boolean {
   if (itemLock(p, i) || p.pearls < i.cost || (i.kind === 'defi' ? p.streak.defis >= MAX_DEFIS : p.owned.includes(id))) return false;
   S.p = i.kind === 'defi' ? { ...p, pearls: p.pearls - i.cost, streak: { ...p.streak, defis: p.streak.defis + 1 } } : { ...p, pearls: p.pearls - i.cost, owned: [...p.owned, id] };
   save([pOp()]); emit(); return true;
+}
+/** Einrichtung fürs Aquarium kaufen. Ist kein Platz mehr frei, wandert sie ins Lager. */
+export function buyDeko(id: string): 'in' | 'lager' | false {
+  const d = DEKO_BY.get(id), p = S.p; if (!d || owns(p, id) || dekoLock(p, d) || p.pearls < d.cost) return false;
+  const room = slotsFree(p) > 0;
+  S.p = { ...p, pearls: p.pearls - d.cost, owned: [...p.owned, `deko:${id}`], tank: { ...p.tank, off: room ? p.tank.off.filter(x => x !== id) : [...new Set([...p.tank.off, id])] } };
+  trophies(); save([pOp()]); emit(); return room ? 'in' : 'lager';
+}
+/** Ein Stück oder einen Gast ins Becken setzen oder herausnehmen */
+export function toggleDeko(id: string): boolean {
+  const t = S.p.tank, out = t.off.includes(id); if (out && !id.startsWith('boss-') && slotsFree(S.p) <= 0) return false;
+  patch({ tank: { ...t, off: out ? t.off.filter(x => x !== id) : [...t.off, id] } }); return true;
+}
+export function moveDeko(id: string, at: [number, number]) { patch({ tank: { ...S.p.tank, pos: { ...S.p.tank.pos, [id]: at } } }); }
+/** Futter gibt es einmal am Tag, sobald der Tagespuls geschafft ist */
+export const canFeed = () => S.p.tank.fed !== today() && dayOf(today()).n >= PULSE_MIN;
+export function feed(): boolean {
+  if (!canFeed()) return false;
+  S.p = { ...S.p, tank: { ...S.p.tank, fed: today(), meals: S.p.tank.meals + 1 } }; gain(0, MEAL_PEARLS); trophies(); save([pOp(), dOp(today())]); emit(); return true;
 }
 export function wear(id: string) { const [k, v] = id.split(':'); if (k === 'theme') { patch({ theme: v }); applySettings(v); } else patch({ avatar: { ...S.p.avatar, [k]: v } }); }
 export async function reset() { await chain; await db.clearAll(); S.p = emptyProfile(today()); S.days = new Map(); S.review = new Map(); S.exams = []; S.attempts = []; S.party = []; applySettings('standard'); await db.write([pOp()]); emit(); }

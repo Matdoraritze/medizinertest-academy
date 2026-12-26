@@ -10,8 +10,8 @@ import { Btn, Seg } from './ui';
 
 const L = ['A', 'B', 'C', 'D', 'E', 'F'], ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 /** Darstellung einer Aufgabe. solved: Lösung einblenden */
-export function TaskView({ task: t, choice, choose, solved }: { task: Task; choice: number | null; choose?: (i: number) => void; solved?: boolean }) {
-  const [pane, show] = useState<'text' | 'frage'>('text'), at = useRef(0), passage = t.figure?.k === 'passage' ? t.figure : null, pid = passage?.id;
+export function TaskView({ task: t, choice, choose, solved, start = 'text' }: { start?: 'text' | 'frage'; task: Task; choice: number | null; choose?: (i: number) => void; solved?: boolean }) {
+  const [pane, show] = useState<'text' | 'frage'>(start), at = useRef(0), passage = t.figure?.k === 'passage' ? t.figure : null, pid = passage?.id;
   const qref = useRef<HTMLDivElement>(null);
   const last = useRef(pid);
   // Beim Zurückwechseln landet man wieder an der Stelle, an der man gelesen hat

@@ -1,6 +1,7 @@
 import type { AreaId } from '../core/types';
 /* Eigenes Icon-Set: 24er Raster, 2 px, runde Enden, eine gefüllte Fläche als Akzent */
 const P: Record<string, string> = {
+  link: 'M10 14a4 4 0 0 0 5.700.300l3-3a4 4 0 0 0-5.700-5.700l-1.400 1.400M14 10a4 4 0 0 0-5.700-.300l-3 3a4 4 0 0 0 5.700 5.700l1.400-1.400',
   home: 'M3 13h4l2.4-6 4 11 2.4-5H21', learn: 'M4 7c2.7-2 5.300 2 8 0s5.300 2 8 0M4 12.500c2.700-2 5.300 2 8 0s5.300 2 8 0M4 18c2.700-2 5.300 2 8 0s5.300 2 8 0',
   training: 'M4 9v6M7.500 6.500v11M16.500 6.500v11M20 9v6M7.500 12h9', exam: 'M12 7.500V12l3 2M9.500 2.500h5M12 21a8.500 8.500 0 1 0 0-17 8.500 8.500 0 0 0 0 17Z', profile: 'M12 12.500a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.500 20.500c.8-3.400 3.800-5 7.500-5s6.700 1.600 7.500 5',
   x: 'M6 6l12 12M18 6 6 18', right: 'M5 12h14M13 6l6 6-6 6', left: 'M19 12H5M11 6l-6 6 6 6', chev: 'm9 5 7 7-7 7', down: 'm5 9 7 7 7-7', check: 'm5 12.500 4.500 4.500L19 7.500', plus: 'M12 5v14M5 12h14', minus: 'M5 12h14',

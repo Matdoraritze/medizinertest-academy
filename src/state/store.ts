@@ -148,12 +148,12 @@ export function learnDone(a: AreaId, l: Lesson) { const k = lessonKey(a, l.id); 
 export function practiceDone(a: AreaId, l: Lesson, share: number, rs: Res[]) { setLesson(lessonKey(a, l.id), { practice: Math.max(.01, share) }); reschedule(rs); save([pOp()]); emit(); }
 export interface TestResult { passed: boolean; first: boolean; stars: number; xp: number; pearls: number; best: boolean }
 export const starsFor = (share: number, pass: number) => share >= .999 ? 3 : share >= pass + (1 - pass) * .5 ? 2 : share >= pass - 1e-9 ? 1 : 0;
-export function testDone(a: AreaId, l: Lesson, share: number, pass: number, rs: Res[]): TestResult {
+export function testDone(a: AreaId, l: Lesson, share: number, pass: number, rs: Res[], bonus = 0): TestResult {
   const k = lessonKey(a, l.id), o = lStat(k), passed = share >= pass - 1e-9, first = passed && !o.passed, stars = starsFor(share, pass), boss = l.id === 'boss';
   const better = share > o.best; let xp = 0, pearls = 0;
   if (first) { xp += boss ? BONUS.boss : BONUS.firstPass; pearls += boss ? PEARLS.boss : PEARLS.pass; }
   if (passed && share >= .999) xp += BONUS.perfect;
-  pearls += Math.max(0, stars - o.stars) * PEARLS.star;
+  pearls += Math.max(0, stars - o.stars) * PEARLS.star + (passed ? bonus : 0);
   setLesson(k, { best: Math.max(o.best, share), stars: Math.max(o.stars, stars), passed: o.passed || passed, tries: o.tries + 1, at: today(), learn: o.learn || passed });
   const c = S.p.count; S.p = { ...S.p, count: { ...c, lessons: c.lessons + (first ? 1 : 0), tests: c.tests + (passed ? 1 : 0), perfect: c.perfect + (passed && share >= .999 ? 1 : 0) } };
   if (a === 'fakten' && (l.id === 'voll' || l.id === 'experte' || boss)) S.p = { ...S.p, best: { ...S.p.best, fakten: Math.max(S.p.best.fakten, share) } };

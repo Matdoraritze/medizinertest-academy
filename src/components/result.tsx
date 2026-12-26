@@ -23,11 +23,11 @@ export function TaskList({ rs, title = 'Alle Aufgaben' }: { rs: Res[]; title?: s
 }
 export function Stars({ n, big }: { n: number; big?: boolean }) { return <div class={`stars ${big ? 'big' : ''}`} role="img" aria-label={`${n} von 3 Sternen`}>{[1, 2, 3].map(i => <Star key={i} on={i <= n} s={big ? (i === 2 ? 62 : 50) : 16} />)}</div>; }
 
-export function ResultView({ o, title, sub, stars, passed, need, xp, pearls, children, actions, record, hue }: { o: Outcome; title: string; sub?: string; stars?: number; passed?: boolean; need?: number; xp: number; pearls?: number; children?: ComponentChildren; actions: ComponentChildren; record?: boolean; hue?: number }) {
+export function ResultView({ o, title, sub, stars, passed, need, xp, pearls, children, actions, record, hue, art }: { art?: ComponentChildren; o: Outcome; title: string; sub?: string; stars?: number; passed?: boolean; need?: number; xp: number; pearls?: number; children?: ComponentChildren; actions: ComponentChildren; record?: boolean; hue?: number }) {
   const an = analyseRound({ results: o.results, share: o.share, passed }), tasks = o.results.filter(r => r.task), good = passed !== false;
   return (
     <div class={`result ${good ? 'good' : 'again'}`} style={hue !== undefined ? { '--h': hue } as Record<string, number> : undefined}>
-      <div class="res-top">{good && <Bubbles n={18} burst />}<Me mood={passed === false ? 'think' : o.share >= .999 ? 'wow' : 'happy'} size={150} />
+      <div class="res-top">{good && <Bubbles n={18} burst />}{art ?? <Me mood={passed === false ? 'think' : o.share >= .999 ? 'wow' : 'happy'} size={150} />}
         {stars !== undefined && good && <Stars n={stars} big />}<h1>{title}</h1>{sub && <p>{sub}</p>}
         <div class="res-n"><div><Ring v={o.share} size={84} w={9}><b><Count to={Math.round(o.share * 100)} suf=" %" /></b></Ring><small>{need !== undefined ? `nötig: ${pct(need)}` : 'richtig'}</small></div><div><b class="big"><Count to={xp} pre="+" /></b><small>XP</small></div>{!!pearls && <div><b class="big"><Pearl s={24} /> <Count to={pearls} /></b><small>Perlen</small></div>}{o.used !== undefined && <div><b class="big">{duration(o.used)}</b><small>gebraucht</small></div>}</div>
         {record && <span class="tag gold">Neuer persönlicher Rekord</span>}{o.timeout && <p class="tag">Die Zeit war um – offene Aufgaben zählen als falsch.</p>}

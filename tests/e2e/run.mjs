@@ -114,12 +114,34 @@ const S = {
     await nav(p, '#/shop'); await p.locator('.item', { hasText: 'Wildtyp' }).locator('.btn').click(); ok(await p.locator('.item.sel', { hasText: 'Wildtyp' }).count(), 'Kauf nicht ausgerüstet'); await p.locator('.item', { hasText: 'OP-Grün' }).locator('.btn').click(); ok(await p.evaluate(() => document.documentElement.dataset.skin === 'op'), 'Design nicht aktiv'); await p.reload(); await p.waitForSelector('.shop'); ok(await p.evaluate(() => document.documentElement.dataset.skin === 'op'), 'Design nach Neuladen weg'); report('Runden', errs); await p.context().close();
   },
 };
+// Jeder Boss: einmal gewinnen (mit Fehlern und Zugabe), einmal verlieren
+const G = await E.load('/src/lib/grid.ts');
+/** Kämpft bis zum Ende; plan(k) sagt, ob Antwort k richtig sein soll */
+const fight = async (p, area, plan, extra = false) => {
+  for (let k = 0, i = 0; i < 90; i++) {
+    await p.waitForSelector('.b-end, .b-fx, .b-pick, .bossrun .dock .btn, .memo .btn, .memo .board, .result');
+    if (await p.locator('.result').count()) return k;
+    if (await p.locator('.b-end').count()) { const more = p.locator('.b-acts .btn', { hasText: /Restliche|Letzte/ }); if (extra && await more.count()) { extra = false; await more.click(); } else await p.locator('.b-acts .btn', { hasText: 'Zur Auswertung' }).click(); continue; }
+    if (await p.locator('.b-fx').count()) { if (k < 3) await fits(p, `Boss ${area}: Treffer läuft über`); await p.locator('.b-acts .btn').click({ timeout: 1500 }).catch(() => { }); await p.waitForTimeout(40); continue; }
+    if (await p.locator('.b-pick').count()) { if (!k) await fits(p, `Boss ${area}: Auswahl läuft über`); await p.waitForTimeout(280); await p.locator('.b-pick button:enabled').last().click(); continue; }
+    if (await p.locator('.memo .board').count()) { const [seed, rule, diff] = (await p.locator('.board').getAttribute('data-grid')).split('|'), g = G.makeGrid(+seed, rule, +diff); if (plan(k)) for (const [n, x] of g.hits.flat().entries()) if (x) await p.locator('.board button').nth(n).dispatchEvent('pointerdown'); k++; await p.locator('.memo .btn').last().click(); await p.locator('.memo .btn', { hasText: 'Weiter' }).click(); await p.waitForTimeout(60); continue; }
+    if (await p.locator('.memo .btn').count()) { await p.locator('.memo .btn').last().click(); await p.waitForTimeout(60); continue; }
+    const filler = await p.getByText('lenkt dich ab').count(); await answer(E, p, plan(k)); if (!filler) k++; await p.locator('.dock .btn').last().click(); await p.waitForTimeout(40);
+  }
+  throw new Error(`Boss ${area} endet nicht`);
+};
+for (const a of AREAS) S[`boss-${a.id}`] = async () => {
+  const errs = [], p = await open(E, IPHONE, { errs }), name = (await E.load('/src/core/boss.ts')).BOSSES[a.id].name, d = full(); d.kv.profile.lessons[`${a.id}/boss`] = undefined; delete d.kv.profile.lessons[`${a.id}/boss`]; await importIt(p, d);
+  await nav(p, `#/lesson/${a.id}/boss`); ok((await p.locator('.intro h1').innerText()) === name, `${name}: Vorstellung fehlt`); await fits(p, `${name}: Vorstellung läuft über`); await p.locator('.intro .btn').first().click(); await fight(p, a.id, () => false); ok(/war stärker/.test(await p.locator('.res-top h1').innerText()), `${name}: Niederlage wird nicht gemeldet`); await p.waitForTimeout(1500); await party(p);
+  await p.locator('.acts .btn', { hasText: 'Revanche' }).click(); await p.locator('.intro .btn').first().click(); await fight(p, a.id, k => k !== 2, true); ok(/ist besiegt/.test(await p.locator('.res-top h1').innerText()), `${name}: Sieg wird nicht gemeldet`); ok(await p.getByText('zieht in dein Aquarium').count(), `${name}: Einzug fehlt`); await fits(p, `${name}: Ergebnis läuft über`); await p.waitForTimeout(1500); await party(p);
+  await nav(p, '#/'); await nav(p, `#/lesson/${a.id}/boss`); await p.locator('.intro .btn', { hasText: 'normaler Test' }).click(); await p.waitForSelector(a.id === 'konz' || a.id === 'fakten' || a.id === 'figuren' ? '.memo' : '.strip'); report(`Boss ${a.id}`, errs); await p.context().close();
+};
 // Jede Lektion jedes Bereichs: alle Lernkarten durchklicken, Übung und Test öffnen
 for (const a of AREAS) S[`lektionen-${a.id}`] = async () => {
   const errs = [], p = await open(E, IPHONE, { errs }); await importIt(p, full());
   for (const l of lessonsOf(a.id)) { const n = `${a.id}/${l.id}`;
     if (l.id !== 'boss') { await nav(p, `#/lesson/${n}/learn`); await learn(p, async k => { const o = await wide(p); ok(!o, `${n} Karte ${k + 1} läuft über (${o})`); }); await p.waitForSelector('.play:not(.learn)'); ok(await p.locator('.play-main').innerText().then(t => t.length > 15), `${n}: Übung leer`); await fits(p, `${n}: Übung läuft über`); }
-    await nav(p, `#/lesson/${n}/test`); await p.locator('.intro .btn').click(); await p.waitForSelector('.play.test'); ok(await p.locator('.play-main').innerText().then(t => t.length > 15), `${n}: Test leer`); await fits(p, `${n}: Test läuft über`); }
+    await nav(p, `#/lesson/${n}/test`); await p.locator('.intro .btn').last().click(); await p.waitForSelector('.play.test'); ok(await p.locator('.play-main').innerText().then(t => t.length > 15), `${n}: Test leer`); await fits(p, `${n}: Test läuft über`); }
   report(`Lektionen ${a.id}`, errs); await p.context().close();
 };
 const want = process.argv.slice(2), todo = Object.entries(S).filter(([k]) => !want.length || want.some(w => k === w || k.startsWith(`${w}-`))), out = [];

@@ -4,6 +4,8 @@ import { Lotte } from '../components/lotte';
 import { Stars } from '../components/result';
 import { Bar, Btn, Bubbles, Head, Sheet, useWidth } from '../components/ui';
 import { lessonsOf } from '../content';
+import { BossArt } from '../components/bosses';
+import { BOSSES } from '../core/boss';
 import { SUBJECT } from '../content/natwi';
 import { AREA, CLASSIC_AREAS, EXAM_AREAS } from '../core/areas';
 import { areaMastery, areaProgress, lessonMins, lessonState, nextLesson } from '../core/engine';
@@ -43,9 +45,9 @@ export function AreaPath({ id }: { id: AreaId }) {
         {ls.map((l, i) => {
           const s = lessonState(p, id, i), st = p.lessons[lessonKey(id, l.id)], boss = l.id === 'boss', side = X(i) > W / 2 + 8 ? 'l' : 'r';
           return <div key={l.id} class={`nodew ${s} ${i === cur ? 'cur' : ''} ${boss ? 'boss' : ''}`} style={{ left: `${X(i)}px`, top: `${Y(i)}px` }}>
-            <button type="button" ref={i === cur ? at : undefined} onClick={() => set(i)} aria-label={`${boss ? 'Finale' : `Lektion ${i + 1}`}: ${l.title}, ${s === 'locked' ? 'gesperrt' : s === 'passed' ? 'bestanden' : 'offen'}`}>{s === 'locked' ? <Icon n={boss ? 'crown' : 'lock'} s={boss ? 40 : 26} /> : boss ? <Icon n="crown" s={42} /> : s === 'passed' ? <Icon n="check" s={30} w={3.200} /> : <span class="num">{i + 1}</span>}</button>
+            <button type="button" ref={i === cur ? at : undefined} onClick={() => set(i)} aria-label={`${boss ? 'Finale' : `Lektion ${i + 1}`}: ${l.title}, ${s === 'locked' ? 'gesperrt' : s === 'passed' ? 'bestanden' : 'offen'}`}>{boss ? <BossArt area={id} size={104} still name={BOSSES[id].name} mood={s === 'passed' ? 'calm' : 'idle'} t={id === 'quanti' ? .5 : .1} /> : s === 'locked' ? <Icon n="lock" s={26} /> : s === 'passed' ? <Icon n="check" s={30} w={3.200} /> : <span class="num">{i + 1}</span>}</button>
             {s === 'passed' && <Stars n={st!.stars} />}
-            <span class={`nl ${boss ? 'b' : side}`}><b>{l.title}</b>{id === 'natwi' && SUBJECT[l.id] && <small>{SUBJECT[l.id]}</small>}</span>
+            <span class={`nl ${boss ? 'b' : side}`}><b>{boss ? BOSSES[id].name : l.title}</b>{boss && <small>{l.title}</small>}{id === 'natwi' && SUBJECT[l.id] && <small>{SUBJECT[l.id]}</small>}</span>
           </div>;
         })}
         {cur >= 0 && <div class="diver" style={{ left: `${Math.max(4, Math.min(W - 78, X(cur) + (X(cur) > W / 2 ? 40 : -114)))}px`, top: `${Y(cur) - 104}px` }}><Lotte size={74} morph={p.avatar.morph} item={p.avatar.item} mood="happy" /></div>}
@@ -59,9 +61,9 @@ function LessonSheet({ id, i, close }: { id: AreaId; i: number; close: () => voi
   const ph: [string, string, string, boolean, string][] = [['A', 'Lernen', `${l.learn.length} Karten mit Beispielen und Verständnisfragen`, !!st?.learn, 'learn'], ['B', 'Üben', 'Leicht nach schwer, mit Erklärung zu jeder Antwort', !!st?.practice, 'practice'], ['C', 'Abschlusstest', `Mit Zeitlimit, ohne Hilfe. Bestanden ab ${pct(passOf(l))}`, !!st?.passed, 'test']];
   const next = st?.passed ? 'practice' : st?.practice ? 'test' : st?.learn ? 'practice' : 'learn';
   return <Sheet label={l.title} onClose={close}><div class="lsheet" style={{ '--h': AREA[id].hue } as Record<string, number>}>
-    <span class="tag">{boss ? 'Finale' : `Lektion ${i + 1}`}{s !== 'locked' && ` · ca. ${lessonMins(id, l)} min`}</span><h2>{l.title}</h2><p class="mut">{l.sub}</p>
+    <span class="tag">{boss ? 'Finale' : `Lektion ${i + 1}`}{s !== 'locked' && ` · ca. ${lessonMins(id, l)} min`}</span>{boss && <div class="b-hero sm"><BossArt area={id} size={150} still name={BOSSES[id].name} mood={s === 'passed' ? 'calm' : 'idle'} t={.12} /></div>}<h2>{boss ? BOSSES[id].name : l.title}</h2><p class="mut">{boss ? `${l.title}: ${l.sub}` : l.sub}</p>
     {s === 'locked' ? <><div class="lockmsg"><Icon n="lock" /><p>Öffnet sich, sobald du <b>{ls[i - 1].title}</b> bestanden hast.</p></div><Btn full kind="soft" onClick={close}>Alles klar</Btn></>
-      : boss ? <><p>Aufgaben aus dem ganzen Pfad, unter Zeitdruck und ohne Hilfe. Bestanden ab {pct(passOf(l))}.{st && ` Bisher am besten: ${pct(st.best)}.`}</p><Btn full hue={AREA[id].hue} to={`${base}/test`}>Zum Abschlusstest</Btn></>
+      : boss ? <><p>{BOSSES[id].story} Aufgaben aus dem ganzen Pfad, mit Zeitlimit und ohne Hilfe. Bestanden ab {pct(passOf(l))}.{st && ` Bisher am besten: ${pct(st.best)}.`}</p><Btn full hue={AREA[id].hue} to={`${base}/test`}>{s === 'passed' ? 'Revanche' : 'Zum Bosskampf'}</Btn></>
         : <><ol class="phases">{ph.map(([c, n, d, ok, k]) => <li key={k} class={ok ? 'ok' : k === next ? 'nx' : ''}><a href={`#${base}/${k}`}><span>{ok ? <Icon n="check" s={18} w={3} /> : c}</span><div><b>{n}</b><small>{d}</small></div><Icon n="chev" s={18} /></a></li>)}</ol>
           {st && st.tries > 0 && <p class="mut sm">Bestes Testergebnis: {pct(st.best)} · {st.tries} {st.tries === 1 ? 'Versuch' : 'Versuche'}</p>}
           <Btn full hue={AREA[id].hue} to={`${base}/${next}`}>{st?.passed ? 'Noch einmal üben' : next === 'learn' ? 'Starten' : next === 'practice' ? 'Weiter mit Üben' : 'Zum Abschlusstest'}</Btn>

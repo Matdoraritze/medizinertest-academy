@@ -80,7 +80,7 @@ export function Practice({ steps: init, mode, onDone, onExit, timed, hue }: { hu
     </div>
   );
 }
-function Memo({ s, onDone, mode }: { s: Step; onDone: (r: Res | null, xp: number) => void; mode: Mode }) {
+export function Memo({ s, onDone, mode }: { s: Step; onDone: (r: Res | null, xp: number) => void; mode: Mode }) {
   if (s.t === 'persons') return <Persons seed={s.seed} n={s.n} secs={s.secs} onDone={() => onDone(null, 0)} />;
   if (s.t === 'figures') return <Figures seed={s.seed} n={s.n} secs={s.secs} onDone={() => onDone(null, 0)} />;
   if (s.t === 'grid') return <GridBoard key={s.seed} seed={s.seed} rule={s.rule} diff={s.diff} secs={s.secs} onDone={(g, used) => { const xp = recordGrid(s.rule, s.diff, g.score, used, s.secs, s.seed, mode); onDone({ choice: null, ok: g.score >= .75, secs: used, budget: s.secs, area: 'konz', skill: s.rule, diff: s.diff, points: g.score * s.points, of: s.points }, xp); }} />;

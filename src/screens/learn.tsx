@@ -62,7 +62,7 @@ export function AreaPath({ id }: { id: AreaId }) {
         <div class="glim" style={{ top: `${H * .66}px` }} aria-hidden="true">{Array.from({ length: 16 }, (_, i) => <i key={i} style={{ left: `${(i * 37 + 9) % 97}%`, top: `${(i * 53 + 11) % 98}%`, animationDelay: `${-(i * .83) % 6}s` }} />)}</div>
         <Scene w={id} cls="lair" />
         <svg class="rope" width={W} height={H} aria-hidden="true">{ls.slice(0, -1).map((_, i) => <path key={i} d={seg(i)} class={i < cur || cur < 0 ? 'done' : ''} />)}</svg>
-        {ls.map((_, i) => i % Math.ceil(n / 5) === 0 && i < n - 1 && <span class="depthm" key={`d${i}`} style={{ top: `${Y(i) - 66}px` }}>{i * 5} m, {ZONES[z(i)]}</span>)}
+        {ls.map((_, i) => i % Math.ceil(n / 5) === 0 && i < n - 1 && <span class={`depthm ${W < 700 && i > 0 && (X(i - 1) + X(i)) / 2 < W / 2 ? 'r' : ''}`} key={`d${i}`} style={{ top: `${Y(i) - 66}px` }}>{i * 5} m, {ZONES[z(i)]}</span>)}
         {ls.map((l, i) => {
           const s = lessonState(p, id, i), st = p.lessons[lessonKey(id, l.id)], boss = l.id === 'boss', side = X(i) > W / 2 + 8 ? 'l' : 'r';
           return <div key={l.id} class={`nodew ${s} ${i === cur ? 'cur' : ''} ${boss ? 'boss' : ''}`} style={{ left: `${X(i)}px`, top: `${Y(i)}px` }}>

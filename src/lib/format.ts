@@ -26,3 +26,6 @@ export function duration(secs: number): string {
 }
 export const pct = (x: number) => `${Math.round(x * 100)} %`;
 export const plural = (n: number, one: string, many: string) => `${fmt(n)} ${n === 1 ? one : many}`;
+
+/** Setzt weiche Trennstellen in lange Zusammensetzungen, damit schmale Karten nicht mitten in der Silbe umbrechen */
+export const soft = (s: string) => s.replace(/(Personen|Experten|Prüfungs|Nach|Tages|Selbst|Kalkstein|Erlenmeyer|Posthorn|Seepferd|Sonnen|Leucht|Kristall|Präzisions)(?=[a-zäöü]{4})/g, '$1\u00ad');

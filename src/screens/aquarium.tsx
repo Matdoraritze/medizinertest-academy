@@ -11,7 +11,7 @@ import { BOSSES } from '../core/boss';
 import { isPassed } from '../core/engine';
 import { clampAt, DEKO, dekoLock, GUEST, guests, MEAL_PEARLS, owns, placed, posOf, slotsFree, stageOf, STAGES, type Deko, type Zone } from '../core/tank';
 import type { AreaId } from '../core/types';
-import { fmt } from '../lib/format';
+import { fmt, soft } from '../lib/format';
 import { play } from '../lib/sound';
 import { buyDeko, canFeed, dayOf, feed, moveDeko, PULSE_MIN, today, toggleDeko, useStore } from '../state/store';
 import { useNext } from './home';
@@ -66,7 +66,7 @@ export function Aquarium() {
   const give = () => { if (feed()) { play('bubble'); setMeal(m => m + 1); setSay({ h: 'Lecker!', t: `Lotte bedankt sich mit ${MEAL_PEARLS} Perlen. Gefüttert hast du sie jetzt an ${p.tank.meals + 1} ${p.tank.meals ? 'Tagen' : 'Tag'}.` }); } };
   const buy = (d: Deko) => { const r = buyDeko(d.id); if (!r) return; play('trophy'); setSay({ h: d.name, t: r === 'in' ? d.fact : `Das Becken ist voll, ${d.name} liegt im Lager. Nimm etwas heraus oder bestehe weitere Lektionen, dann wächst das Becken.`, key: d.id }); box.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
   const flip = (key: string) => { play('tap'); if (!toggleDeko(key)) setSay({ h: 'Kein Platz mehr', t: 'Nimm zuerst etwas heraus. Mit weiteren bestandenen Lektionen wächst das Becken.' }); else if (say?.key === key) setSay(null); };
-  const Card = ({ d }: { d: Deko }) => { const own = owns(p, d.id), lock = own ? null : dekoLock(p, d), inn = own && !p.tank.off.includes(d.id); return <li class={`item dk ${inn ? 'sel' : ''} ${lock ? 'lk' : ''}`}><div class="pv"><DekoArt id={d.id} size={84} /></div><b>{d.name}</b>{lock ? <span class="lkn"><Icon n="lock" s={14} />{lock}</span> : own ? <button type="button" class="btn small b-soft" onClick={() => flip(d.id)}>{inn ? 'Weglegen' : 'Einsetzen'}</button> : <button type="button" class="btn small b-main" disabled={p.pearls < d.cost} aria-label={`${d.name} für ${d.cost} Perlen kaufen`} onClick={() => buy(d)}><Pearl s={16} /> {d.cost}</button>}</li>; };
+  const Card = ({ d }: { d: Deko }) => { const own = owns(p, d.id), lock = own ? null : dekoLock(p, d), inn = own && !p.tank.off.includes(d.id); return <li class={`item dk ${inn ? 'sel' : ''} ${lock ? 'lk' : ''}`}><div class="pv"><DekoArt id={d.id} size={84} /></div><b>{soft(d.name)}</b>{lock ? <span class="lkn"><Icon n="lock" s={14} />{lock}</span> : own ? <button type="button" class="btn small b-soft" onClick={() => flip(d.id)}>{inn ? 'Weglegen' : 'Einsetzen'}</button> : <button type="button" class="btn small b-main" disabled={p.pearls < d.cost} aria-label={`${d.name} für ${d.cost} Perlen kaufen`} onClick={() => buy(d)}><Pearl s={16} /> {d.cost}</button>}</li>; };
   return <div class="page aqua"><Head title="Aquarium" sub={`Lottes ${S.name}`} back="/profil"><span class="pearls"><Pearl s={20} />{fmt(p.pearls)}</span></Head>
     <div ref={box}><Tank edit={edit} onTap={tap} meal={meal} /></div>
     <div class="t-acts"><Btn small kind={edit ? 'main' : 'soft'} onClick={() => { play('tap'); setEdit(!edit); setSay(null); }}>{edit ? 'Fertig' : 'Einrichten'}</Btn><span class="mut">{edit ? 'Zieh die Dinge an ihren Platz.' : `${n} von ${S.slots} Plätzen belegt`}</span></div>

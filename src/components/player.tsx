@@ -28,8 +28,9 @@ const hued = (h?: number) => (h === undefined ? undefined : { '--h': h } as Reco
 export function Quit({ onStay, onQuit, text }: { onStay: () => void; onQuit: () => void; text: string }) {
   return <Sheet label="Beenden?" onClose={onStay}><div class="center"><Me mood="sad" size={110} /><h2>Schon aufhören?</h2><p class="mut">{text}</p></div><div class="stack"><Btn full onClick={onStay}>Weitermachen</Btn><Btn full kind="ghost" onClick={onQuit}>Beenden</Btn></div></Sheet>;
 }
-export function PlayBar({ v, onQuit, children, tag }: { v: number; onQuit: () => void; children?: ComponentChildren; tag?: ComponentChildren }) {
-  return <div class="playbar"><button type="button" class="round plain" aria-label="Beenden" onClick={onQuit}><Icon n="x" /></button><Bar v={v} />{tag}{children}</div>;
+/** h: Überschrift für Vorleseprogramme, wenn die Seite selbst keine zeigt */
+export function PlayBar({ v, onQuit, children, tag, h }: { h?: string; v: number; onQuit: () => void; children?: ComponentChildren; tag?: ComponentChildren }) {
+  return <div class="playbar">{h && <h1 class="sr">{h}</h1>}<button type="button" class="round plain" aria-label="Beenden" onClick={onQuit}><Icon n="x" /></button><Bar v={v} />{tag}{children}</div>;
 }
 /** Zeit, die wirklich auf der Seite verbracht wurde */
 export function useStopwatch(key: unknown) {
@@ -66,7 +67,7 @@ export function Practice({ steps: init, mode, onDone, onExit, timed, hue }: { hu
   const tag = s.t === 'task' && (s.again ? <span class="tag">Noch einmal</span> : s.back ? <span class="tag">Rückblick</span> : s.filler ? <span class="tag">Ablenkung</span> : null);
   return (
     <div class={`play ${fb ? 'has-fb' : ''}`} style={hued(hue)}>
-      <PlayBar v={(i + (fb ? 1 : 0)) / steps.length} onQuit={() => setQuit(true)}>{timed && s.t === 'task' && !fb && <Clock left={left} />}</PlayBar>
+      <PlayBar h="Üben" v={(i + (fb ? 1 : 0)) / steps.length} onQuit={() => setQuit(true)}>{timed && s.t === 'task' && !fb && <Clock left={left} />}</PlayBar>
       <main class="play-main" key={i}>
         {tag && <div class="tagline">{tag}</div>}
         {s.t === 'task' ? <><TaskView task={s.task} choice={choice} choose={setChoice} solved={!!fb} />{solve && !fb && (tip ? <div class="tipbox"><b>{solve.steps[0].label && !solve.steps[0].text.startsWith(solve.steps[0].label) ? `${solve.steps[0].label}: ` : ''}</b>{inline(solve.steps[0].text)}<small>Jetzt du: Wie geht es weiter?</small></div> : <button type="button" class="tipb" onClick={() => { play('bubble'); setTip(true); }}><Icon n="bulb" s={20} /> Ersten Schritt zeigen</button>)}</> : <Memo s={s} onDone={(r, x) => { if (r) { res.current.push(r); xp.current += x; } next(); }} mode={mode} />}
@@ -128,7 +129,7 @@ export function TestRun({ steps, secs, onDone, onExit, hue }: { hue?: number; st
   const open = tasks.filter((_, i) => ans[`${part}:${i}`] === undefined).length, lastPart = part + 1 >= parts.length, total = steps.length, done = Object.keys(ans).length + parts.slice(0, part).filter(q => isMemo(q[0])).length;
   return (
     <div class="play test" style={hued(hue)}>
-      <PlayBar v={done / total} onQuit={() => setQuit(true)}>{!memo && settings().timer && <Clock left={left.current} />}{!memo && !settings().timer && left.current < 60 && <Clock left={left.current} />}</PlayBar>
+      <PlayBar h="Abschlusstest" v={done / total} onQuit={() => setQuit(true)}>{!memo && settings().timer && <Clock left={left.current} />}{!memo && !settings().timer && left.current < 60 && <Clock left={left.current} />}</PlayBar>
       {memo ? <main class="play-main"><Memo key={part} s={p[0]} mode="test" onDone={(r, x) => { if (r) { grids.current.push(r); xp.current += x; } nextPart(); }} /></main>
         : <Pager tasks={tasks} cur={cur} setCur={setCur} ans={tasks.map((_, i) => ans[`${part}:${i}`])} choose={i => setAns(a => ({ ...a, [key]: i }))} mark={tasks.map((_, i) => !!mark[`${part}:${i}`])} toggle={() => setMark(m => ({ ...m, [key]: !m[key] }))} end={() => (open ? setAsk(true) : nextPart())} endLabel={lastPart ? 'Test abgeben' : 'Weiter'} />}
       {ask && <Sheet label="Abgeben?" onClose={() => setAsk(false)}><h2>{open === 1 ? 'Eine Aufgabe ist noch offen' : `${open} Aufgaben sind noch offen`}</h2><p class="mut">Falsche Antworten kosten keine Punkte. Raten lohnt sich also immer.</p><div class="stack"><Btn full onClick={() => { setAsk(false); setCur(tasks.findIndex((_, i) => ans[`${part}:${i}`] === undefined)); }}>Zur offenen Aufgabe</Btn><Btn full kind="ghost" onClick={nextPart}>{lastPart ? 'Trotzdem abgeben' : 'Trotzdem weiter'}</Btn></div></Sheet>}

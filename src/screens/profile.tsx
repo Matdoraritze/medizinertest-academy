@@ -9,7 +9,7 @@ import { areaProgress, levelOf, nextTitle, titleOf } from '../core/engine';
 import { itemLock, MAX_DEFIS, SHOP, TROPHIES, type Item, type Trophy } from '../core/game';
 import { stageOf, STAGES } from '../core/tank';
 import { addDays, fromKey, longDate, monthName, weekStart } from '../lib/date';
-import { duration, fmt, pct } from '../lib/format';
+import { duration, fmt, pct, soft } from '../lib/format';
 import { play } from '../lib/sound';
 import { buy, canFeed, dayOf, doneExams, PULSE_MIN, today, useStore, wear } from '../state/store';
 
@@ -37,7 +37,7 @@ function Calendar() {
 
 export function Trophies() {
   const { p } = useStore(), [t, set] = useState<Trophy | null>(null), got = TROPHIES.filter(x => p.trophies[x.id]).length;
-  return <div class="page"><Head title="Trophäen" sub={`${got} von ${TROPHIES.length} gesammelt`} back="/profil" /><div class="tgrid">{TROPHIES.map(x => { const g = !!p.trophies[x.id], [a, b] = x.prog(p, today()), hid = x.secret && !g; return <button type="button" key={x.id} class={g ? 'got' : ''} onClick={() => set(x)}><Medal t={x} got={g} size={72} /><b>{hid ? 'Geheim' : x.name}</b>{!g && !hid ? <Bar v={a / b} /> : null}</button>; })}</div>
+  return <div class="page"><Head title="Trophäen" sub={`${got} von ${TROPHIES.length} gesammelt`} back="/profil" /><div class="tgrid">{TROPHIES.map(x => { const g = !!p.trophies[x.id], [a, b] = x.prog(p, today()), hid = x.secret && !g; return <button type="button" key={x.id} class={g ? 'got' : ''} onClick={() => set(x)}><Medal t={x} got={g} size={72} /><b>{hid ? 'Geheim' : soft(x.name)}</b>{!g && !hid ? <Bar v={a / b} /> : null}</button>; })}</div>
     {t && <Sheet label={t.name} onClose={() => set(null)}><div class="center"><Medal t={t} got={!!p.trophies[t.id]} size={120} />{t.secret && !p.trophies[t.id] ? <><h2>Geheime Trophäe</h2><p class="mut">Sie zeigt sich, wenn es so weit ist.</p></> : <><h2>{t.name}</h2><p>{t.text}</p>{p.trophies[t.id] ? <p class="mut">Erreicht am {longDate(p.trophies[t.id])}</p> : <p class="mut">{fmt(Math.min(...t.prog(p, today())))} von {fmt(t.prog(p, today())[1])}</p>}</>}</div><Btn full kind="soft" onClick={() => set(null)}>Schließen</Btn></Sheet>}</div>;
 }
 

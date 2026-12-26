@@ -11,7 +11,8 @@ Spielerische Vorbereitung auf den TMSnat, den Nachfolger des TMS ab Mai 2027. Di
 - Naturwissenschaften nach dem HAM-Nat-Themenkatalog, mit Themenkarte, bedienbaren Grafiken und Nachschlagewerk
 - Selbsteinschätzung bei jeder Antwort (sicher, unsicher, geraten) und Lösungswege, die sich Schritt für Schritt aufdecken lassen
 - Trainer für Tempo, Kopfrechnen und Merktechniken
-- Ein Bosskampf mit eigener Spielregel am Ende jedes Pfads, dazu Lottes Aquarium, das mit dem Lernstand wächst
+- Ein inszenierter Bosskampf mit eigener Spielregel und eigenen Angriffen am Ende jedes Pfads, dazu Lottes Aquarium, das mit dem Lernstand wächst
+- Elf gezeichnete Unterwasserwelten, hell und dunkel, sieben Designs; „Weniger Bewegung“ schaltet alle Animationen ab
 - Prüfungstag: Checkliste, Zeitplan, Pausenplan und Antwortbogen als PDF zum Ausdrucken
 - Simulationen nach der veröffentlichten TMSnat-Planung (Stand 26.06.2026), einzelne Untertests, Auswertung und Vergleich
 - Wiederholung mit wachsenden Abständen, Fehleranalyse, regelbasierter Coach, Lernplan bis zum Testtag
@@ -36,6 +37,10 @@ npm run gallery  # Übersicht aller Widgets und Aufgabentypen
 Einzelne Browser-Szenarien: `npm run e2e -- simulation offline`
 
 Gegen die veröffentlichte Seite: `MTA_URL=https://matdoraritze.github.io/medizinertest-academy/ npm run e2e -- seiten lektion liveoffline`
+
+## Gestaltung
+
+`DESIGN.md` hält Idee, Farben, Schrift, Flächen und Bewegung fest. `docs/UPDATE-3.md` enthält Auftrag, Plan, Messwerte und das Abnahmeprotokoll.
 
 ## Aufbau
 

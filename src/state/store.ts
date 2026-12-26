@@ -1,19 +1,23 @@
+import { albKey, albSterne, ALB_PASS } from '../core/alb';
 import { useEffect, useState } from 'preact/hooks';
 import { AREA } from '../core/areas';
 import { getTask, hasTask } from '../core/tasks';
 import { detectTrap, INTERVALS, levelOf, scheduleSkill, updateSkill } from '../core/engine';
 import { DEKO_BY, dekoLock, MEAL_PEARLS, owns, slotsFree } from '../core/tank';
+import { buildDay, buildEvening, stepAt, viewOf, withOpen, type DayInput, type PlanView } from '../core/day';
 import { answerXp, BONUS, itemLock, itemOf, MAX_DEFIS, newTrophies, PEARLS, rollFind, type Find, type Trophy } from '../core/game';
 import { dayNum } from '../core/bilder';
 import { growStep, lotteStep } from '../core/grow';
 import { passOf } from '../core/rounds';
 import type { Level } from '../core/smart';
-import { emptyProfile, lessonKey, skillKey, upgrade, type Attempt, type Conf, type Day, type Mode, type Profile, type ReviewItem } from '../core/model';
-import { buildExam, scoreExam, type Exam, type ExamKind } from '../core/exam';
+import { kurDay, kurEnd, kurOpen } from '../core/kur';
+import { emptyProfile, lessonKey, skillKey, upgrade, type Attempt, type Conf, type Day, type DayPlan, type KurEnd, type Mode, type Profile, type ReviewItem } from '../core/model';
+import { buildExam, restSecs, scoreExam, type Exam, type ExamKind } from '../core/exam';
 import type { AreaId, Diff, Lesson, Task, Trap } from '../core/types';
 import { addDays, dayKey, diffDays } from '../lib/date';
 import * as db from '../lib/db';
 import { newSeed } from '../lib/rng';
+import { path } from '../lib/router';
 import { applySettings } from './settings';
 
 export type Celebration = { k: 'level'; level: number } | { k: 'trophy'; t: Trophy } | { k: 'streak'; n: number } | { k: 'goal' } | { k: 'find'; find: Find } | { k: 'grow'; step: number };
@@ -101,7 +105,7 @@ export interface Recorded { ok: boolean; trap?: Trap; xp: number }
 function recordOne(a: Answer, ops: db.Write[], quiet = false): Recorded {
   const { task: t, mode } = a, d = today(), now = a.at ?? Date.now();
   const opt = a.choice === null ? undefined : t.options[a.choice], ok = !!opt?.ok, trap = ok ? undefined : detectTrap(opt, a.secs, t.secs);
-  const test = mode === 'test' || mode === 'exam' || mode === 'check' || mode === 'tempo' || mode === 'stress' || mode === 'finale', xp = a.choice === null ? 0 : answerXp(ok, t.diff, test);
+  const test = mode === 'test' || mode === 'exam' || mode === 'check' || mode === 'tempo' || mode === 'stress' || mode === 'finale' || mode === 'alb', xp = a.choice === null ? 0 : answerXp(ok, t.diff, test);
   const att: Attempt = { at: now, day: d, task: t.id, area: t.area, skill: t.skill, diff: t.diff, ok, secs: Math.round(a.secs * 10) / 10, budget: t.secs, ...(trap ? { trap } : {}), mode, ...(a.conf ? { conf: a.conf } : {}) };
   S.attempts.push(att); ops.push({ s: 'attempts', v: att });
   const k = skillKey(t.area, t.skill), c = S.p.count, h = new Date(now).getHours(), run = ok ? c.run + 1 : 0;
@@ -150,11 +154,28 @@ function reschedule(rs: { area: AreaId; skill: string; ok: boolean }[]) {
 }
 type Res = { area: AreaId; skill: string; ok: boolean };
 
+/* ── Tagesplan ── */
+export function dayInput(): DayInput {
+  const oe = openExam(), de = doneExams().filter(e => e.kind !== 'single' && e.kind !== 'check');
+  return { p: S.p, day: today(), now: Date.now(), due: dueReviews(), openExam: oe && { id: oe.id, title: oe.title, mins: Math.max(1, Math.round(restSecs(oe) / 60)) }, lastExam: de[de.length - 1]?.day, recent: recentAreas() };
+}
+/** Der Plan von heute. Er entsteht beim ersten Blick und bleibt dann bis Mitternacht gleich. */
+export function planOf(eve: boolean): DayPlan {
+  const k = eve ? 'abend' : 'plan', old = S.p[k], d = today(); if (old?.day === d) return old;
+  const pl: DayPlan = { day: d, steps: (eve ? buildEvening : buildDay)(dayInput()), done: [] }; S.p = { ...S.p, [k]: pl }; if (S.p.onboarded) save([pOp()]); return pl;
+}
+export function planView(eve: boolean): PlanView { const pl = planOf(eve), i = dayInput(); return viewOf(eve ? pl : withOpen(pl, i), i); }
+/** Etwas wurde fertig: Gehört die offene Seite zu einem Schritt, ist er geschafft. */
+function tick() {
+  if (typeof location === 'undefined') return; const at = path();
+  for (const k of ['plan', 'abend'] as const) { const pl = S.p[k], s = pl?.day === today() ? stepAt(pl, at) : undefined; if (pl && s && !pl.done.includes(s.to)) S.p = { ...S.p, [k]: { ...pl, done: [...pl.done, s.to] } }; }
+}
+
 /* ── Lektionen ── */
 const lStat = (k: string) => S.p.lessons[k] ?? { learn: false, practice: 0, best: 0, stars: 0, passed: false, tries: 0 };
 const setLesson = (k: string, c: Partial<Profile['lessons'][string]>) => { S.p = { ...S.p, lessons: { ...S.p.lessons, [k]: { ...lStat(k), ...c } } }; };
 export function learnDone(a: AreaId, l: Lesson) { const k = lessonKey(a, l.id); if (lStat(k).learn) return; setLesson(k, { learn: true }); gain(BONUS.learn); save([pOp(), dOp(today())]); emit(); }
-export function practiceDone(a: AreaId, l: Lesson, share: number, rs: Res[]) { setLesson(lessonKey(a, l.id), { practice: Math.max(.01, share) }); reschedule(rs); save([pOp()]); emit(); }
+export function practiceDone(a: AreaId, l: Lesson, share: number, rs: Res[]) { setLesson(lessonKey(a, l.id), { practice: Math.max(.01, share) }); reschedule(rs); if (lStat(lessonKey(a, l.id)).tries) tick(); save([pOp()]); emit(); }
 export interface TestResult { passed: boolean; first: boolean; stars: number; xp: number; pearls: number; best: boolean }
 export const starsFor = (share: number, pass: number) => share >= .999 ? 3 : share >= pass + (1 - pass) * .5 ? 2 : share >= pass - 1e-9 ? 1 : 0;
 export function testDone(a: AreaId, l: Lesson, share: number, pass: number, rs: Res[], bonus = 0): TestResult {
@@ -167,16 +188,24 @@ export function testDone(a: AreaId, l: Lesson, share: number, pass: number, rs: 
   const c = S.p.count; S.p = { ...S.p, count: { ...c, lessons: c.lessons + (first ? 1 : 0), tests: c.tests + (passed ? 1 : 0), perfect: c.perfect + (passed && share >= .999 ? 1 : 0) } };
   if (a === 'fakten' && (l.id === 'voll' || l.id === 'experte' || boss)) S.p = { ...S.p, best: { ...S.p.best, fakten: Math.max(S.p.best.fakten, share) } };
   if (first) { const d = dayOf(today()); S.days.set(today(), { ...d, lessons: d.lessons + 1 }); }
-  gain(xp, pearls); reschedule(rs);
+  gain(xp, pearls); reschedule(rs); if (passed) tick();
   // Überraschung nach etwa jeder vierten bestandenen Lektion
   if (first && !boss && (c.lessons % 4 === 2 || Math.random() < .08)) { const f = rollFind(S.p, Math.random); applyFind(f); S.party.push({ k: 'find', find: f }); }
   trophies(); save([pOp(), dOp(today())]); emit();
   return { passed, first, stars, xp, pearls, best: better };
 }
+/** Ausgang eines Albtraum-Kampfs: Sterne bleiben, der erste Sieg zählt wie ein Boss */
+export function albDone(a: AreaId, share: number, rs: Res[], bonus = 0): TestResult {
+  const old = albSterne(S.p, a), stars = starsFor(share, ALB_PASS), passed = stars > 0, first = passed && !old, xp = (first ? BONUS.boss : 0) + (share >= .999 ? BONUS.perfect : 0), pearls = (first ? PEARLS.boss : 0) + Math.max(0, stars - old) * PEARLS.star + (passed ? bonus : 0);
+  if (stars > old) S.p = { ...S.p, rec: { ...S.p.rec, [albKey(a)]: stars } };
+  gain(xp, pearls); reschedule(rs); if (passed) tick(); trophies(); save([pOp(), dOp(today())]); emit(); return { passed, first, stars, xp, pearls, best: stars > old };
+}
 /** Ergebnis eines Einstufungsteils: Lücken merken, übersprungene Lektionen als geschafft führen (ein Stern, ohne Belohnung) */
 export function orient(block: string, lv: Map<string, Level>, skip: { area: AreaId; l: Lesson }[]) {
   const rec = { ...S.p.rec, [`ort:${block}`]: dayNum(today()) }; lv.forEach((v, k) => { if (v === 'luecke') rec[`luecke:${k}`] = 1; else delete rec[`luecke:${k}`]; });
   S.p = { ...S.p, rec }; skip.forEach(({ area, l }) => setLesson(lessonKey(area, l.id), { learn: true, passed: true, stars: Math.max(1, lStat(lessonKey(area, l.id)).stars), best: Math.max(passOf(l), lStat(lessonKey(area, l.id)).best), at: today() }));
+  // Der Plan darf die neuen Lücken gleich berücksichtigen, solange heute noch nichts davon erledigt ist
+  if (!S.p.plan?.done.length) S.p = { ...S.p, plan: null };
   trophies(); save([pOp(), dOp(today())]); emit();
 }
 function applyFind(f: Find) {
@@ -190,8 +219,10 @@ export function roundDone(mode: Mode, rs: Res[], score = 0): { xp: number; pearl
   if (mode === 'daily' && S.p.dailyDone !== today()) { xp = BONUS.daily; pearls = PEARLS.daily; c.daily++; S.p = { ...S.p, dailyDone: today() }; }
   // Endgegner: score 1 heißt besiegt; die große Belohnung gibt es einmal
   if (mode === 'finale' && score) { xp = BONUS.boss; pearls = S.p.rec['finale:won'] ? 20 : 100; rec = !S.p.rec['finale:won']; S.p = { ...S.p, rec: { ...S.p.rec, 'finale:won': 1 } }; }
+  if (mode === 'fallen') { xp = score * 3; const old = S.p.rec['fallen:best'] ?? 0; rec = old > 0 && score > old; if (rec) pearls = 5; S.p = { ...S.p, rec: { ...S.p.rec, 'fallen:best': Math.max(old, score) } }; }
+  if (mode === 'abend') xp = BONUS.review;
   if (mode === 'blitz') { c.blitz++; if (score > b.blitz) { rec = b.blitz > 0; b.blitz = score; pearls = 5; } }
-  S.p = { ...S.p, count: c, best: b }; gain(xp, pearls); reschedule(rs); trophies(); save([pOp(), dOp(today())]); emit(); return { xp, pearls, record: rec };
+  S.p = { ...S.p, count: c, best: b }; gain(xp, pearls); reschedule(rs); tick(); trophies(); save([pOp(), dOp(today())]); emit(); return { xp, pearls, record: rec };
 }
 /** Kleine Trainer ohne gespeicherte Aufgaben (Kopfrechnen, Merken): zählen für Tagesziel, Serie und Bestwert. */
 export function drillDone(key: string, score: number, o: { xp: number; n: number; ok: number; secs: number }): { xp: number; pearls: number; record: boolean } {
@@ -199,7 +230,14 @@ export function drillDone(key: string, score: number, o: { xp: number; n: number
   S.days.set(d, { ...day, n: day.n + o.n, ok: day.ok + o.ok, secs: day.secs + o.secs });
   if (better) S.p = { ...S.p, rec: { ...S.p.rec, [key]: score } };
   if (day.n + o.n >= PULSE_MIN && o.n) beat();
-  gain(o.xp, pearls); trophies(); save([pOp(), dOp(d)]); emit(); return { xp: o.xp, pearls, record };
+  gain(o.xp, pearls); tick(); trophies(); save([pOp(), dOp(d)]); emit(); return { xp: o.xp, pearls, record };
+}
+/** Ein Tag der Fehlerkur ist geschafft. Nach dem fünften Tag wandert der Vergleich in die Liste. */
+export function kurDone(rs: Res[], o: { n: number; ok: number; fell: number }): { xp: number; pearls: number; end: KurEnd | null } {
+  const k = S.p.kur; if (!k || !kurOpen(k, today())) return { xp: 0, pearls: 0, end: null };
+  const now = kurDay(k, { d: today(), ...o }), end = kurEnd(now), pearls = end ? 40 : 5, xp = 20;
+  S.p = { ...S.p, kur: end ? null : now, kuren: end ? [...S.p.kuren, end].slice(-20) : S.p.kuren };
+  gain(xp, pearls); reschedule(rs); tick(); trophies(); save([pOp(), dOp(today())]); emit(); return { xp, pearls, end };
 }
 export const dueReviews = () => [...S.review.values()].filter(r => r.due <= today()).sort((a, b) => Number(!!b.sure) - Number(!!a.sure) || (a.due < b.due ? -1 : a.due > b.due ? 1 : b.wrong - a.wrong));
 /** Wie oft Vorlagen zuletzt vorkamen – für Abwechslung */
@@ -224,7 +262,7 @@ export function finishExam(e: Exam): Exam {
   const real = done.kind !== 'check' && done.kind !== 'single', enough = rs.length >= done.score!.n * .5;
   xp += enough ? { full: 300, vormittag: 140, nachmittag: 140, kompakt: 80, check: 30, single: 40 }[done.kind] : 0;
   S.p = { ...S.p, count: { ...S.p.count, exams: S.p.count.exams + (real && enough ? 1 : 0) }, best: { ...S.p.best, exam: real && enough ? Math.max(S.p.best.exam, done.score!.share) : S.p.best.exam } };
-  gain(xp, enough ? { full: 60, vormittag: 30, nachmittag: 30, kompakt: 20, check: 10, single: 10 }[done.kind] : 0); reschedule(rs); trophies();
+  gain(xp, enough ? { full: 60, vormittag: 30, nachmittag: 30, kompakt: 20, check: 10, single: 10 }[done.kind] : 0); reschedule(rs); tick(); trophies();
   const i = S.exams.findIndex(x => x.id === e.id); if (i >= 0) S.exams[i] = done; else S.exams.push(done);
   save([...ops, { s: 'exams', v: done }, pOp(), dOp(today())]); emit(); return done;
 }

@@ -6,6 +6,7 @@ import { Bar, Btn, Bubbles, Head, Sheet, useWidth } from '../components/ui';
 import { Fish, Port, Rays, Scene, Waterline } from '../components/world';
 import { lessonsOf } from '../content';
 import { BossArt } from '../components/bosses';
+import { albSterne } from '../core/alb';
 import { BOSSES } from '../core/boss';
 import { SUBJECT } from '../content/natwi';
 import { AREA, CLASSIC_AREAS, EXAM_AREAS } from '../core/areas';
@@ -19,24 +20,24 @@ import { irisMs } from '../lib/iris';
 import { play } from '../lib/sound';
 import { reduced } from '../state/settings';
 import { recentAreas, today, useStore } from '../state/store';
-import { FilmList } from './film';
 import { useNext } from './home';
 
 /** Bullauge eines Bereichs: der Rand zeigt, wie viel vom Pfad geschafft ist */
 function AreaPort({ a }: { a: Area }) {
   const { p } = useStore(), pr = areaProgress(p, a.id), ls = lessonsOf(a.id).length, done = Math.round(pr * ls), m = areaMastery(p, a.id, today());
-  return <a class="acard port-l" href={`#/lernen/${a.id}`} data-w={a.id} data-grow={a.id} aria-label={`${a.name}: ${done} von ${ls} Lektionen${m === null ? '' : `, Beherrschung ${pct(m)}`}`}><Port w={a.id} size={136} v={pr} /><b>{a.short}</b><small>{pr === 1 ? 'Pfad geschafft' : done ? `${done} von ${ls}` : `${ls} Lektionen`}</small></a>;
+  return <a class="acard port-l" href={`#/lernen/${a.id}`} data-w={a.id} data-grow={a.id} aria-label={`${a.name}: ${done} von ${ls} Lektionen${m === null ? '' : `, Beherrschung ${pct(m)}`}`}><Port w={a.id} size={136} v={pr} /><b>{a.short.replace(/(wissen|Grund|Text|Schlauch)(?=[a-zä])/, '$1\u00ad')}</b><small>{pr === 1 ? 'Pfad geschafft' : done ? `${done} von ${ls}` : `${ls} Lektionen`}</small></a>;
 }
+/** Zwei Türen auf der Lernseite: der Weg durch den Stoff und alles zum Nachschlagen */
+export const LearnTabs = ({ on }: { on: 'pfade' | 'bib' }) => <nav class="seg ltabs" aria-label="Lernen">{([['pfade', '/lernen', 'Bereiche'], ['bib', '/bibliothek', 'Bibliothek']] as const).map(([k, to, l]) => <a key={k} href={`#${to}`} class={on === k ? 'on' : ''} aria-current={on === k ? 'page' : undefined}>{l}</a>)}</nav>;
 export function Learn() {
-  const { p } = useStore(), next = useNext().find(x => x.kind === 'lesson' && x.area && AREA[x.area].exam)?.area ?? recentAreas().find(x => AREA[x].exam) ?? 'natwi', a = AREA[next], n = nextLesson(p, a.id), ls = lessonsOf(a.id).length;
-  return <div class="page learnp"><Head title="Lernen" sub="Sieben Bereiche, so wie sie der TMSnat ab Mai 2027 prüft" />
+  const { p } = useStore(), next = useNext().find(x => x.kind === 'lesson' && x.area && AREA[x.area].exam)?.area ?? recentAreas().find(x => AREA[x].exam) ?? 'natwi', a = AREA[next], n = nextLesson(p, a.id), ls = lessonsOf(a.id).length, done = BLOCKS.filter(b => blockDone(p, b.id)).length;
+  return <div class="page learnp"><Head title="Lernen" sub="Sieben Bereiche, so wie sie der TMSnat ab Mai 2027 prüft" /><LearnTabs on="pfade" />
     <a class="acard feat" href={`#/lernen/${a.id}`} data-w={a.id} data-grow={a.id}><Scene w={a.id} rays wide /><span class="feat-t"><b>{a.name}</b><small>{n ? `Als Nächstes: ${n.lesson.title}` : 'Pfad geschafft'}</small><Bar v={(n?.i ?? ls) / ls} label={`${a.name}: ${n?.i ?? ls} von ${ls} Lektionen`} /></span></a>
-    {BLOCKS.some(b => !blockDone(p, b.id)) && <a class="alt placel" href="#/play/einstufung" data-w="see"><Icon n="ruler" s={28} /><span><b>{BLOCKS.some(b => blockDone(p, b.id)) ? 'Einstufung fortsetzen' : 'Einstufungstest'}</b><small>{BLOCKS.some(b => blockDone(p, b.id)) ? `${BLOCKS.filter(b => blockDone(p, b.id)).length} von ${BLOCKS.length} Teilen fertig` : 'Lücken finden, Bekanntes überspringen'}</small></span><Icon n="chev" s={18} /></a>}
     <div class="acards">{EXAM_AREAS.filter(x => x !== a).map(x => <AreaPort key={x.id} a={x} />)}</div>
-    <div class="links quick"><a href="#/themen"><Icon n="map" s={28} /><span><b>Themenkarte</b><small>Was sitzt, was fehlt?</small></span><Icon n="chev" s={18} /></a><a href="#/lexikon"><Icon n="book" s={28} /><span><b>Nachschlagen</b><small>Formeln und Begriffe</small></span><Icon n="chev" s={18} /></a><a href="#/bilder"><Icon n="palette" s={28} /><span><b>Merkbilder</b><small>Sechs Szenen statt Listen</small></span><Icon n="chev" s={18} /></a><a href="#/riff"><Icon n="reef" s={28} /><span><b>Gedächtnisriff</b><small>Was verblasst gerade?</small></span><Icon n="chev" s={18} /></a></div>
-    <h2 class="sec">Erklärfilme</h2><p class="mut secp">Für die drei Stellen, an denen die meisten falsch abbiegen. Zum Abspielen und zum Schieben.</p><FilmList />
-    <h2 class="sec">Klassik-Module</h2><p class="mut secp">Teile des früheren TMS, die im TMSnat nicht mehr vorkommen. Gut als Gehirntraining, aber für die neue Prüfung nicht nötig. Sie zählen deshalb nicht zum Gesamtfortschritt.</p>
-    <div class="acards c4">{CLASSIC_AREAS.map(x => <AreaPort key={x.id} a={x} />)}</div></div>;
+    {done < BLOCKS.length && <a class="alt placel" href="#/play/einstufung" data-w="see"><Icon n="ruler" s={28} /><span><b>{done ? 'Einstufung fortsetzen' : 'Einstufungstest'}</b><small>{done ? `${done} von ${BLOCKS.length} Teilen fertig` : 'Lücken finden, Bekanntes überspringen'}</small></span><Icon n="chev" s={18} /></a>}</div>;
+}
+export function Classic() {
+  return <div class="page learnp"><Head title="Klassik-Module" back="/bibliothek" sub="Vier Teile des früheren TMS" /><p class="mut secp">Im TMSnat kommen sie nicht mehr vor. Als Gehirntraining sind sie trotzdem gut. Zum Gesamtfortschritt zählen sie nicht.</p><div class="acards c4">{CLASSIC_AREAS.map(x => <AreaPort key={x.id} a={x} />)}</div></div>;
 }
 
 const ZONES = ['Ufer', 'Seerosen', 'Freiwasser', 'Dämmerzone', 'Grund'];
@@ -58,7 +59,7 @@ export function AreaPath({ id }: { id: AreaId }) {
   const seg = (i: number) => `M${X(i)} ${Y(i)}C${X(i)} ${Y(i) + step * .55} ${X(i + 1)} ${Y(i + 1) - step * .55} ${X(i + 1)} ${Y(i + 1)}`;
   return (
     <div class="dive" data-w={id}>
-      <div class="dive-top"><a class="round" href="#/lernen" aria-label="Zurück zu allen Bereichen"><Icon n="left" s={22} /></a><div><h1>{a.name}</h1><p>{a.official}</p></div>{id === 'natwi' ? <a class="round" href="#/themen" aria-label="Themenkarte"><Icon n="map" s={22} /></a> : null}</div>
+      <div class="dive-top"><a class="round" href={a.exam ? '#/lernen' : '#/klassik'} aria-label="Zurück zu allen Bereichen"><Icon n="left" s={22} /></a><div><h1>{a.name}</h1><p>{a.official}</p></div>{id === 'natwi' ? <a class="round" href="#/themen" aria-label="Themenkarte"><Icon n="map" s={22} /></a> : null}</div>
       <div class="water" ref={ref} style={{ height: `${H}px` }}><Waterline /><Rays /><Bubbles n={7} />
         <div class="ledges" aria-hidden="true">{ls.map((_, i) => i > 0 && i < n - 1 && i % 2 === 1 && <Ledge key={i} y={Y(i) - 40} right={X(i) < W / 2 ? W > 560 : W <= 560} z={z(i)} />)}</div>
         <div class="shoal" style={{ top: `${H * .3}px` }} aria-hidden="true"><svg viewBox="-30 -30 160 80">{[[0, 0, 1], [38, -14, .8], [44, 16, .9], [82, 2, .7], [92, -20, .6]].map(([x, y, s], i) => <Fish key={i} x={x} y={y} s={s} c="fsh" />)}</svg></div>
@@ -70,8 +71,8 @@ export function AreaPath({ id }: { id: AreaId }) {
         {ls.map((l, i) => {
           const s = lessonState(p, id, i), st = p.lessons[lessonKey(id, l.id)], boss = l.id === 'boss', side = X(i) > W / 2 + 8 ? 'l' : 'r';
           return <div key={l.id} class={`nodew ${s} ${i === cur ? 'cur' : ''} ${boss ? 'boss' : ''}`} style={{ left: `${X(i)}px`, top: `${Y(i)}px` }}>
-            <button type="button" ref={i === cur ? at : undefined} onClick={() => { play('bubble'); set(i); }} aria-label={`${boss ? 'Finale' : `Lektion ${i + 1}`}: ${l.title}, ${s === 'locked' ? 'gesperrt' : s === 'passed' ? 'bestanden' : 'offen'}`}>{boss ? <BossArt area={id} size={150} still name={BOSSES[id].name} mood={s === 'passed' ? 'calm' : 'idle'} t={id === 'quanti' ? .5 : .1} /> : <span class="num">{i + 1}</span>}</button>
-            <span class={`nl ${boss ? 'b' : side}`}><b>{boss ? BOSSES[id].name : l.title}</b>{boss && <small>{l.title}</small>}{id === 'natwi' && SUBJECT[l.id] && <small>{SUBJECT[l.id]}</small>}{s === 'passed' && <Stars n={st!.stars} />}</span>
+            <button type="button" ref={i === cur ? at : undefined} onClick={() => { play('bubble'); set(i); }} aria-label={`${boss ? 'Finale' : `Lektion ${i + 1}`}: ${l.title}, ${s === 'locked' ? 'gesperrt' : s === 'passed' ? 'bestanden' : 'offen'}`}>{boss ? <BossArt area={id} size={150} still name={BOSSES[id].name} {...(s === 'passed' && !albSterne(p, id) ? { alb: 'gestalt' as const } : { mood: s === 'passed' ? 'calm' as const : 'idle' as const })} t={id === 'quanti' ? .5 : .1} /> : <span class="num">{i + 1}</span>}</button>
+            <span class={`nl ${boss ? 'b' : side}`}><b>{boss ? BOSSES[id].name : l.title}</b>{boss && <small>{s !== 'passed' ? l.title : albSterne(p, id) ? 'Auch als Albtraum besiegt' : 'Als Albtraum zurück'}</small>}{id === 'natwi' && SUBJECT[l.id] && <small>{SUBJECT[l.id]}</small>}{s === 'passed' && <Stars n={st!.stars} />}</span>
           </div>;
         })}
         {cur >= 0 && cur < n - 1 && <div class="diver" style={{ left: `${Math.max(4, Math.min(W - 88, X(cur) + (X(cur) > W / 2 ? 44 : -130)))}px`, top: `${Y(cur) - 112}px` }}><Lotte size={84} morph={p.avatar.morph} item={p.avatar.item} mood="happy" /></div>}
@@ -85,9 +86,9 @@ function LessonSheet({ id, i, close }: { id: AreaId; i: number; close: () => voi
   const ph: [string, string, string, boolean, string][] = [['A', 'Lernen', `${l.learn.length} Karten mit Beispielen und Verständnisfragen`, !!st?.learn, 'learn'], ['B', 'Üben', 'Leicht nach schwer, mit Erklärung zu jeder Antwort', !!st?.practice, 'practice'], ['C', 'Abschlusstest', `Mit Zeitlimit, ohne Hilfe. Bestanden ab ${pct(passOf(l))}`, !!st?.passed, 'test']];
   const next = st?.passed ? 'practice' : st?.practice ? 'test' : st?.learn ? 'practice' : 'learn';
   return <Sheet label={l.title} onClose={close}><div class="lsheet" data-w={id}>
-    <span class="tag">{boss ? 'Finale' : `Lektion ${i + 1}`}{s !== 'locked' && `, etwa ${lessonMins(id, l)} min`}</span>{isGap(p, id, l) && <span class="tag gapt">Lücke aus der Einstufung</span>}{boss && <div class="b-hero sm"><Scene w={id} /><BossArt area={id} size={150} still name={BOSSES[id].name} mood={s === 'passed' ? 'calm' : 'idle'} t={.12} /></div>}<h2>{boss ? BOSSES[id].name : l.title}</h2><p class="mut">{boss ? `${l.title}: ${l.sub}` : l.sub}</p>
+    <span class="tag">{boss ? 'Finale' : `Lektion ${i + 1}`}{s !== 'locked' && `, etwa ${lessonMins(id, l)} min`}</span>{isGap(p, id, l) && <span class="tag gapt">Lücke aus der Einstufung</span>}{boss && <div class="b-hero sm"><Scene w={id} /><BossArt area={id} size={150} still name={BOSSES[id].name} {...(s === 'passed' && !albSterne(p, id) ? { alb: 'gestalt' as const } : { mood: s === 'passed' ? 'calm' as const : 'idle' as const })} t={.12} /></div>}<h2>{boss ? BOSSES[id].name : l.title}</h2><p class="mut">{boss ? `${l.title}: ${l.sub}` : l.sub}</p>
     {s === 'locked' ? <><div class="lockmsg"><Icon n="lock" /><p>Öffnet sich, sobald du <b>{ls[i - 1].title}</b> bestanden hast.</p></div><Btn full kind="soft" onClick={close}>Alles klar</Btn></>
-      : boss ? <><p>{BOSSES[id].story} Aufgaben aus dem ganzen Pfad, mit Zeitlimit und ohne Hilfe. Bestanden ab {pct(passOf(l))}.{st && ` Bisher am besten: ${pct(st.best)}.`}</p><Btn full hue={AREA[id].hue} to={`${base}/test`}>{s === 'passed' ? 'Revanche' : 'Zum Bosskampf'}</Btn></>
+      : boss ? <><p>{BOSSES[id].story} Aufgaben aus dem ganzen Pfad, mit Zeitlimit und ohne Hilfe. Bestanden ab {pct(passOf(l))}.{st && ` Bisher am besten: ${pct(st.best)}.`}</p>{s === 'passed' ? <><p class="alb-n"><Icon n="moon" s={18} />{albSterne(p, id) ? 'Den Albtraum hast du auch besiegt.' : `${BOSSES[id].name} ist als Albtraum zurück: nur schwere Aufgaben und neue Angriffe.`}</p><Btn full hue={AREA[id].hue} to={`/play/alb/${id}`}>{albSterne(p, id) ? 'Noch einmal in den Albtraum' : 'Zum Albtraum-Boss'}</Btn><Btn full kind="ghost" to={`${base}/test`}>Ersten Kampf wiederholen</Btn></> : <Btn full hue={AREA[id].hue} to={`${base}/test`}>Zum Bosskampf</Btn>}</>
         : <><ol class="phases">{ph.map(([c, n, d, ok, k]) => <li key={k} class={ok ? 'ok' : k === next ? 'nx' : ''}><a href={`#${base}/${k}`}><span>{ok ? <Icon n="check" s={18} w={3} /> : c}</span><div><b>{n}</b><small>{d}</small></div><Icon n="chev" s={18} /></a></li>)}</ol>
           {st && st.tries > 0 && <p class="mut sm">Bestes Testergebnis: {pct(st.best)}, {st.tries} {st.tries === 1 ? 'Versuch' : 'Versuche'}</p>}
           <Btn full hue={AREA[id].hue} to={`${base}/${next}`}>{st?.passed ? 'Noch einmal üben' : next === 'learn' ? 'Starten' : next === 'practice' ? 'Weiter mit Üben' : 'Zum Abschlusstest'}</Btn>

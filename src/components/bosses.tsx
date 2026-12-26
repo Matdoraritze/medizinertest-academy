@@ -1,4 +1,4 @@
-import type { ComponentChildren } from 'preact';
+import { cloneElement, Fragment, type ComponentChildren, type VNode } from 'preact';
 import type { AreaId } from '../core/types';
 
 /*
@@ -147,7 +147,24 @@ const Schwarm = ({ mood, t, rage }: BP) => {
 };
 
 const ART: Record<AreaId, (p: BP) => ComponentChildren> = { natwi: Oktavia, mednat: Morla, quanti: Blubb, fakten: Nebula, text: Saga, diagramme: Zacke, arith: Turbo, muster: Kasimir, schlauch: Karl, figuren: Perla, konz: Schwarm };
-export function BossArt({ area, mood = 'idle', t = 0, size = 200, still, name, arms, patches, rage }: { area: AreaId; mood?: BMood; t?: number; size?: number; still?: boolean; name?: string; arms?: boolean[]; patches?: boolean[]; rage?: boolean }) {
-  const A = ART[area];
-  return <svg class={`boss-art b-${area} bm-${mood} ${still ? 'still' : ''} ${rage ? 'rg' : ''}`} width={size} height={Math.round(size * .833)} viewBox="0 0 360 300" role="img" aria-label={name ?? 'Boss'}>{rage && <defs><radialGradient id="boss-aura"><stop offset=".42" stop-color="#ff4a28" stop-opacity=".85" /><stop offset="1" stop-color="#ff4a28" stop-opacity="0" /></radialGradient></defs>}<g class="bb"><A mood={mood} t={t} arms={arms} patches={patches} rage={rage} /></g></svg>;
+/* ── Albtraum: dieselbe Zeichnung, nur durch die Nacht gefärbt. Helligkeit bleibt, die Farbe wandert ins Violette; die Augen glühen. ── */
+const NACHT: [number, [number, number, number]][] = [[0, [3, 2, 9]], [.28, [36, 21, 76]], [.52, [86, 58, 148]], [.76, [150, 124, 204]], [1, [232, 226, 246]]], mem = new Map<string, string>();
+export function nachtFarbe(hex: string): string {
+  const got = mem.get(hex); if (got) return got;
+  const h = hex.length === 4 ? [...hex.slice(1)].map(c => c + c).join('') : hex.slice(1), c = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)), l = (c[0] * .3 + c[1] * .59 + c[2] * .11) / 255, k = Math.max(1, NACHT.findIndex(n => n[0] >= l)), [a, A] = NACHT[k - 1], [b, B] = NACHT[k], u = (l - a) / (b - a);
+  const out = `#${c.map((v, i) => Math.round((A[i] + (B[i] - A[i]) * u) * .78 + v * .55 * .22).toString(16).padStart(2, '0')).join('')}`; mem.set(hex, out); return out;
+}
+const HEX = /^#[0-9a-f]{3}([0-9a-f]{3})?$/i;
+/** Geht den gezeichneten Baum durch und färbt jede Fläche um. Augen bleiben, wie sie sind, und glühen. */
+function faerbe(x: ComponentChildren, f: (c: string) => string): ComponentChildren {
+  if (Array.isArray(x)) return x.map(y => faerbe(y, f)); if (!x || typeof x !== 'object') return x;
+  const v = x as VNode<Record<string, unknown>>, p = v.props;
+  if (typeof v.type === 'function' && v.type !== Fragment) return faerbe((v.type as (p: unknown) => ComponentChildren)(v.type === (Eye as unknown) && f === nachtFarbe ? { ...p, rage: true } : p), f);
+  const n: Record<string, unknown> = {}; for (const k of ['fill', 'stroke']) { const c = p[k]; if (typeof c === 'string' && HEX.test(c) && !(f === nachtFarbe && GLUT.has(c))) n[k] = f(c); }
+  return cloneElement(v, n, faerbe(p.children as ComponentChildren, f));
+}
+const GLUT = new Set(['#ffd447', '#6b0a12']);
+export function BossArt({ area, mood = 'idle', t = 0, size = 200, still, name, arms, patches, rage, alb }: { /** Albtraum: ganze Gestalt oder nur ihr Schatten */ alb?: 'gestalt' | 'schatten'; area: AreaId; mood?: BMood; t?: number; size?: number; still?: boolean; name?: string; arms?: boolean[]; patches?: boolean[]; rage?: boolean }) {
+  const A = ART[area], glow = rage || alb === 'gestalt', p = { mood, t, arms, patches, rage: rage || alb === 'gestalt' };
+  return <svg class={`boss-art b-${area} bm-${mood} ${still ? 'still' : ''} ${rage ? 'rg' : ''} ${alb ?? ''}`} width={size} height={Math.round(size * .833)} viewBox="0 0 360 300" role={alb === 'schatten' ? undefined : 'img'} aria-hidden={alb === 'schatten' ? true : undefined} aria-label={alb === 'schatten' ? undefined : name ?? 'Boss'}>{glow && <defs><radialGradient id="boss-aura"><stop offset=".42" stop-color="#ff4a28" stop-opacity=".85" /><stop offset="1" stop-color="#ff4a28" stop-opacity="0" /></radialGradient></defs>}<g class="bb">{alb ? faerbe(A(p), alb === 'schatten' ? () => '#0b0620' : nachtFarbe) : <A {...p} />}</g></svg>;
 }

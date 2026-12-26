@@ -24,7 +24,7 @@ export function duration(secs: number): string {
   const h = Math.floor(m / 60);
   return m % 60 ? `${h} h ${m % 60} min` : `${h} h`;
 }
-export const pct = (x: number) => `${Math.round(x * 100)} %`;
+export const pct = (x: number) => `${Math.round(x * 100)}\u00a0%`;
 export const plural = (n: number, one: string, many: string) => `${fmt(n)} ${n === 1 ? one : many}`;
 
 /** Setzt weiche Trennstellen in lange Zusammensetzungen, damit schmale Karten nicht mitten in der Silbe umbrechen */

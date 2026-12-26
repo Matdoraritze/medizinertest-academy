@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Icon } from './components/icons';
 import { Lotte } from './components/lotte';
 import { PartyHost } from './components/party';
+import { useEvening } from './components/tag';
 import { AREA } from './core/areas';
 import { BILD } from './content/bilder';
 import { FILM, type FilmId } from './core/films';
@@ -15,12 +16,17 @@ import { Aquarium } from './screens/aquarium';
 import { Analysis, Plan } from './screens/analysis';
 import { ExamHub, ExamResult, ExamRun } from './screens/exam';
 import { ExamDay } from './screens/examday';
+import { Bibliothek } from './screens/bibliothek';
+import { MODELL } from './core/modelle';
 import { Bilder, BildScreen } from './screens/bilder';
-import { FilmScreen } from './screens/film';
+import { Filme, FilmScreen } from './screens/film';
 import { Home } from './screens/home';
-import { AreaPath, Learn } from './screens/learn';
+import { KurScreen } from './screens/kur';
+import { AreaPath, Classic, Learn } from './screens/learn';
 import { CalcHub } from './screens/calc';
 import { Gone, LessonScreen } from './screens/lesson';
+import { Labor } from './screens/labor';
+import { Modelle, ModellScreen } from './screens/modelle';
 import { Bridges, MemoHub } from './screens/merken';
 import { Onboarding } from './screens/onboarding';
 import { Profile, Shop, Trophies } from './screens/profile';
@@ -31,11 +37,11 @@ import { Breathe } from './screens/smart';
 import { Woche } from './screens/woche';
 import { TempoHub } from './screens/tempo';
 import { Lexikon, Topics } from './screens/themen';
-import { Training } from './screens/training';
+import { FreeTraining, Training } from './screens/training';
 import { download } from './state/backup';
 import { dueReviews, useStore } from './state/store';
 
-const TABS: [string, string, string, RegExp][] = [['/', 'home', 'Heute', /^\/(woche)?$/], ['/lernen', 'learn', 'Lernen', /^\/(lernen|themen|lexikon|film|bilder|riff)/], ['/training', 'training', 'Training', /^\/(training|kopfrechnen|tempo|merken|atmen)/], ['/exam', 'exam', 'Prüfung', /^\/(exam|pruefungstag)/], ['/profil', 'profile', 'Profil', /^\/(profil|shop|aquarium|trophaeen|analyse|plan|einstellungen)/]];
+const TABS: [string, string, string, RegExp][] = [['/', 'home', 'Heute', /^\/(woche)?$/], ['/lernen', 'learn', 'Lernen', /^\/(lernen|bibliothek|klassik|lexikon|filme?|bilder|modelle?|labor)(\/|$)/], ['/training', 'training', 'Training', /^\/(training|kopfrechnen|tempo|merken|atmen|kur)/], ['/exam', 'exam', 'Prüfung', /^\/(exam|pruefungstag)/], ['/profil', 'profile', 'Profil', /^\/(profil|shop|aquarium|trophaeen|analyse|themen|riff|plan|einstellungen)/]];
 function route(p: string): [preact.ComponentChildren, boolean, string] {
   const s = p.split('/').slice(1);
   switch (s[0]) {
@@ -43,7 +49,7 @@ function route(p: string): [preact.ComponentChildren, boolean, string] {
     case 'lernen': return s[1] ? AREA[s[1] as AreaId] ? [<AreaPath key={s[1]} id={s[1] as AreaId} />, true, AREA[s[1] as AreaId].name] : [<Gone text="Diesen Bereich gibt es nicht." to="/lernen" />, true, 'Lernen'] : [<Learn />, true, 'Lernen'];
     case 'lesson': return AREA[s[1] as AreaId] ? [<LessonScreen area={s[1] as AreaId} id={s[2]} phase={s[3]} />, false, 'Lektion'] : [<Gone text="Diese Lektion gibt es nicht." to="/lernen" />, true, 'Lernen'];
     case 'play': return [<RoundScreen key={p} kind={s[1]} args={s.slice(2)} />, false, 'Training'];
-    case 'training': return [<Training />, true, 'Training'];
+    case 'training': return s[1] === 'frei' ? [<FreeTraining />, true, 'Eigene Runde'] : [<Training />, true, 'Training'];
     case 'exam': return s[1] === 'run' ? [<ExamRun key={s[2]} id={s[2]} />, false, 'Simulation'] : s[1] === 'result' ? [<ExamResult key={s[2]} id={s[2]} />, true, 'Auswertung'] : [<ExamHub />, true, 'Prüfung'];
     case 'pruefungstag': return [<ExamDay />, true, 'Prüfungstag'];
     case 'profil': return [<Profile />, true, 'Profil'];
@@ -53,13 +59,19 @@ function route(p: string): [preact.ComponentChildren, boolean, string] {
     case 'analyse': return [<Analysis />, true, 'Analyse'];
     case 'plan': return [<Plan />, true, 'Lernplan'];
     case 'themen': return [<Topics />, true, 'Themenkarte'];
+    case 'bibliothek': return [<Bibliothek />, true, 'Bibliothek'];
+    case 'klassik': return [<Classic />, true, 'Klassik-Module'];
+    case 'filme': return [<Filme />, true, 'Erklärfilme'];
     case 'lexikon': return [<Lexikon key={s[1]} id={s[1]} />, true, 'Nachschlagen'];
     case 'kopfrechnen': return [<CalcHub />, true, 'Kopfrechnen'];
     case 'tempo': return [<TempoHub />, true, 'Tempotraining'];
     case 'merken': return s[1] === 'bruecken' ? [<Bridges />, true, 'Eselsbrücken'] : [<MemoHub />, true, 'Merktechniken'];
     case 'bilder': return s[1] ? [<BildScreen key={s[1]} id={s[1]} />, true, BILD[s[1]]?.title ?? 'Merkbild'] : [<Bilder />, true, 'Merkbilder'];
+    case 'modelle': return s[1] ? [<ModellScreen key={s[1]} id={s[1]} />, true, MODELL[s[1]]?.title ?? '3D-Modell'] : [<Modelle />, true, '3D-Modelle'];
+    case 'labor': return [<Labor key={s[1]} id={s[1]} />, true, 'Teilchenlabor'];
     case 'woche': return [<Woche />, false, 'Wochenrückblick'];
     case 'atmen': return [<Breathe />, true, 'Durchatmen'];
+    case 'kur': return [<KurScreen />, true, 'Fehlerkur'];
     case 'riff': return [<Reef />, true, 'Gedächtnisriff'];
     case 'film': return [<FilmScreen key={s[1]} id={s[1] as FilmId} />, true, FILM[s[1] as FilmId]?.title ?? 'Film'];
     case 'einstellungen': return [<Settings />, true, 'Einstellungen'];
@@ -75,12 +87,15 @@ export class Guard extends Component<{ children: preact.ComponentChildren }, { e
   }
 }
 export function App() {
+  useEvening();
   const S = useStore(), p = usePath(), [upd, setUpd] = useState(false), first = S.ready && !S.p.onboarded, [view, tabs, title] = S.ready && !first ? route(p) : [null, false, 'Willkommen'];
   const was = useRef<{ p: string; dir: Dir }>({ p, dir: '' }); if (was.current.p !== p) was.current = { p, dir: dirOf(was.current.p, p) };
   useEffect(() => onUpdate(() => setUpd(true)), []);
   const view$ = useRef<HTMLDivElement>(null);
   useEffect(() => { document.title = `${title} · Medizinertest Academy`; }, [title]);
-  useLayoutEffect(() => { scrollTo(0, was.current.dir === 'bwd' ? lastScroll(p) : 0); runIris(view$.current); }, [p]);
+  useLayoutEffect(() => { scrollTo(0, was.current.dir === 'bwd' && p !== '/' ? lastScroll(p) : 0); runIris(view$.current); }, [p]);
+  // Nach dem Einstieg wechselt die Ansicht, ohne dass sich die Adresse ändert
+  useLayoutEffect(() => { scrollTo(0, 0); }, [first]);
   useEffect(() => { if (S.ready) unsplash(first); }, [S.ready]);
   if (!S.ready) return <div class="boot" />;
   const due = dueReviews().length;

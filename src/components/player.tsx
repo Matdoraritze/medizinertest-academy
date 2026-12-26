@@ -10,7 +10,7 @@ import { newSeed } from '../lib/rng';
 import { fly } from '../lib/fx';
 import { play } from '../lib/sound';
 import { useSwipe } from '../lib/swipe';
-import { settings } from '../state/settings';
+import { reduced, settings } from '../state/settings';
 import { hold, record, recordGrid, recordMany, state } from '../state/store';
 import { lotteStep } from '../core/grow';
 import { Rescue } from './breath';
@@ -27,6 +27,10 @@ const sum = (rs: Res[]) => { const of = rs.reduce((s, r) => s + r.of, 0); return
 export const Me = ({ mood, size = 64, fight }: { mood: Parameters<typeof Lotte>[0]['mood']; size?: number; /** Im Kampf ist Lotte mindestens geschlüpft */ fight?: boolean }) => { const p = state().p, a = p.avatar; return <Lotte mood={mood} size={size} morph={a.morph} item={a.item} step={fight ? Math.max(1, lotteStep(p)) : undefined} />; };
 
 const hued = (h?: number) => (h === undefined ? undefined : { '--h': h } as Record<string, number>);
+/** Holt eine Erklärung ins Bild, wenn sie unter der Leiste am unteren Rand verschwände */
+export function useZeigen(da: boolean, was = '.bild-a') {
+  useEffect(() => { if (!da) return; const e = document.querySelector(was), d = document.querySelector('.dock'); if (!e || !d) return; const zu = e.getBoundingClientRect().bottom + 12 - d.getBoundingClientRect().top; if (zu > 0) scrollBy({ top: zu, behavior: reduced() ? 'auto' : 'smooth' }); }, [da]);
+}
 export function Quit({ onStay, onQuit, text }: { onStay: () => void; onQuit: () => void; text: string }) {
   return <Sheet label="Beenden?" onClose={onStay}><div class="center"><Me mood="sad" size={110} /><h2>Schon aufhören?</h2><p class="mut">{text}</p></div><div class="stack"><Btn full onClick={onStay}>Weitermachen</Btn><Btn full kind="ghost" onClick={onQuit}>Beenden</Btn></div></Sheet>;
 }
@@ -44,9 +48,9 @@ export function useStopwatch(key: unknown) {
 
 const SURE: [Conf, string, string][] = [[1, 'Geraten', 'dice'], [2, 'Unsicher', 'wave'], [3, 'Sicher', 'check']];
 /** Übungsphase: sofortige Rückmeldung, falsche Aufgaben kommen am Ende noch einmal. */
-export function Practice({ steps: init, mode, onDone, onExit, timed, hue, budget = 0 }: { /** Gesamtzeit in Sekunden: Die Runde endet nach der Aufgabe, bei der sie abläuft */ budget?: number; hue?: number; steps: Step[]; mode: Mode; onDone: (o: Outcome) => void; onExit: () => void; timed?: boolean }) {
+export function Practice({ steps: init, mode, onDone, onExit, timed, hue, calm, budget = 0 }: { /** Ohne Sicherheitsfrage und ohne Wiederholung am Ende */ calm?: boolean; /** Gesamtzeit in Sekunden: Die Runde endet nach der Aufgabe, bei der sie abläuft */ budget?: number; hue?: number; steps: Step[]; mode: Mode; onDone: (o: Outcome) => void; onExit: () => void; timed?: boolean }) {
   const [steps, setSteps] = useState(init), [i, setI] = useState(0), [choice, setChoice] = useState<number | null>(null), [fb, setFb] = useState<{ ok: boolean; xp: number; trap?: Trap; line: string; sub?: string } | null>(null), [tip, setTip] = useState(false), [quit, setQuit] = useState(false);
-  const res = useRef<Res[]>([]), xp = useRef(0), run = useRef(0), secs = useStopwatch(i), s = steps[i], sheet = useRef<HTMLDivElement>(null), ask = settings().sure && s.t === 'task' && !s.filler;
+  const res = useRef<Res[]>([]), xp = useRef(0), run = useRef(0), secs = useStopwatch(i), s = steps[i], sheet = useRef<HTMLDivElement>(null), ask = !calm && settings().sure && s.t === 'task' && !s.filler;
   useEffect(() => { hold(true); return () => hold(false); }, []);
   useEffect(() => { scrollTo(0, 0); }, [i]);
   const all = useCountdown(budget || 1, budget > 0, () => { }), tight = (k: number) => { const n = steps[k]; return budget > 0 && all < (n?.t === 'task' ? Math.min(25, n.task.secs * .3) : 1); }, last = i + 1 >= steps.length || tight(i + 1);
@@ -58,7 +62,7 @@ export function Practice({ steps: init, mode, onDone, onExit, timed, hue, budget
     if (!s.filler && !s.again) res.current.push({ task: t, choice: c, ok: r.ok, secs: used, budget: t.secs, area: t.area, skill: t.skill, diff: t.diff, trap: r.trap, points: r.ok ? 1 : 0, of: 1, conf });
     const f = conf && confLine(r.ok, conf, !['fakten', 'figuren'].includes(t.area));
     setFb({ ok: r.ok, xp: r.xp, trap: r.trap, line: late ? 'Die Zeit ist um.' : f?.line ?? feedbackLine(r.ok, r.trap, run.current, used > t.secs * 1.3, t.seed), sub: f?.sub });
-    if (!r.ok && !s.again && !s.filler && !['fakten', 'figuren', 'text'].includes(t.area) && (budget || steps.length < 26)) {
+    if (!r.ok && !calm && !s.again && !s.filler && !['fakten', 'figuren', 'text'].includes(t.area) && (budget || steps.length < 26)) {
       const dyn = templates(t.area).find(x => x.id === t.tpl)?.dynamic;
       const re: Step = { t: 'task', task: dyn ? getTask(`${t.tpl}#${newSeed()}`) : t, again: true };
       setSteps(z => (budget ? [...z.slice(0, i + 4), re, ...z.slice(i + 4)] : [...z, re]));

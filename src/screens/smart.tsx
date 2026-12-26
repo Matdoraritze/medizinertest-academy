@@ -4,6 +4,7 @@ import { AreaIcon, Icon } from '../components/icons';
 import { Me, PlayBar, Practice, Quit, TestRun, useStopwatch, type Outcome } from '../components/player';
 import { ResultView } from '../components/result';
 import { useSettings } from '../components/soundpick';
+import { DayNext } from '../components/tag';
 import { TaskView } from '../components/task';
 import { Btn, Head, Seg, Switch } from '../components/ui';
 import { CONTENT } from '../content';
@@ -26,7 +27,7 @@ const PI: Record<Part['k'], string> = { fehler: 'loop', riff: 'reef', schwach: '
 export function TimeScreen({ m }: { m: string }) {
   const [mins, setM] = useState(MINS.includes(+m) ? +m : 10), [n, again] = useState(0), [on, start] = useState(false), [out, setOut] = useState<{ o: Outcome; xp: number; pearls: number } | null>(null), due = dueReviews().length;
   const plan = useMemo(() => timePlan(state().p, today(), mins, dueReviews(), state().attempts, recentTemplates()), [mins, n]);
-  if (out) { const fixed = out.o.results.filter(r => r.ok && r.task && plan.steps.slice(0, plan.parts[0]?.k === 'fehler' ? 99 : 0).some(s => s.t === 'task' && s.task.id === r.task!.id) && due).length; return <ResultView o={out.o} title={`${mins} Minuten gut genutzt`} sub={`${plural(out.o.results.length, 'Aufgabe', 'Aufgaben')} aus deinen wichtigsten Themen${plan.parts.some(x => x.k === 'fehler') && fixed ? ', alte Fehler inklusive' : ''}.`} xp={out.o.xp + out.xp} pearls={out.pearls} actions={<><Btn full to="/">Fertig</Btn><Btn full kind="ghost" onClick={() => { setOut(null); start(false); again(n + 1); }}>Noch eine Runde</Btn></>} />; }
+  if (out) { const fixed = out.o.results.filter(r => r.ok && r.task && plan.steps.slice(0, plan.parts[0]?.k === 'fehler' ? 99 : 0).some(s => s.t === 'task' && s.task.id === r.task!.id) && due).length; return <ResultView o={out.o} title={`${mins} Minuten gut genutzt`} sub={`${plural(out.o.results.length, 'Aufgabe', 'Aufgaben')} aus deinen wichtigsten Themen${plan.parts.some(x => x.k === 'fehler') && fixed ? ', alte Fehler inklusive' : ''}.`} xp={out.o.xp + out.xp} pearls={out.pearls} actions={<><DayNext /><Btn full kind="ghost" onClick={() => { setOut(null); start(false); again(n + 1); }}>Noch eine Runde</Btn></>} />; }
   if (on) return <Practice key={n} steps={plan.steps} budget={plan.secs} mode="zeit" onExit={() => go('/')} onDone={o => { const r = roundDone('zeit', o.results); setOut({ o, ...r }); play('pass'); scrollTo(0, 0); }} />;
   return <div class="intro timep"><button type="button" class="round plain" aria-label="Zurück" onClick={() => go('/')}><Icon n="x" /></button><h1>Wie viel Zeit hast du?</h1>
     <Seg label="Minuten" opts={MINS.map(x => [x, `${x} min`])} v={mins} set={setM} /><p class="mut">Ich nehme das, was dir gerade am meisten bringt.</p>
@@ -48,7 +49,7 @@ export function StressScreen({ n }: { n: string }) {
   return <div class="intro stressp"><button type="button" class="round plain" aria-label="Zurück" onClick={() => go('/training')}><Icon n="x" /></button><h1>Stresstraining</h1><p>Zwölf Aufgaben, knappe Zeit und ein Saal, der nicht stillhält. So überrascht dich am Testtag nichts mehr.</p>
     <div class="lvls" role="radiogroup" aria-label="Stufe">{STRESS.map(s => { const lock = s.n > open, best = p.rec[`stress:${s.n}`] ?? 0; return <button type="button" key={s.n} role="radio" aria-checked={lv === s.n} disabled={lock} class={lv === s.n ? 'on' : ''} onClick={() => { play('tap'); setLv(s.n); }}><b>{s.n}. {s.name}</b><small>{lock ? `Offen ab ${pct(STRESS_PASS)} in Stufe ${s.n - 1}` : s.text}</small>{best > 0 && <span class="tag">{best} %</span>}{lock && <Icon n="lock" s={18} />}</button>; })}</div>
     <div class="row set"><span><b>Saalgeräusche</b><small>{noise && set.sound ? 'Am besten mit Kopfhörern' : 'Aus'}</small></span><Switch label="Saalgeräusche" on={noise && set.sound} set={v => { setNoise(v); if (v && !set.sound) setSettings({ sound: true }); }} /></div>
-    <p class="note"><Icon n="wind" s={22} /><span>Kopf leer? Der Knopf mit dem Wind hält die Uhr an und führt dich durch drei Atemzüge.</span></p>
+    <p class="note"><Icon n="wind" s={22} /><span>Kopf leer? Der Knopf mit dem Wind hält die Uhr an und führt dich durch drei Atemzüge. <a class="link" href="#/atmen">Vorher ausprobieren</a></span></p>
     <Btn full onClick={() => { play('tap'); setRun(run + 1); }}>Türen schließen, Test beginnt</Btn></div>;
 }
 export function Breathe() {

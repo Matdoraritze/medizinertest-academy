@@ -1,39 +1,28 @@
 import { useState } from 'preact/hooks';
-import { AreaIcon, Icon, Pearl } from '../components/icons';
+import { Icon, Pearl } from '../components/icons';
 import { LiveLotte, Lotte } from '../components/lotte';
 import { Medal } from '../components/party';
+import { Pulse } from '../components/pulse';
 import { Bar, Btn, Bubbles, Count, Head, Sheet } from '../components/ui';
 import { Port, Scene } from '../components/world';
-import { AREA, AREAS } from '../core/areas';
-import { areaProgress, levelOf, nextTitle, titleOf } from '../core/engine';
+import { levelOf, nextTitle, titleOf } from '../core/engine';
 import { itemLock, MAX_DEFIS, SHOP, TROPHIES, type Item, type Trophy } from '../core/game';
 import { stageOf, STAGES } from '../core/tank';
-import { addDays, fromKey, longDate, monthName, weekStart } from '../lib/date';
-import { duration, fmt, pct, soft } from '../lib/format';
+import { longDate } from '../lib/date';
+import { duration, fmt, pct, plural, soft } from '../lib/format';
 import { lotteStep } from '../core/grow';
 import { play } from '../lib/sound';
-import { buy, canFeed, dayOf, doneExams, PULSE_MIN, today, useStore, wear } from '../state/store';
+import { buy, canFeed, dayOf, PULSE_MIN, today, useStore, wear } from '../state/store';
 
 export function Profile() {
-  const S = useStore(), { p } = S, l = levelOf(p.xp), nt = nextTitle(l.level), got = TROPHIES.filter(t => p.trophies[t.id]), next = TROPHIES.filter(t => !p.trophies[t.id] && !t.secret).map(t => { const [a, b] = t.prog(p, today()); return { t, q: a / b, a, b }; }).sort((x, y) => y.q - x.q).slice(0, 3), secs = [...S.days.values()].reduce((s, d) => s + d.secs, 0);
+  const S = useStore(), { p } = S, day = today(), l = levelOf(p.xp), nt = nextTitle(l.level), got = TROPHIES.filter(t => p.trophies[t.id]), secs = [...S.days.values()].reduce((s, d) => s + d.secs, 0), active = dayOf(day).n >= PULSE_MIN;
+  const near = TROPHIES.filter(t => !p.trophies[t.id] && !t.secret).map(t => { const [a, b] = t.prog(p, day); return { t, q: a / b }; }).sort((x, y) => y.q - x.q)[0];
   return <div class="page prof">
-    <section class="me"><div class="me-sc" data-w="see"><Scene w="see" rays wide><Bubbles n={4} /></Scene><LiveLotte size={176} morph={p.avatar.morph} item={p.avatar.item} /><a class="round" href="#/einstellungen" aria-label="Einstellungen"><Icon n="gear" s={22} /></a><a class="btn small b-white" href="#/shop">Lotte anpassen</a></div><h1>{p.name || 'Dein Profil'}</h1><p>{titleOf(l.level)}</p><div class="lvbar"><b>{l.level}</b><Bar v={l.into / l.need} label="Fortschritt zur nächsten Stufe" /><b>{l.level + 1}</b></div><small>Noch {fmt(l.need - l.into)} XP{nt ? `, ab Stufe ${nt[0]} bist du „${nt[1]}“` : ''}</small></section>
+    <section class="me"><div class="me-sc" data-w="see"><Scene w="see" rays wide><Bubbles n={4} /></Scene><LiveLotte size={176} morph={p.avatar.morph} item={p.avatar.item} /><a class="round" href="#/einstellungen" aria-label="Einstellungen"><Icon n="gear" s={22} /></a></div><h1>{p.name || 'Dein Profil'}</h1><p>{titleOf(l.level)}</p><div class="lvbar"><b>{l.level}</b><Bar v={l.into / l.need} label="Fortschritt zur nächsten Stufe" /><b>{l.level + 1}</b></div><small>Noch {fmt(l.need - l.into)} XP{nt ? `, ab Stufe ${nt[0]} bist du „${nt[1]}“` : ''}</small></section>
     <div class="tiles"><div><b><Count to={p.count.correct} /></b><small>richtig gelöst</small></div><div><b>{p.count.answers ? pct(p.count.correct / p.count.answers) : '–'}</b><small>Trefferquote</small></div><div><b>{secs < 60 ? '0 min' : duration(secs)}</b><small>gelernt</small></div><div><b>{p.streak.best}</b><small>längster Puls</small></div></div>
-    <nav class="links"><a href="#/analyse"><Icon n="chart" /><span><b>Analyse</b><small>Stärken, Schwächen, Denkfehler</small></span><Icon n="chev" s={18} /></a><a href="#/plan"><Icon n="calendar" /><span><b>Lernplan</b><small>{p.exam ? `Test am ${longDate(p.exam)}` : 'Testtermin eintragen'}</small></span><Icon n="chev" s={18} /></a><a href="#/aquarium"><Icon n="fish" /><span><b>Lottes Aquarium</b><small>{STAGES[stageOf(p.count.lessons)].name}{canFeed() ? ', Futterzeit' : ''}</small></span><Icon n="chev" s={18} /></a><a href="#/shop"><Icon n="bag" /><span><b>Shop</b><small>Lotte, Designs und Defis</small></span><span class="pearls"><Pearl s={16} />{fmt(p.pearls)}</span></a></nav>
-    <Calendar />
-    <section class="card"><div class="row"><h2>Trophäen</h2><a class="link" href="#/trophaeen">{got.length} von {TROPHIES.length}</a></div>{got.length > 0 && <div class="medals">{got.slice(-6).reverse().map(t => <Medal key={t.id} t={t} size={56} />)}</div>}<p class="lab">Fast geschafft</p><ul class="nexts">{next.map(n => <li key={n.t.id}><Medal t={n.t} got={false} size={44} /><span><b>{n.t.name}</b><small>{n.t.text}</small><Bar v={n.q} /></span><small>{fmt(Math.min(n.a, n.b))}/{fmt(n.b)}</small></li>)}</ul></section>
-    <section class="card"><h2>Persönliche Bestwerte</h2><ul class="bests"><li><span>Blitzrunde</span><b>{p.best.blitz || '–'}</b></li><li><span>Simulation</span><b>{p.best.exam ? pct(p.best.exam) : '–'}</b></li><li><span>Stärkster Tag</span><b>{p.best.day ? `${fmt(p.best.day)} XP` : '–'}</b></li><li><span>Richtige in Folge</span><b>{p.count.bestRun || '–'}</b></li><li><span>Volle Personenliste</span><b>{p.best.fakten ? pct(p.best.fakten) : '–'}</b></li><li><span>Konzentration</span><b>{p.best.konz ? pct(p.best.konz) : '–'}</b></li></ul></section>
-    <section class="card"><h2>Fortschritt je Bereich</h2><ul class="aprog">{AREAS.filter(a => a.exam || areaProgress(p, a.id) > 0).map(a => <li key={a.id} style={{ '--h': a.hue } as Record<string, number>}><a href={`#/lernen/${a.id}`}><AreaIcon a={a.id} s={20} /><span>{AREA[a.id].short}</span><Bar v={areaProgress(p, a.id)} label={a.name} /><b>{pct(areaProgress(p, a.id))}</b></a></li>)}</ul></section>
-    {doneExams().length > 0 && <Btn full kind="soft" to="/exam">Alle Simulationsergebnisse</Btn>}
+    <section class="card pulse-card"><div class="row"><div><h2>{p.streak.cur ? `${plural(p.streak.cur, 'Tag', 'Tage')} Puls` : 'Dein Puls wartet'}</h2><p class="mut">{active ? 'Heute hast du schon gelernt.' : p.streak.cur ? 'Heute noch 5 Aufgaben, dann schlägt er weiter.' : '5 Aufgaben starten deine Serie.'}</p></div><span class="defis" role="img" aria-label={plural(p.streak.defis, 'Defi', 'Defis')}><Icon n="defi" s={20} /> {p.streak.defis}</span></div><Pulse p={p} days={S.days} day={day} /></section>
+    <nav class="links"><a href="#/analyse"><Icon n="chart" /><span><b>Analyse</b><small>Lernstand, Verlauf und Fehler</small></span><Icon n="chev" s={18} /></a><a href="#/plan"><Icon n="calendar" /><span><b>Lernplan</b><small>{p.exam ? `Test am ${longDate(p.exam)}` : 'Testtermin eintragen'}</small></span><Icon n="chev" s={18} /></a><a href="#/trophaeen"><Icon n="trophy" /><span><b>Trophäen</b><small>{got.length} von {TROPHIES.length}{near ? `, fast geschafft: ${near.t.name}` : ''}</small></span><Icon n="chev" s={18} /></a><a href="#/aquarium"><Icon n="fish" /><span><b>Lottes Aquarium</b><small>{STAGES[stageOf(p.count.lessons)].name}{canFeed() ? ', Futterzeit' : ''}</small></span><Icon n="chev" s={18} /></a><a href="#/shop"><Icon n="bag" /><span><b>Shop</b><small>Lotte, Designs und Defis</small></span><span class="pearls"><Pearl s={16} />{fmt(p.pearls)}</span></a></nav>
   </div>;
-}
-/** Lernkalender: Monatsblatt, Füllung nach erreichtem Tagesziel */
-function Calendar() {
-  const S = useStore(), t = today(), [m, set] = useState(0), d0 = fromKey(t), first = new Date(d0.getFullYear(), d0.getMonth() + m, 1, 12), k0 = `${first.getFullYear()}-${String(first.getMonth() + 1).padStart(2, '0')}-01`, start = weekStart(k0), last = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate(), [sel, setSel] = useState<string | null>(null);
-  const cells = Array.from({ length: Math.ceil(((fromKey(k0).getDay() + 6) % 7 + last) / 7) * 7 }, (_, i) => addDays(start, i)), inM = (k: string) => k.slice(0, 7) === k0.slice(0, 7), act = cells.filter(k => inM(k) && dayOf(k).n >= PULSE_MIN).length, s = sel ? dayOf(sel) : null;
-  return <section class="card cal"><div class="row"><h2>{monthName(first.getMonth())} {first.getFullYear()}</h2><div class="row"><button type="button" class="round plain" aria-label="Voriger Monat" onClick={() => set(m - 1)}><Icon n="left" s={18} /></button><button type="button" class="round plain" aria-label="Nächster Monat" disabled={m >= 0} onClick={() => set(m + 1)}><Icon n="right" s={18} /></button></div></div>
-    <div class="cal-g" role="grid">{['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(w => <span key={w}>{w}</span>)}{cells.map(k => { const d = dayOf(k), q = Math.min(1, d.xp / S.p.goal); return <button type="button" key={k} class={`${inM(k) ? '' : 'oth'} ${k === t ? 'now' : ''} ${k === sel ? 'sel' : ''} ${S.p.streak.saved.includes(k) ? 'def' : ''}`} style={{ '--q': d.n ? .25 + q * .75 : 0 } as Record<string, number>} disabled={k > t} onClick={() => setSel(k === sel ? null : k)} aria-label={`${longDate(k)}: ${d.n} Aufgaben, ${d.xp} XP`}>{+k.slice(8)}</button>; })}</div>
-    <p class="mut sm">{s && sel ? `${longDate(sel)}: ${s.n ? `${s.n} Aufgaben, ${pct(s.ok / s.n)} richtig, ${s.xp} XP, ${duration(s.secs)}` : S.p.streak.saved.includes(sel) ? 'vom Defi gerettet' : 'nicht gelernt'}` : `${act} ${act === 1 ? 'Lerntag' : 'Lerntage'} in diesem Monat`}</p></section>;
 }
 
 export function Trophies() {

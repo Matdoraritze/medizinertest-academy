@@ -7,6 +7,7 @@ import { Icon, Pearl } from '../components/icons';
 import { Me, PlayBar, Practice, Quit, TestRun, type Outcome } from '../components/player';
 import { ResultView } from '../components/result';
 import { inline, Rich } from '../components/rich';
+import { DayNext } from '../components/tag';
 import { Btn } from '../components/ui';
 import { WIDGETS } from '../components/widgets';
 import { Scene } from '../components/world';
@@ -55,7 +56,7 @@ function Run({ area, l, i, want, home, next }: { area: AreaId; l: Lesson; i: num
   if (phase === 'result') return <ResultView hue={a.hue} w={area} o={out!} passed={res!.passed} stars={res!.stars} need={pass} xp={out!.xp + res!.xp} pearls={res!.pearls}
     art={boss && fought ? <BossArt area={area} mood={res!.passed ? 'beaten' : 'calm'} t={area === 'quanti' ? 0 : res!.passed ? 1 : .2} size={210} name={B.name} patches={Array(10).fill(res!.passed)} /> : undefined}
     title={boss && fought ? (res!.passed ? `${B.name} ist besiegt!` : `${B.name} war stärker`) : res!.passed ? (boss ? 'Pfad gemeistert!' : out!.share >= .999 ? 'Fehlerfrei!' : 'Bestanden!') : 'Noch nicht ganz'} sub={boss && fought && res!.passed ? (res!.first ? `Pfad gemeistert. ${B.name} zieht in dein Aquarium.` : l.title) : res!.passed ? (res!.first && next ? `„${next.title}“ ist jetzt offen.` : l.title) : `Zum Bestehen brauchst du ${pct(pass)}. Bis dahin bleibt die nächste Lektion geschlossen.`}
-    actions={res!.passed ? <>{next ? <Btn full hue={a.hue} to={`/lesson/${area}/${next.id}`}>{next.id === 'boss' ? 'Zum großen Abschlusstest' : 'Nächste Lektion'}</Btn> : boss ? <Btn full hue={a.hue} to="/aquarium">Zum Aquarium</Btn> : <Btn full hue={a.hue} to="/">Zur Startseite</Btn>}<Btn full kind="ghost" to={home}>Zum Pfad</Btn></> : <><Btn full hue={a.hue} onClick={() => to('repair')}>Fehler gezielt nacharbeiten</Btn><Btn full kind="soft" onClick={() => to('intro')}>{boss && fought ? 'Revanche' : 'Test wiederholen'}</Btn>{l.learn.length > 0 && <Btn full kind="ghost" onClick={() => to('learn')}>Erklärungen noch einmal ansehen</Btn>}</>} />;
+    actions={res!.passed ? <><DayNext hue={a.hue} />{next ? <Btn full kind="soft" hue={a.hue} to={`/lesson/${area}/${next.id}`}>{next.id === 'boss' ? 'Zum großen Abschlusstest' : 'Nächste Lektion'}</Btn> : boss ? <><p class="alb-n"><Icon n="moon" s={18} />{`${B.name} kommt als Albtraum zurück, stärker als zuvor.`}</p><Btn full kind="soft" hue={a.hue} to={`/play/alb/${area}`}>Zum Albtraum-Boss</Btn></> : null}<Btn full kind="ghost" to={home}>Zum Pfad</Btn></> : <><Btn full hue={a.hue} onClick={() => to('repair')}>Fehler gezielt nacharbeiten</Btn><Btn full kind="soft" onClick={() => to('intro')}>{boss && fought ? 'Revanche' : 'Test wiederholen'}</Btn>{l.learn.length > 0 && <Btn full kind="ghost" onClick={() => to('learn')}>Erklärungen noch einmal ansehen</Btn>}</>} />;
   // Testbeschreibung
   const n = steps.filter(s => s.t === 'task' && !s.filler).length, secs = testSecs(steps, l), grids = steps.filter(s => s.t === 'grid'), memo = steps.find(s => s.t === 'persons' || s.t === 'figures') as { n: number; secs: number; t: string } | undefined;
   if (boss) return <div class="intro bossi" style={{ '--h': a.hue } as Record<string, number>}><button type="button" class="round plain" aria-label="Zurück" onClick={exit}><Icon n="x" /></button>

@@ -4,7 +4,7 @@ import { Claw, limb } from './bosses';
 import { Rays, Scene } from './world';
 
 /** Kulisse des Kampfes: die Welt des Bereichs bei Nacht. Bleibt über alle Phasen stehen. */
-export const Arena = ({ area, rage, light }: { area: AreaId; rage: boolean; light: boolean }) => <div class={`arena-bg ${rage ? 'rg' : ''} ${light ? 'lit' : ''}`} data-w={area} aria-hidden="true"><span class="ar-spot" /><Scene w={area} cls="lair" /><Rays /><span class="ar-red" /><span class="ar-sun" /></div>;
+export const Arena = ({ area, rage, light, alb }: { area: AreaId; rage: boolean; light: boolean; alb?: boolean }) => <div class={`arena-bg ${rage ? 'rg' : ''} ${light ? 'lit' : ''} ${alb && !light ? 'alb' : ''}`} data-w={area} aria-hidden="true"><span class="ar-spot" /><Scene w={area} cls="lair" /><Rays /><span class="ar-red" /><span class="ar-sun" /></div>;
 
 /* Augen im Dunkeln, genau dort, wo sie gleich im Licht erscheinen (Zeichenfläche wie BossArt) */
 const PEEP: Record<AreaId, [number, number, number, 1 | -1][]> = { natwi: [[142, 112, 21, -1], [218, 112, 21, 1]], mednat: [[126, 88, 18, 1]], quanti: [[140, 154, 21, -1], [204, 154, 21, 1]], fakten: [[146, 104, 20, -1], [214, 104, 20, 1]], text: [[140, 82, 18, 1]], diagramme: [[138, 84, 23, -1], [222, 84, 23, 1]], arith: [[152, 130, 17, 1]], muster: [[140, 124, 22, -1], [220, 124, 22, 1]], schlauch: [[84, 84, 20, -1], [156, 84, 20, 1]], figuren: [[142, 178, 19, -1], [218, 178, 19, 1]], konz: [[92, 134, 19, 1]] };

@@ -1,18 +1,18 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { FilmId } from '../core/films';
+import { clamp, ease, mix, seg } from '../lib/ease';
 import { fmt } from '../lib/format';
 import { play } from '../lib/sound';
 import { reduced } from '../state/settings';
+import { DEF_2 } from './film-2';
 import { Icon } from './icons';
 import { inline } from './rich';
 import { Seg, useWidth } from './ui';
 
 /** Kapitel: at = Beginn auf der Zeitleiste (0–1) */
-interface Chap { at: number; /** Standbild: hier ist zu sehen, was der Text beschreibt */ s: number; n: string; t: string; trap?: boolean }
-interface Def { secs: number; tabs?: [string, string][]; chaps: (v: string) => Chap[]; stage: (p: { u: number; v: string }) => ComponentChildren }
-const clamp = (x: number) => Math.max(0, Math.min(1, x)), ease = (x: number) => { const k = clamp(x); return k * k * (3 - 2 * k); };
-const seg = (u: number, a: number, b: number) => ease((u - a) / (b - a)), mix = (a: number, b: number, k: number) => a + (b - a) * k;
+export interface Chap { at: number; /** Standbild: hier ist zu sehen, was der Text beschreibt */ s: number; n: string; t: string; trap?: boolean }
+export interface Def { secs: number; tabs?: [string, string][]; chaps: (v: string) => Chap[]; stage: (p: { u: number; v: string }) => ComponentChildren }
 
 /* ═════════ 1 · Höhe oder Steigung? ═════════ */
 interface Ctx { top: string; low: string; x: string; X: number; Y: number; D: number; ty: number[]; td: number[]; tx: number[]; f: (x: number) => number; d: (x: number) => number; h: (n: number) => string; s: (n: number) => string }
@@ -148,6 +148,7 @@ const DEF: Record<FilmId, Def> = {
   steigung: { secs: 30, tabs: [['fall', 'Ausbruch'], ['weg', 'Fahrt'], ['enz', 'Enzym']], chaps: v => STEIG[v], stage: Slope },
   teilung: { secs: 34, tabs: [['mitose', 'Mitose'], ['meiose', 'Meiose']], chaps: v => TEIL[v], stage: Cells },
   aktion: { secs: 44, chaps: () => AKT, stage: Nerve },
+  ...DEF_2,
 };
 export const filmSecs = (id: FilmId) => DEF[id].secs;
 export const filmChaps = (id: FilmId) => (DEF[id].tabs ?? [['', '']]).map(([v]) => DEF[id].chaps(v));

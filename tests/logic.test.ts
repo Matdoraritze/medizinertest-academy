@@ -109,7 +109,7 @@ describe('Belohnungen', () => {
     for (const a of AREAS) pass(p, a.id, lessonsOf(a.id).map(l => l.id));
     Object.keys(p.count).forEach(k => { p.count[k as 'run'] = 1e6; }); Object.keys(p.best).forEach(k => { p.best[k as 'day'] = 1; }); p.best.day = p.best.blitz = 1e5; p.xp = 1e6; p.streak.best = p.streak.cur = 500;
     for (const a of AREAS) for (const s of Object.keys(CONTENT[a.id].skills)) p.skills[skillKey(a.id, s)] = { n: 99, ok: 99, m: .99, secs: .5, last: D, box: 5, due: D };
-    p.owned.push(...DEKO.map(d => `deko:${d.id}`)); p.tank.meals = 30; p.rec = { 'calc:mal': 30, 'palast:bilder': 10, 'finale:won': 1 }; p.conf = [[0, 0], [0, 0], [120, 118]];
+    p.owned.push(...DEKO.map(d => `deko:${d.id}`)); p.tank.meals = 30; p.rec = { 'calc:mal': 30, 'palast:bilder': 10, 'finale:won': 1, ...Object.fromEntries(AREAS.map(a => [`alb:${a.id}`, 1])) }; p.conf = [[0, 0], [0, 0], [120, 118]];
     p.backupAt = D; p.trophies = {}; const got = newTrophies(p, D).map(t => t.id), miss = TROPHIES.filter(t => !got.includes(t.id)).map(t => t.id); expect(miss).toEqual([]);
   });
   it('Shop: alles ist freischaltbar', () => { const p = { ...emptyProfile(D), xp: 1e6, trophies: Object.fromEntries(TROPHIES.map(t => [t.id, D])) }; expect(SHOP.filter(i => itemLock(p, i))).toEqual([]); });

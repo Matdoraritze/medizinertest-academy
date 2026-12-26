@@ -1,0 +1,14 @@
+/* ── Albtraum-Bosse: dieselbe Arena, nur ohne Tageslicht. Hinter der Gestalt steht ihr eigener, größerer Schatten. ── */
+.arena-bg.alb,.arena-bg.alb .sc,.albi .b-hero,.albi .b-hero .sc{--w1:#33215f;--w2:#251647;--w3:#150b2d;--w4:#080414}
+.alb-s{position:absolute!important;inset:0;display:grid;place-items:center;pointer-events:none;transform-origin:50% 80%;animation:schemen 7s ease-in-out infinite}.alb-s .boss-art{opacity:.62;transform:scale(1.34) translateY(-6%)}
+.alb-s~.boss-art{position:relative}
+@keyframes schemen{50%{transform:scale(1.06) rotate(1.6deg)}}
+.boss-art.gestalt .rim{fill-opacity:.9}.albi .b-hero{background:linear-gradient(#1c1038,#080414)}.albi .b-kind{color:#d9cdf5}.albi .b-hero h1{color:#fff}
+/* Was der Albtraum vorhat: Leiste über der Aufgabe */
+.droh{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:6px 12px;padding:12px 16px;border-radius:var(--r1);background:#1d1238;color:#fff}.droh p{font-weight:620}.droh b{font-family:var(--hd);font-size:1.12rem;font-variant-numeric:tabular-nums}.droh i{grid-column:1/-1;display:block;height:8px;border-radius:4px;background:#ffffff2e;overflow:hidden}.droh em{display:block;height:100%;border-radius:4px;background:#ffcf5c;transition:width .25s linear}.droh.hit{background:#5d1020}
+/* Verdeckte Antworten */
+.huelle{position:relative;display:grid;align-content:center;min-height:216px;margin-top:16px;padding:32px 24px;border-radius:var(--r2);background:#150b2d;color:#e9e2f7;text-align:center;overflow:hidden}.huelle::before{content:'';position:absolute;inset:-30%;background:radial-gradient(closest-side at 32% 42%,#4b3187,transparent),radial-gradient(closest-side at 70% 62%,#38206b,transparent);animation:schwade 9s ease-in-out infinite alternate}@keyframes schwade{to{transform:translate(7%,-5%) scale(1.12)}}.huelle p{position:relative;max-width:36ch;margin:0 auto}.huelle b{display:block;margin-bottom:6px;font-family:var(--hd);font-size:1.2rem;color:#fff}
+.alb-n{display:flex;align-items:center;gap:8px;font-weight:620}.alb-n .ic{flex:none}
+/* Am Computer ist die Leiste schmaler als das Fenster: Der Schlag geht dort über alles hinweg */
+@media(min-width:720px){.bossrun>.atk{z-index:18}}
+@media(prefers-reduced-motion:reduce){.alb-s,.huelle::before{animation:none}}

@@ -1,8 +1,8 @@
 /* Weiche Tasten: Drücken geht sofort, Loslassen federt nach */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:56px;padding:12px 24px;border-radius:var(--r2);font-size:1.12rem;font-weight:640;line-height:1.2;text-align:center;user-select:none;-webkit-user-select:none}
-.btn,.alt,.acard,.opt,.port-l,.ex,.kind,.tp,.quick a,.tcard,.sb,.round,.chips button,.rchips button,.keys button,.ests button,.arms4 button,.arms3 button,.cells button,.nodew>button,.goals button,.item .btn,.phases a,.links a,.lexs button,.seg button,.checks button,.palk a,.hist a,.mates a,.tgrid button{transition:transform .42s var(--spring),background .2s,color .2s,opacity .2s,box-shadow .2s}
+.btn,.alt,.acard,.opt,.port-l,.ex,.kind,.tp,.quick a,.sb,.round,.chips button,.rchips button,.keys button,.ests button,.arms4 button,.arms3 button,.cells button,.nodew>button,.goals button,.item .btn,.phases a,.links a,.lexs button,.seg button,.checks button,.palk a,.hist a,.mates a,.tgrid button{transition:transform .42s var(--spring),background .2s,color .2s,opacity .2s,box-shadow .2s}
 :is(.btn,.sb,.round,.chips button,.rchips button,.keys button,.ests button,.arms4 button,.arms3 button,.cells button,.goals button,.lexs button,.tgrid button,.mates a,.port-l):active:not(:disabled){transform:scale(.93);transition-duration:.07s}
-:is(.btn.full,.alt,.acard,.opt,.ex,.kind,.tp,.quick a,.tcard,.phases a,.checks button,.palk a,.hist a):active:not(:disabled){transform:scale(.972);transition-duration:.07s}
+:is(.btn.full,.alt,.acard,.opt,.ex,.kind,.tp,.quick a,.phases a,.checks button,.palk a,.hist a):active:not(:disabled){transform:scale(.972);transition-duration:.07s}
 .btn:disabled{opacity:.45}.btn.full{width:100%}.btn.small{min-height:44px;padding:9px 17px;font-size:.98rem;border-radius:var(--r1)}
 .b-main{background:var(--brand);color:#fff}.b-main:disabled{background:var(--ink2);opacity:.35}.b-main.hued{background:var(--hue-m)}.b-bad{background:var(--bad-b);color:#fff}
 .b-soft{background:var(--soft);color:var(--ink)}.b-soft.hued{background:var(--hue-s);color:var(--hue-t)}

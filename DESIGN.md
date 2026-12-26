@@ -12,6 +12,12 @@ Zwei Motive kehren überall wieder und gehören nur zu dieser App:
 
 Belohnung ist immer eine **Perle**. Bestandene Lektionen reihen sich im Pfad zu einer Perlenkette.
 
+## Übersicht
+- Jede Hauptseite beantwortet eine Frage: Heute = was jetzt, Lernen = welcher Stoff, Training = was üben, Prüfung = wie am Testtag, Profil = wo stehe ich.
+- Auf der Startseite gibt es genau einen gefüllten Knopf. Er ist auf jedem Telefon ohne Scrollen zu sehen.
+- Kein Eingang steht zweimal da. Wer etwas Neues anbaut, räumt dafür etwas anderes weg: Die fünf Hauptseiten haben zusammen höchstens 68 Bedienelemente, ein Test zählt nach.
+- Jede Funktion ist in höchstens drei Schritten erreichbar.
+
 ## Farbe
 Drei Kernfarben und ein Akzent:
 
@@ -57,6 +63,10 @@ Jede Bewegung hat einen Zweck:
 | Koralle verliert Farbe | zeigt Vergessen, ohne zu strafen |
 | Wochenrückblick | läuft von allein weiter, lässt sich anhalten und zurückblättern |
 | Blackout | Dunkelheit ist sein Vorteil: Jeder Treffer macht das Bild heller, am Ende ist er klein |
+| 3D-Modell dreht sich | beim Öffnen knapp eine Sekunde von allein, damit man sieht, dass es räumlich ist; danach dreht nur die Hand |
+| Teilchen im Labor | die Bewegung ist der Inhalt: schneller heißt wärmer, öfter an der Wand heißt mehr Druck; anhaltbar |
+| Albtraum-Boss | Nebelschwaden und ein Schemen hinter dem Boss zeigen, dass er stärker zurück ist |
+| Abend | das Wasser wird dunkler, Lichtstrahlen, Blasen und Fische verschwinden, die Szene steht still: Zeichen, dass jetzt nichts mehr drängt |
 
 „Weniger Bewegung“ und die Systemeinstellung schalten alles davon ab. Nichts blockiert: Jede Szene lässt sich mit einem Tipp überspringen.
 

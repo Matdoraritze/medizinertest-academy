@@ -5,6 +5,7 @@ import { Clock, Persons } from '../components/memo';
 import { Me, Pager, PlayBar, type Res } from '../components/player';
 import { SkillTable, TaskList } from '../components/result';
 import { inline } from '../components/rich';
+import { DayNext } from '../components/tag';
 import { Btn, Count, Head, Ring, Sheet, Switch } from '../components/ui';
 import { Rays } from '../components/world';
 import { AREA, EXAM_AREAS } from '../core/areas';
@@ -24,19 +25,22 @@ import { FinaleDoor } from './finale';
 import { Gone } from './lesson';
 
 const dur = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`);
+const FLOW: ([AreaId, number] | null)[] = [['natwi', 60], ['mednat', 50], ['quanti', 50], null, ['fakten', 6], ['text', 50], ['fakten', 7], ['diagramme', 50], ['arith', 25]];
 export function ExamHub() {
-  useStore(); const [ask, setAsk] = useState<ExamInfo | null>(null), oe = openExam(), done = doneExams().reverse();
+  useStore(); const [more, setMore] = useState<'einzel' | 'ablauf' | null>(null), [ask, setAsk] = useState<ExamInfo | null>(null), oe = openExam(), done = doneExams().reverse();
   const [paper, setPaper] = useState(false), start = (i: ExamInfo) => { if (oe) deleteExam(oe.id); go(`/exam/run/${startExam(i.kind, i.area, paper && PAPER.includes(i.kind)).id}`); };
   const Row = ({ e }: { e: ExamInfo }) => <button type="button" class={`ex ${e.kind}`} data-w={e.kind === 'full' ? 'see' : undefined} onClick={() => { setPaper(false); setAsk(e); }}>{e.kind === 'full' && <Rays />}<span><b>{e.title}</b><small>{e.sub}</small></span><span class="rt"><b>{dur(e.mins)}</b><small>{e.n} Aufgaben</small></span></button>;
   return <div class="page"><Head title="Prüfung" sub="Wie am Testtag: feste Reihenfolge, laufende Uhr, keine Hilfe" />
-    <a class="alt dayl" href="#/pruefungstag" style={{ '--h': 350 } as Record<string, number>}><span class="ai"><Icon n="flag" /></span><span><b>Prüfungstag</b><small>Checkliste, Zeitplan und Antwortbogen zum Ausdrucken</small></span><Icon n="chev" s={18} /></a>
     {oe && <section class="card resume"><Me mood="focus" size={84} /><div><h2>{oe.title} läuft noch</h2><p class="mut">{sectionTitle(oe.sections[oe.cur])}{!oe.intro && `, noch ${clock(oe.left)}`}</p><div class="btns"><Btn small to={`/exam/run/${oe.id}`}>Fortsetzen</Btn><Btn small kind="ghost" onClick={() => deleteExam(oe.id)}>Verwerfen</Btn></div></div></section>}
     <div class="exs-l">{EXAMS.map(e => <Row key={e.kind} e={e} />)}</div>
     <FinaleDoor />
-    <h2 class="sec">Ablauf des TMSnat</h2><p class="mut secp">Geplante Zusammensetzung (Stand 26.06.2026). 176 Aufgaben, 156 davon zählen.</p>
-    <ol class="flow">{([['natwi', 60], ['mednat', 50], ['quanti', 50], null, ['fakten', 6], ['text', 50], ['fakten', 7], ['diagramme', 50], ['arith', 25]] as ([AreaId, number] | null)[]).map((x, i) => x ? <li key={i} data-w={x[0]} style={{ '--w': x[1] } as Record<string, number>}><AreaIcon a={x[0]} s={20} /><span>{x[0] === 'fakten' ? (x[1] === 6 ? 'Fakten einprägen' : 'Fakten abrufen') : AREA[x[0]].name}</span><b>{x[1]} min</b></li> : <li key={i} class="pause"><span>Mittagspause</span><b>60 min</b></li>)}</ol>
-    <h2 class="sec">Einzelne Untertests</h2><div class="chips ar singles">{EXAM_AREAS.map(a => <button type="button" key={a.id} data-w={a.id} onClick={() => setAsk(singleInfo(a.id))}><AreaIcon a={a.id} s={18} />{a.short}<small>{a.mins + (a.id === 'fakten' ? 12 : 0)} min</small></button>)}</div>
+    <div class="alts exl">
+      <a class="alt dayl" href="#/pruefungstag" data-w="see"><Icon n="flag" s={28} /><span><b>Prüfungstag</b><small>Checkliste, Zeitplan und Antwortbogen</small></span><Icon n="chev" s={18} /></a>
+      <button type="button" class="alt ex-one" data-w="see" onClick={() => { play('tap'); setMore('einzel'); }}><Icon n="target" s={28} /><span><b>Einzelner Untertest</b><small>Ein Bereich mit echter Zeit</small></span><Icon n="chev" s={18} /></button>
+      <button type="button" class="alt ex-flow" data-w="see" onClick={() => { play('tap'); setMore('ablauf'); }}><Icon n="clock" s={28} /><span><b>Ablauf des TMSnat</b><small>Reihenfolge und Dauer aller Teile</small></span><Icon n="chev" s={18} /></button></div>
     {done.length > 0 && <History list={done} />}
+    {more === 'ablauf' && <Sheet label="Ablauf des TMSnat" onClose={() => setMore(null)}><h2>Ablauf des TMSnat</h2><p class="mut">Geplante Zusammensetzung, Stand 26.06.2026. 176 Aufgaben, 156 davon zählen.</p><ol class="flow">{FLOW.map((x, i) => x ? <li key={i} data-w={x[0]} style={{ '--w': x[1] } as Record<string, number>}><AreaIcon a={x[0]} s={20} /><span>{x[0] === 'fakten' ? (x[1] === 6 ? 'Fakten einprägen' : 'Fakten abrufen') : AREA[x[0]].name}</span><b>{x[1]} min</b></li> : <li key={i} class="pause"><span>Mittagspause</span><b>60 min</b></li>)}</ol><Btn full kind="soft" onClick={() => setMore(null)}>Schließen</Btn></Sheet>}
+    {more === 'einzel' && <Sheet label="Einzelner Untertest" onClose={() => setMore(null)}><h2>Einzelner Untertest</h2><div class="alts singles">{EXAM_AREAS.map(a => <button type="button" class="alt" key={a.id} data-w={a.id} onClick={() => { setMore(null); setAsk(singleInfo(a.id)); }}><AreaIcon a={a.id} s={26} /><span><b>{a.name}</b></span><span class="mins">{a.mins + (a.id === 'fakten' ? 12 : 0)} min</span></button>)}</div></Sheet>}
     {ask && <Sheet label={ask.title} onClose={() => setAsk(null)}><span class="tag">{dur(ask.mins)}, {ask.n} Aufgaben</span><h2>{ask.title}</h2><p>{ask.sub}</p><ul class="facts"><li><Icon n="clock" /><span>Jeder Untertest hat seine eigene Uhr.</span></li><li><Icon n="lock" /><span>Keine Hilfe und kein Taschenrechner. Papier und Stift sind erlaubt.</span></li><li><Icon n="check" /><span>Es gibt keine Minuspunkte: im Zweifel raten.</span></li><li><Icon n="loop" /><span>Du kannst die App schließen und später weitermachen. Die Uhr hält dann an.</span></li></ul>{PAPER.includes(ask.kind) && <PaperRow on={paper} set={setPaper} />}{oe && <p class="warn">Deine laufende Simulation „{oe.title}“ wird dabei verworfen.</p>}<Btn full onClick={() => start(ask)}>Starten</Btn></Sheet>}</div>;
 }
 function History({ list }: { list: Exam[] }) {
@@ -100,5 +104,5 @@ export function ExamResult({ id }: { id: string }) {
     {tl.length > 0 && <section class="card"><h2>Typische Denkfehler</h2><ul class="ana">{tl.map(([t, n]) => <li key={t}><b>{TRAPS[t].name}</b><span class="n">{n}×</span><p>{inline(TRAPS[t].fix)}</p></li>)}</ul></section>}
     <SkillTable rs={rs} />
     <p class="mut sm fine">Im echten TMSnat werden die Rohpunkte je Aufgabengruppe nach dem Rasch-Modell umgerechnet und mit allen Teilnehmenden verglichen. Das geht hier nicht. Vergleiche dich deshalb mit dir selbst.</p>
-    <TaskList rs={rs} /><div class="acts"><Btn full to="/">Weiterlernen</Btn></div></div>;
+    <TaskList rs={rs} /><div class="acts"><DayNext /></div></div>;
 }

@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { stepsOf, type Solve } from '../core/steps';
 import type { Task } from '../core/types';
@@ -12,7 +13,7 @@ import { Btn, Seg } from './ui';
 
 const L = ['A', 'B', 'C', 'D', 'E', 'F'], ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 /** Darstellung einer Aufgabe. solved: Lösung einblenden */
-export function TaskView({ task: t, choice, choose, solved, start = 'text', bare, cut }: { /** gestrichene Antworten */ cut?: number[]; start?: 'text' | 'frage'; /** Abbildung weglassen, weil der Lösungsweg sie zeigt */ bare?: boolean; task: Task; choice: number | null; choose?: (i: number) => void; solved?: boolean }) {
+export function TaskView({ task: t, choice, choose, solved, start = 'text', bare, cut, zu }: { /** steht statt der Antworten da, solange sie verdeckt sind */ zu?: ComponentChildren; /** gestrichene Antworten */ cut?: number[]; start?: 'text' | 'frage'; /** Abbildung weglassen, weil der Lösungsweg sie zeigt */ bare?: boolean; task: Task; choice: number | null; choose?: (i: number) => void; solved?: boolean }) {
   const [pane, show] = useState<'text' | 'frage'>(start), at = useRef(0), passage = t.figure?.k === 'passage' ? t.figure : null, pid = passage?.id;
   const qref = useRef<HTMLDivElement>(null);
   const last = useRef(pid);
@@ -20,10 +21,10 @@ export function TaskView({ task: t, choice, choose, solved, start = 'text', bare
   const setPane = (v: 'text' | 'frage') => { if (v === pane) return; if (v === 'frage') at.current = scrollY; show(v); requestAnimationFrame(() => scrollTo(0, v === 'text' ? at.current : 0)); };
   useEffect(() => { if (last.current !== pid) { last.current = pid; at.current = 0; show('text'); } }, [pid]);
   useEffect(() => {
-    if (!choose || solved) return;
+    if (!choose || solved || zu) return;
     const k = (e: KeyboardEvent) => { if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement).tagName)) return; const i = /^[1-5]$/.test(e.key) ? +e.key - 1 : L.indexOf(e.key.toUpperCase()); if (i >= 0 && i < t.options.length && !cut?.includes(i)) { play('tap'); choose(i); } };
     addEventListener('keydown', k); return () => removeEventListener('keydown', k);
-  }, [t.id, solved, choose, cut]);
+  }, [t.id, solved, choose, cut, !!zu]);
   const figs = t.options.some(o => o.fig), short = !figs && t.options.every(o => o.t.length <= 2), okFig = t.options[t.answer].fig;
   const spots = okFig?.k === 'pattern' && okFig.crop ? [okFig.crop] : undefined;
   const q = (
@@ -32,7 +33,7 @@ export function TaskView({ task: t, choice, choose, solved, start = 'text', bare
       {t.stem && <Rich text={t.stem} cls="stem" />}
       {t.statements && <ol class="stmts">{t.statements.map((s, i) => <li key={i}><b>{ROM[i]}</b><span>{inline(s)}</span></li>)}</ol>}
       {t.ask && <Rich text={t.ask} cls="ask" />}
-      <div class={`opts ${figs ? 'figs' : short ? 'short' : ''}`} role="radiogroup" aria-label="Antworten">
+      {zu ?? <div class={`opts ${figs ? 'figs' : short ? 'short' : ''}`} role="radiogroup" aria-label="Antworten">
         {t.options.map((o, i) => {
           const st = solved ? (o.ok ? 'ok' : i === choice ? 'no' : 'off') : i === choice ? 'sel' : '';
           return <button type="button" key={i} role="radio" aria-checked={i === choice} class={`opt ${st} ${cut?.includes(i) ? 'cut' : ''}`} disabled={solved || !choose || cut?.includes(i)} onClick={() => { play('tap'); choose?.(i); }}>
@@ -40,7 +41,7 @@ export function TaskView({ task: t, choice, choose, solved, start = 'text', bare
             {solved && (o.ok || i === choice) && <span class="sr">{o.ok ? ' – richtig' : ' – deine Antwort, falsch'}</span>}
           </button>;
         })}
-      </div>
+      </div>}
     </div>
   );
   if (!passage) return <div class="task" data-task={t.id}>{q}</div>;

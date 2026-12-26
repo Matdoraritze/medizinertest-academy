@@ -68,6 +68,8 @@ export const sheetSections = (e: Exam): number[] => { const out: number[] = []; 
 export const sheetEnds = (e: Exam) => e.cur + 1 >= e.sections.length || e.sections[e.cur + 1].kind === 'break';
 export const PAPER: ExamKind[] = ['full', 'vormittag', 'nachmittag'];
 export const secsOf = (s: Section) => s.secs;
+/** Verbleibende Zeit einer laufenden Simulation in Sekunden */
+export const restSecs = (e: Exam) => Math.max(0, e.left) + e.sections.slice(e.cur + 1).reduce((n, s) => n + secsOf(s), 0);
 export const sectionTitle = (s: Section) => s.kind === 'break' ? 'Mittagspause' : s.kind === 'persons' ? 'Fakten lernen – Einprägen' : s.area === 'fakten' ? 'Fakten lernen – Abfrage' : AREA[s.area].name;
 
 export function scoreExam(e: Exam): ExamScore {

@@ -1,10 +1,7 @@
-import type { ComponentChildren } from 'preact';
+import { BART_2 } from './bilder-art-2';
+import { BART_3 } from './bilder-art-3';
+import { B, G, ln, type BildArt } from './bilder-teile';
 
-/** Zeichnungen der Merkbilder, Feld 360 × 340. back: Kulisse, on: ein Gegenstand je Ort (id aus content/bilder.ts) */
-export interface BildArt { back: () => ComponentChildren; on: Record<string, () => ComponentChildren> }
-const G = ({ x, y, s = 1, children }: { x: number; y: number; s?: number; children: ComponentChildren }) => <g transform={`translate(${x} ${y})${s === 1 ? '' : ` scale(${s})`}`}>{children}</g>;
-const B = ({ x, y, r = 5 }: { x: number; y: number; r?: number }) => <g><circle cx={x} cy={y} r={r} class="ka" /><path d={`M${x - r * .5} ${y}h${r}`} class="kws" stroke-width={r * .36} stroke-linecap="round" /></g>;
-const ln = { fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' } as const;
 /** Welle, die von links nach rechts immer kürzer wird */
 const CHIRP = (() => { let d = '', ph = 0; for (let x = 0; x <= 360; x += 1) { ph += .034 * 1.0094 ** x; d += `${x ? 'L' : 'M'}${x} ${(300 + Math.sin(ph) * (11 - x * .012)).toFixed(1)}`; } return d; })();
 
@@ -86,4 +83,6 @@ export const BART: Record<string, BildArt> = {
       rost: () => <G x={282} y={204}><circle cx="32" cy="10" r="8" class="kbs" fill="none" stroke-width="5" /><path class="kbs" {...ln} d="M32 20v66M14 34h36" stroke-width="9" /><path class="kbs" {...ln} d="M4 62c2 20 14 26 28 26s26-6 28-26" stroke-width="9" /><path class="kb" d="m-4 66 8-15 10 13ZM68 66l-8-15-10 13Z" /><g class="ka"><circle cx="31" cy="44" r="4" /><circle cx="34" cy="60" r="3" /><circle cx="14" cy="80" r="3.5" /><circle cx="50" cy="82" r="4" /><circle cx="24" cy="34" r="2.5" /><circle cx="42" cy="35" r="3" /><circle cx="31" cy="75" r="2.5" /></g></G>,
     },
   },
+  ...BART_2,
+  ...BART_3,
 };

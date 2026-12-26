@@ -12,6 +12,7 @@ export const PEARLS = { pass: 10, star: 3, boss: 40, daily: 15, goal: 10, level:
 /* ── Trophäen ── */
 export interface Trophy { id: string; name: string; text: string; icon: string; tier: 1 | 2 | 3; secret?: boolean; prog: (p: Profile, day: string) => [number, number] }
 const T = (id: string, tier: 1 | 2 | 3, icon: string, name: string, text: string, prog: Trophy['prog'], secret = false): Trophy => ({ id, tier, icon, name, text, prog, secret });
+const albs = (p: Profile) => Object.keys(p.rec).filter(k => k.startsWith('alb:') && p.rec[k] > 0).length;
 const passedAll = (p: Profile, ids: (a: (typeof AREAS)[number]) => string[], areas = EXAM_AREAS): [number, number] => { const l = areas.flatMap(a => ids(a).map(i => [a.id, i] as const)); return [l.filter(([a, i]) => isPassed(p, a, i)).length, l.length]; };
 const basics = (p: Profile) => passedAll(p, a => [lessonsOf(a.id)[0].id]);
 const experts = (p: Profile) => AREAS.filter(a => { const l = lessonsOf(a.id); return isPassed(p, a.id, l[l.length - 2].id); }).length;
@@ -35,6 +36,8 @@ export const TROPHIES: Trophy[] = [
   T('boss1', 2, 'crown', 'Pfad vollendet', 'Bestehe deinen ersten Abschlusstest eines Bereichs.', p => [bosses(p), 1]),
   T('boss7', 3, 'crown', 'Siebenfach', 'Bestehe die Abschlusstests aller sieben Prüfungsbereiche.', p => [EXAM_AREAS.filter(a => isPassed(p, a.id, 'boss')).length, 7]),
   T('licht', 3, 'bulb', 'Das Licht ist an', 'Besiege Blackout, den Endgegner.', p => [p.rec['finale:won'] ?? 0, 1]),
+  T('alb1', 2, 'moon', 'Wieder aufgewacht', 'Besiege deinen ersten Albtraum-Boss.', p => [albs(p), 1]),
+  T('alb7', 3, 'moon', 'Traumlos', 'Besiege die Albträume aller sieben Prüfungsbereiche.', p => [EXAM_AREAS.filter(a => p.rec[`alb:${a.id}`]).length, 7]),
   T('experte', 2, 'flame', 'Expertenmodus', 'Meistere in einem Bereich die Expertenlektion.', p => [experts(p), 1]),
   T('experte5', 3, 'flame', 'Fünf Fachgebiete', 'Meistere die Expertenlektion in fünf Bereichen.', p => [experts(p), 5]),
   T('klassik', 2, 'eye', 'Klassik-Kenner:in', 'Schließe in allen vier Klassik-Modulen die erste Lektion ab.', p => passedAll(p, a => [lessonsOf(a.id)[0].id], AREAS.filter(a => !a.exam))),
@@ -73,6 +76,7 @@ export const SHOP: Item[] = [
   { id: 'morph:kupfer', kind: 'morph', name: 'Kupfer', text: 'Warmes Rotbraun, selten', cost: 200, level: 6 },
   { id: 'morph:gfp', kind: 'morph', name: 'GFP', text: 'Leuchtet grün, dank Quallenprotein aus der Forschung', cost: 300, level: 10 },
   { id: 'morph:chimaere', kind: 'morph', name: 'Chimäre', text: 'Links hell, rechts dunkel: eine echte Laune der Natur', cost: 0, trophy: 'boss7' },
+  { id: 'morph:nacht', kind: 'morph', name: 'Sternenhaut', text: 'Nachtblau mit leuchtenden Punkten', cost: 0, trophy: 'alb1' },
   { id: 'item:ohne', kind: 'item', name: 'Natürlich', text: 'Ganz ohne Accessoire', cost: 0 },
   { id: 'item:brille', kind: 'item', name: 'Lesebrille', text: 'Für das Textverständnis', cost: 40 },
   { id: 'item:stetho', kind: 'item', name: 'Stethoskop', text: 'Der Klassiker', cost: 80 },

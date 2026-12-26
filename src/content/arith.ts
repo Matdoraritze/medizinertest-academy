@@ -247,6 +247,36 @@ x.gen('komb2', 2, r => {
 });
 
 const all = ['rate', 'anteil', 'arbeit', 'verh', 'gleichung', 'zaehlen'];
+/* ── Schwer, aus Version 5: mehrere Schritte, jede falsche Antwort ein bestimmter Denkfehler ── */
+x.skill('rate');
+x.gen('treff', 3, r => {
+  const [D, a, b, t] = r.pick([[120, 60, 90, 20], [80, 60, 90, 20], [120, 80, 120, 15], [100, 60, 120, 10], [130, 60, 120, 10], [90, 60, 80, 20], [90, 40, 80, 15]] as const), m = (D - a * t / 60) / (a + b) * 60, res = m + t;
+  return { q: `Zwei Rettungswagen fahren aufeinander zu, ihre Wachen liegen ${D} km auseinander. Der erste fährt ${a} km/h. Der zweite startet ${t} Minuten später und fährt ${b} km/h. Wie viele Minuten nach der Abfahrt des **ersten** treffen sie sich?`,
+    ...numeric(r, res, [[D / (a + b) * 60, 'Hier wären beide gleichzeitig losgefahren.', 'uebersehen'], [m, 'Das ist die Zeit ab der Abfahrt des **zweiten**.', 'teilschritt'], [D / (a + b) * 60 + t, 'Die Strecke, die der erste in seinem Vorsprung schafft, muss vorher abgezogen werden.', 'teilschritt'], [m * 2 + t, 'Beide fahren aufeinander zu: Die Geschwindigkeiten werden addiert, nicht gemittelt.', 'formel']] as W[], n0('Minuten')),
+    ex: `In ${t} Minuten schafft der erste ${fmt(a * t / 60)} km. Es bleiben ${fmt(D - a * t / 60)} km. Zusammen kommen sie sich mit ${a + b} km/h näher: ${fmt(D - a * t / 60)} : ${a + b} · 60 = ${fmt(m)} Minuten. Mit dem Vorsprung sind das ${fmt(res)} Minuten.` };
+});
+x.skill('anteil');
+x.gen('zuwachs', 3, r => {
+  const [n, p, q] = r.pick([[12, 40, 50], [12, 25, 40], [10, 60, 70], [14, 30, 50], [15, 20, 40], [9, 40, 55], [8, 50, 60]] as const), res = n * (100 - q) / (q - p);
+  return { q: `In einer Lerngruppe sind ${p} % Frauen. Nachdem ${n} weitere Frauen dazugekommen sind, sind es ${q} %. Wie viele Personen waren vorher in der Gruppe?`,
+    ...numeric(r, res, [[n / (q - p) * 100, 'Die Gruppe selbst wächst mit. Der neue Anteil bezieht sich auf die **neue** Gesamtzahl.', 'prozentbasis'], [res + n, 'So viele Personen sind es **danach**.', 'teilschritt'], [res * p / 100, 'Das sind nur die Frauen, die vorher da waren.', 'teilschritt'], [n * 100 / q, `Die ${n} neuen Frauen allein sind nicht ${q} % der Gruppe.`, 'begriff']] as W[], n0('Personen'), undefined, { min: 1 }),
+    ex: `Vorher x Personen, davon ${fmt(p / 100)} · x Frauen. Nachher: ${fmt(p / 100)} · x + ${n} = ${fmt(q / 100)} · (x + ${n}). Also ${fmt((q - p) / 100)} · x = ${fmt(n * (100 - q) / 100, 2)} und x = ${fmt(res)}.` };
+});
+x.skill('arbeit');
+x.gen('wechsel', 3, r => {
+  const [a, b, t] = r.pick([[6, 12, 2], [10, 15, 3], [8, 24, 3], [6, 9, 2], [10, 15, 4], [12, 6, 3], [4, 12, 2]] as const), rest = 1 - t * (1 / a + 1 / b), res = rest * b;
+  return { q: `Laborgerät A arbeitet einen Stapel Proben allein in ${a} Stunden ab, Gerät B in ${b} Stunden. Beide starten gemeinsam. Nach ${t} Stunden fällt A aus. Wie viele Stunden braucht B **danach** noch für den Rest?`,
+    ...numeric(r, res, [[b - t, `So hätte A in den ${t} Stunden nichts geschafft.`, 'uebersehen'], [rest * a, 'So lange bräuchte Gerät A für den Rest. A ist aber ausgefallen.', 'umkehr'], [res + t, 'Das ist die gesamte Dauer ab dem Start.', 'teilschritt'], [a * b / (a + b) - t, 'So wäre es, wenn A weiterlaufen würde.', 'detail']] as W[], n0('Stunden')),
+    ex: `In einer Stunde schaffen beide zusammen 1/${a} + 1/${b} des Stapels, in ${t} Stunden ${fmt((1 - rest) * 100, 1)} %. Es bleiben ${fmt(rest * 100, 1)} %. B braucht dafür ${fmt(rest * 100, 1)} % von ${b} Stunden = ${fmt(res, 1)} Stunden.` };
+});
+x.skill('zaehlen');
+x.gen('gemischt', 3, r => {
+  const [f, m] = r.pick([[5, 4], [4, 3], [6, 4], [5, 5], [6, 3], [5, 3]] as const), c3 = (n: number) => n * (n - 1) * (n - 2) / 6, n = f + m, res = c3(n) - c3(f) - c3(m);
+  return { q: `Aus ${f} Ärztinnen und ${m} Ärzten wird ein Team aus drei Personen gebildet. Es sollen mindestens eine Ärztin und mindestens ein Arzt dabei sein. Wie viele verschiedene Teams sind möglich?`,
+    ...numeric(r, res, [[c3(n), 'Darin stecken auch Teams nur aus Ärztinnen oder nur aus Ärzten.', 'uebersehen'], [c3(n) - c3(m), 'Auch die Teams nur aus **Ärztinnen** müssen weg.', 'teilschritt'], [f * m * (n - 2), 'So wird jedes Team zweimal gezählt: Die dritte Person könnte auch zuerst gewählt worden sein.', 'formel'], [res * 6, 'In einem Team spielt die Reihenfolge keine Rolle.', 'begriff']] as W[], v => `${fmt(v)}`),
+    ex: `Alle Teams: ${n} · ${n - 1} · ${n - 2} : 6 = ${c3(n)}. Nur Ärztinnen: ${c3(f)}. Nur Ärzte: ${c3(m)}. Bleiben ${c3(n)} − ${c3(f)} − ${c3(m)} = ${res}.` };
+});
+
 export const arith: AreaContent = {
   templates: x.list,
   skills: { rate: 'Raten, Zeit & Vorrat', anteil: 'Anteile & Brüche', arbeit: 'Gemeinsame Arbeit', verh: 'Verhältnisse & Mischungen', gleichung: 'Gleichungen aufstellen', zaehlen: 'Zählen & Kombinatorik' },

@@ -313,6 +313,61 @@ x.gen('naehr', 2, r => {
 
 const all = ['ablesen', 'bezug', 'kurven', 'zusammen', 'rechnen'];
 const D = (o: { x: string; y: string; ymin: number; ymax: number; st: number; cats: string[]; v: number[] }): Figure => ({ k: 'bar', cats: o.cats, y: { label: o.y, min: o.ymin, max: o.ymax, ticks: range(o.ymin, o.ymax, o.st) }, series: [{ name: o.x, vals: o.v }] });
+/* ───────── Schwer, aus Version 5 ───────── */
+x.skill('ablesen');
+x.gen('schleife', 3, r => {
+  const E = r.pick([120, 130, 140]), S = r.pick([50, 60, 70]), sv = E - S, ef = 100 * sv / E;
+  const p: [number, number][] = [[S, 6], [S + sv * .5, 5], [E, 10], [E, 80], [E - sv * .3, 114], [E - sv * .55, 120], [E - sv * .8, 112], [S, 100], [S, 6]];
+  const fig: Figure = { k: 'line', x: { label: 'Volumen der linken Kammer (ml)', min: 30, max: 150, ticks: range(30, 150, 10) }, y: { label: 'Druck in der linken Kammer (mmHg)', min: 0, max: 140, ticks: range(0, 140, 20) }, series: [{ name: 'ein Herzschlag', pts: p }], note: `Eckpunkte: ${S} ml und ${E} ml. Die Schleife wird gegen den Uhrzeigersinn durchlaufen.` };
+  return ask(r, 'Die Abbildung zeigt Druck und Volumen der linken Herzkammer während eines einzigen Herzschlags. Die Einlassklappe führt vom Vorhof in die Kammer, die Auslassklappe von der Kammer in die Aorta.', fig, [
+    tf(r, `Mit diesem Schlag wirft die Kammer ${sv} ml Blut aus.`, `Mit diesem Schlag wirft die Kammer ${E} ml Blut aus.`, `Die Schleife reicht von ${E} ml bis ${S} ml: ${E} − ${S} = ${sv} ml. Die übrigen ${S} ml bleiben in der Kammer.`, [vl(S, `${S} ml`), vl(E, `${E} ml`)]),
+    tf(r, 'Auf den beiden senkrechten Strecken sind beide Klappen geschlossen.', 'Auf der rechten senkrechten Strecke strömt Blut in die Aorta.', 'Dort ändert sich der Druck, aber nicht das Volumen. Es fließt also nichts hinein und nichts hinaus.', [gap(E, 10, 80, 'Volumen gleich'), gap(S, 6, 100)]),
+    ['Die Kammer wirft mehr als die Hälfte ihres Inhalts aus.', ef > 50, `${sv} von ${E} ml sind ${fmt(ef, 0)} %.`, [vl(S, `${S} ml`), vl(E, `${E} ml`)]],
+    tf(r, 'Der Punkt rechts unten steht für das Ende der Füllung.', 'Der Punkt rechts unten steht für das Ende des Auswurfs.', 'Rechts ist das Volumen am größten, unten der Druck noch niedrig: Die Kammer ist voll und spannt sich noch nicht an.', [xy(E, 10, 'voll, entspannt')]),
+    tf(r, 'Die Auslassklappe öffnet sich, bevor die Kammer ihren höchsten Druck erreicht.', 'Die Auslassklappe öffnet sich erst, wenn die Kammer ihren höchsten Druck erreicht.', 'Das Volumen beginnt bei 80 mmHg zu sinken. Der höchste Druck von 120 mmHg kommt erst danach.', [xy(E, 80, 'Klappe auf'), hl(120, 'höchster Druck')]),
+    ['Aus der Abbildung lässt sich ablesen, wie lange dieser Herzschlag dauert.', false, 'Auf den Achsen stehen Volumen und Druck. Die Zeit kommt nicht vor.'],
+  ], 'Eine Schleife liest man als Weg: Ecke für Ecke fragen, was sich gerade ändert und was gleich bleibt.');
+}, 170);
+
+x.skill('bezug');
+x.gen('letal', 3, r => {
+  const [na, da, nb, db] = r.pick([[200, 60, 20000, 200], [500, 100, 30000, 300], [400, 160, 50000, 250], [300, 90, 12000, 240]] as const), la = 100 * da / na, lb = 100 * db / nb;
+  const fig: Figure = { k: 'table', head: ['pro Jahr', 'Krankheit A', 'Krankheit B'], rows: [['neu Erkrankte', fmt(na), fmt(nb)], ['daran Gestorbene', fmt(da), fmt(db)]], note: 'Region mit 1 Million Menschen' };
+  return ask(r, 'In einer Region mit 1 Million Menschen wurden zwei Krankheiten ein Jahr lang vollständig erfasst.', fig, [
+    tf(r, 'Wer an A erkrankt, stirbt eher daran als jemand, der an B erkrankt.', 'Wer an B erkrankt, stirbt eher daran als jemand, der an A erkrankt.', `Bezug sind die Erkrankten. A: ${fmt(da)} von ${fmt(na)} = ${fmt(la, 1)} %. B: ${fmt(db)} von ${fmt(nb)} = ${fmt(lb, 1)} %.`, [...cell(0, 1, 2), ...cell(1, 1, 2)]),
+    tf(r, 'Für eine zufällig ausgewählte Person der Region ist es wahrscheinlicher, in einem Jahr an B zu sterben als an A.', 'Für eine zufällig ausgewählte Person der Region ist es wahrscheinlicher, in einem Jahr an A zu sterben als an B.', `Bezug sind alle Menschen der Region. Dann zählt nur die Zahl der Gestorbenen: ${fmt(db)} bei B, ${fmt(da)} bei A.`, cell(1, 1, 2)),
+    [`Von den an B Erkrankten sterben ${fmt(lb, 1)} %.`, true, `${fmt(db)} : ${fmt(nb)} = ${fmt(lb, 1)} %.`, [...cell(0, 2), ...cell(1, 2)]],
+    [`Würde die Zahl der Erkrankungen an B halbiert, gäbe es bei gleicher Behandlung immer noch mehr Todesfälle durch B als durch A.`, db / 2 > da, `Halb so viele Erkrankte, halb so viele Todesfälle: ${fmt(db / 2)} bei B, ${fmt(da)} bei A.`, cell(1, 1, 2)],
+    ['Eine Behandlung, die das Sterberisiko der Erkrankten halbiert, rettet bei B mehr Menschen als bei A.', true, `Bei B wären es ${fmt(db / 2)}, bei A ${fmt(da / 2)} Menschen im Jahr.`, cell(1, 1, 2)],
+    [`Die Hälfte aller Gestorbenen der Region ist an A oder B gestorben.`, false, 'Wie viele Menschen insgesamt gestorben sind, steht nicht in der Tabelle.'],
+  ], 'Dieselbe Zahl Gestorbener ergibt zwei Raten: geteilt durch die **Erkrankten** oder geteilt durch **alle**.');
+}, 160);
+
+x.skill('kurven');
+x.gen('hemm', 3, r => {
+  const e = r.pick([1, 2]), k = r.pick([10, 20]), m = r.pick([40, 50, 60]), hill = (c: number, h: number, top: number) => +(top * c / (c + h)).toFixed(2), xs = range(-2, 3, .1).map(p => 10 ** p);
+  const fig: Figure = { k: 'line', x: { label: 'Dosis des Wirkstoffs (mg, logarithmisch)', min: .01, max: 1000, ticks: [.01, .1, 1, 10, 100, 1000], log: true, fmt: logT }, y: { label: 'Wirkung (%)', min: 0, max: 100, ticks: range(0, 100, 10) }, series: [{ name: 'allein', pts: xs.map(c => [c, hill(c, e, 100)]) }, { name: 'mit Hemmstoff X', pts: xs.map(c => [c, hill(c, e * k, 100)]) }, { name: 'mit Hemmstoff Y', pts: xs.map(c => [c, hill(c, e, m)]) }] };
+  return ask(r, 'Ein Wirkstoff wird allein und zusammen mit je einem von zwei Hemmstoffen gegeben. Die Menge der Hemmstoffe bleibt immer gleich.', fig, [
+    tf(r, 'Die Hemmung durch X lässt sich durch mehr Wirkstoff fast vollständig überwinden.', 'Die Hemmung durch Y lässt sich durch mehr Wirkstoff fast vollständig überwinden.', `Mit X erreicht die Kurve bei hohen Dosen fast 100 %. Mit Y bleibt sie bei ${m} % stehen.`, [pt(1, 1000, 'X'), pt(2, 1000, 'Y'), hl(m, 'Grenze mit Y')]),
+    tf(r, `Mit X braucht man für die halbe Wirkung etwa die ${k}-fache Dosis.`, 'Mit X braucht man für die halbe Wirkung etwa die doppelte Dosis.', `50 % werden allein bei ${e} mg erreicht, mit X bei ${e * k} mg. Das ist der **Faktor** ${k}.`, [hl(50), xy(e, 50, `${e} mg`), xy(e * k, 50, `${e * k} mg`)]),
+    [`Mit Y wird die Hälfte der dann noch möglichen Höchstwirkung bei etwa derselben Dosis erreicht wie ohne Hemmstoff.`, true, `Mit Y ist ${m} % das Höchste, die Hälfte davon ${m / 2} %. Das liegt bei ${e} mg, genau wie die 50 % ohne Hemmstoff.`, [xy(e, m / 2, `${m / 2} %`), xy(e, 50, '50 %'), vl(e, `${e} mg`)]],
+    tf(r, 'Bei sehr hoher Dosis ist die Wirkung mit X größer als mit Y.', 'Bei jeder Dosis ist die Wirkung mit X größer als mit Y.', 'Bei kleinen Dosen liegt die Kurve mit Y höher, bei großen die Kurve mit X. Die Kurven kreuzen sich.', [pt(1, e, 'X'), pt(2, e, 'Y'), pt(1, 1000, ''), pt(2, 1000, '')]),
+    ['X und Y binden an dieselbe Stelle des Rezeptors.', false, 'Über den Ort der Bindung sagt die Abbildung nichts. Die verschiedenen Kurven sprechen eher dagegen.'],
+  ], 'Verschiebt sich die Kurve nach **rechts**, hilft mehr Wirkstoff. Wird sie **flacher**, hilft es nicht.');
+}, 170);
+
+x.skill('rechnen');
+x.gen('flaeche', 3, r => {
+  const [A, h] = r.pick([[8, 4], [10, 5], [10, 4], [7, 3], [8, 3]] as const), iv = 5 * A, or = 7 * h, res = 100 * or / iv;
+  const I: [number, number][] = [[0, A], [4, A / 2], [8, A / 4], [12, 0]], O: [number, number][] = [[0, 0], [2, h], [6, h], [10, 0], [12, 0]];
+  const fig: Figure = { k: 'line', x: { label: 'Zeit (h)', min: 0, max: 12, ticks: range(0, 12, 2) }, y: { label: 'Konzentration im Blut (mg/l)', min: 0, max: 12, ticks: range(0, 12, 2) }, series: [{ name: 'gespritzt', dots: true, pts: I }, { name: 'geschluckt', dots: true, pts: O }], note: `Gespritzt: ${I.map(q => fmt(q[1])).join(' · ')} mg/l nach 0 · 4 · 8 · 12 h. Geschluckt: ${O.map(q => fmt(q[1])).join(' · ')} mg/l nach 0 · 2 · 6 · 10 · 12 h.` };
+  return { q: 'Dieselbe Dosis eines Wirkstoffs wird einmal in die Vene gespritzt und einmal geschluckt. Die Fläche unter der Kurve ist ein Maß dafür, wie viel Wirkstoff insgesamt ins Blut gelangt ist. Gespritzt sind das 100 %.', fig, ask: 'Wie viel Prozent des geschluckten Wirkstoffs gelangen ins Blut?',
+    ...numeric(r, res, [[100 * h / A, 'Verglichen wurden die höchsten Punkte, nicht die Flächen.', 'ablesen'], [100 * (iv - or) / iv, 'Das ist der Teil, der **nicht** ankommt.', 'umkehr'], [100 * 4 * h / iv, 'Nur das flache Stück wurde gezählt. Anstieg und Abfall gehören dazu.', 'teilschritt'], [100 * 10 * h / iv, 'Anstieg und Abfall sind Dreiecke. Sie zählen nur halb.', 'formel']] as [number, string, Trap][], n => `${fmt(n, 0)} %`, undefined, { max: 100 }),
+    ex: `Geschluckt: Dreieck 2 · ${h} : 2 = ${h}, Rechteck 4 · ${h} = ${4 * h}, Dreieck 4 · ${h} : 2 = ${2 * h}. Zusammen ${or}. Gespritzt: ${fmt(3 * A)} + ${fmt(1.5 * A)} + ${fmt(.5 * A)} = ${iv}. ${or} : ${iv} = ${fmt(res, 0)} %.`,
+    look: { steps: [{ head: 'Geschluckt', t: `Dreieck, Rechteck, Dreieck: ${h} + ${4 * h} + ${2 * h} = **${or}**`, marks: [{ m: 'area', s: 1, a: 0, b: 12 }] }, { head: 'Gespritzt', t: `Drei Stücke zu je 4 h, jeweils mittlere Höhe mal Breite: ${fmt(3 * A)} + ${fmt(1.5 * A)} + ${fmt(.5 * A)} = **${iv}**`, marks: [{ m: 'area', s: 0, a: 0, b: 12 }] }, { head: 'Vergleichen', t: `${or} : ${iv} = **${fmt(res, 0)} %**`, marks: [{ m: 'area', s: 0, a: 0, b: 12 }, { m: 'area', s: 1, a: 0, b: 12 }] }, trap(`Wer nur die Spitzen vergleicht (${h} und ${A} mg/l), übersieht, wie lange der Wirkstoff im Blut bleibt.`, [pt(0, 0, `${A}`), pt(1, 2, `${h}`)])] } };
+}, 170);
+
+
 export const diagramme: AreaContent = {
   templates: x.list,
   skills: { ablesen: 'Sicher ablesen', bezug: 'Absolut & relativ', kurven: 'Kurven vergleichen', zusammen: 'Zusammenhänge deuten', rechnen: 'Aus Daten rechnen' },

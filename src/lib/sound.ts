@@ -1,4 +1,4 @@
-import { settings } from '../state/settings';
+import { isEvening, settings } from '../state/settings';
 import { wake } from './audio';
 
 type Kind = OscillatorType | 'noise' | 'bell' | 'drop';
@@ -42,8 +42,8 @@ export function play(name: SoundName, run = 0) {
   if (s.vibrate && b !== undefined && typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(b);
   if (!s.sound) return;
   try {
-    const m = wake(); if (!m) return; const { ctx } = m, t0 = ctx.currentTime + .01, up = run > 1 ? 2 ** (CLIMB[Math.min(CLIMB.length - 1, run - 1)] / 12) : 1;
-    const env = (at: number, len: number, vol: number, wet: boolean, att = .012) => { const g = ctx.createGain(); g.gain.setValueAtTime(0, t0 + at); g.gain.linearRampToValueAtTime(vol, t0 + at + att); g.gain.exponentialRampToValueAtTime(.0001, t0 + at + len); g.connect(m.fx); if (wet) g.connect(m.wet); return g; };
+    const m = wake(); if (!m) return; const { ctx } = m, t0 = ctx.currentTime + .01, leise = isEvening() ? .5 : 1, up = run > 1 ? 2 ** (CLIMB[Math.min(CLIMB.length - 1, run - 1)] / 12) : 1;
+    const env = (at: number, len: number, vol: number, wet: boolean, att = .012) => { const g = ctx.createGain(); g.gain.setValueAtTime(0, t0 + at); g.gain.linearRampToValueAtTime(vol * leise, t0 + at + att); g.gain.exponentialRampToValueAtTime(.0001, t0 + at + len); g.connect(m.fx); if (wet) g.connect(m.wet); return g; };
     for (const [f, at, len, vol = .1, type = 'sine', to] of SOUNDS[name] as Note[]) {
       if (type === 'noise') {
         const n = ctx.createBufferSource(), q = ctx.createBiquadFilter(); n.buffer = m.noise; q.type = 'bandpass'; q.Q.value = .8; q.frequency.setValueAtTime(f, t0 + at); if (to) q.frequency.exponentialRampToValueAtTime(to, t0 + at + len);

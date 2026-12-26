@@ -23,6 +23,7 @@ export const MORPHS: Record<string, Pal> = {
   melanoid: { body: '#3D4259', shade: '#2C3044', belly: '#5B617D', gill: '#6E4E96', barb: '#9670C4', cheek: '#54506F', eye: '#0E101A', line: '#171A28' },
   kupfer: { body: '#C27B52', shade: '#A5613C', belly: '#E7B592', gill: '#8E3140', barb: '#B9505C', cheek: '#D98E6B', eye: '#3A1B12', spots: '#A05B37', line: '#5F2F1C' },
   gfp: { body: '#A6F06B', shade: '#7BD648', belly: '#E0FFC2', gill: '#23A05B', barb: '#4FD080', cheek: '#6FDB6A', eye: '#0F3D25', line: '#1E7A43' },
+  nacht: { body: '#3E4C9A', shade: '#2C3778', belly: '#6E7DCB', gill: '#8B7BE8', barb: '#B9A9FF', cheek: '#6A6FC9', eye: '#0B0E24', spots: '#FFE9A3', line: '#1A2152' },
   chimaere: { body: 'split', shade: '#8C7F96', belly: '#D9CDD8', gill: '#C2476A', barb: '#E07A96', cheek: '#E796AA', eye: '#1D1826', line: '#5B4A62' },
 };
 const Gill = ({ x, y, a, len, p, i }: { x: number; y: number; a: number; len: number; p: Pal; i: number }) => (

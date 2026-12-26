@@ -66,6 +66,13 @@ export function reefSteps(list: { area: AreaId; skill: string; m: number }[], re
   const r = new Rng(newSeed()), use = list.filter(c => practisable(c.area) && c.area !== 'text').slice(0, 4), per = use.map(c => pickTasks(c.area, { skills: [c.skill], diffs: c.m < .45 ? [1, 2, 2] : [2, 2, 3], recent, r }));
   return wrap([0, 1, 2].flatMap(i => per.flatMap(ts => ts.slice(i, i + 1))));
 }
+/** Leise Runde am Abend: zuerst fällige leichte Fehler, dann Bekanntes aus Themen, die schon sitzen. Nichts Schweres, nichts Neues. */
+export function eveningSteps(p: Profile, day: string, due: ReviewItem[], recent: Map<string, number>, n = 8): Step[] {
+  const r = new Rng(newSeed()), old = reviewSteps(due.filter(d => hasTask(d.id) && getTask(d.id).diff < 3), 5), out = old.flatMap(s => (s.t === 'task' ? [s.task] : [])), used = new Set(out.map(t => t.tpl));
+  const known = Object.entries(p.skills).map(([k, s]) => ({ area: k.split('/')[0] as AreaId, skill: k.slice(k.indexOf('/') + 1), m: masteryNow(s, day) })).filter(x => practisable(x.area) && x.area !== 'text').sort((a, b) => b.m - a.m).slice(0, 12), pool = r.shuffle(known);
+  for (let i = 0; out.length < n && i < 40; i++) { const k = pool[i % Math.max(1, pool.length)], t = pickTasks(k?.area ?? 'natwi', { ...(k ? { skills: [k.skill] } : {}), diffs: [1], avoid: used, recent, r })[0]; if (t && t.diff < 3 && !used.has(t.tpl)) { out.push(t); used.add(t.tpl); } }
+  return wrap(out);
+}
 export interface FreeOpts { areas: AreaId[]; diff: 0 | Diff; n: number }
 export function freeSteps(o: FreeOpts, recent: Map<string, number>): Step[] {
   const r = new Rng(newSeed()), mix: Diff[] = [1, 2, 2, 3];

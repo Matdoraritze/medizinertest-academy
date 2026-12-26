@@ -81,7 +81,7 @@ export const weaknesses = (v: SkillView[]) => v.filter(s => s.n >= 4 && s.m < .6
 
 /* ── Nächste sinnvolle Aktivität ── */
 export interface Activity { kind: 'exam-resume' | 'finale' | 'riff' | 'review' | 'repair' | 'lesson' | 'exam' | 'daily'; to: string; title: string; sub: string; why: string; area?: AreaId; mins: number }
-export interface PlanInput { p: Profile; day: string; due: ReviewItem[]; openExam?: { id: string; title: string }; lastExam?: string; today?: Day; recent?: AreaId[] }
+export interface PlanInput { p: Profile; day: string; due: ReviewItem[]; openExam?: { id: string; title: string; mins?: number }; lastExam?: string; today?: Day; recent?: AreaId[] }
 
 export const lessonMins = (a: AreaId, l: Lesson) => {
   if (l.id === 'boss') return Math.round((a === 'fakten' ? 20 : a === 'konz' ? 5 : (l.test?.length ?? 10) * AREA[a].secs / 60));
@@ -91,7 +91,7 @@ export const lessonMins = (a: AreaId, l: Lesson) => {
 
 export function nextActivities(i: PlanInput): Activity[] {
   const { p, day } = i, out: Activity[] = [];
-  if (i.openExam) out.push({ kind: 'exam-resume', to: `/exam/run/${i.openExam.id}`, title: 'Simulation fortsetzen', sub: i.openExam.title, why: 'Deine Prüfung läuft noch. Du kannst genau dort weitermachen.', mins: 30 });
+  if (i.openExam) out.push({ kind: 'exam-resume', to: `/exam/run/${i.openExam.id}`, title: 'Simulation fortsetzen', sub: i.openExam.title, why: 'Deine Prüfung läuft noch. Du kannst genau dort weitermachen.', mins: i.openExam.mins ?? 30 });
   if (i.due.length >= 6) out.push({ kind: 'review', to: '/play/review', title: 'Fehler auffrischen', sub: `${Math.min(12, i.due.length)} Aufgaben, die du schon einmal falsch hattest`, why: 'Genau jetzt ist der beste Zeitpunkt: kurz bevor du sie wieder vergisst.', mins: Math.max(4, Math.min(12, i.due.length)) });
   const weak = weaknesses(skillViews(p, day)).filter(s => AREA[s.area].exam && CONTENT[s.area].templates.length && !['fakten', 'figuren'].includes(s.area))[0];
   if (weak && weak.m < .5 && weak.n >= 6) out.push({ kind: 'repair', area: weak.area, to: `/play/skill/${weak.area}/${weak.skill}`, title: `${CONTENT[weak.area].skills[weak.skill]} festigen`, sub: AREA[weak.area].name, why: `Hier liegst du erst bei ${Math.round(weak.m * 100)} %. Eine kurze Runde bringt gerade am meisten.`, mins: 6 });

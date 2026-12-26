@@ -11,9 +11,12 @@ export async function boot() {
 }
 const { defaultBrowserType: _, ...iphone } = devices['iPhone 13'];
 export const IPHONE = { ...iphone, deviceScaleFactor: 1 }, DESKTOP = { viewport: { width: 1360, height: 860 } };
-export async function open(E, opts, { sw = 'block', fresh = false, errs = [] } = {}) {
-  const c = await E.browser.newContext({ ...opts, locale: 'de-DE', serviceWorkers: sw, acceptDownloads: true }), p = await c.newPage(); p.setDefaultTimeout(process.env.MTA_URL ? 15000 : 6000);
-  p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errs.push(`${p.url().split('#')[1]}: ${m.text()}`); }); p.on('pageerror', e => errs.push(`${p.url().split('#')[1]}: ${e.message}`));
+export async function open(E, opts, { sw = 'block', fresh = false, errs = [], hour = +(process.env.HOUR ?? 14) } = {}) {
+  const c = await E.browser.newContext({ ...opts, locale: 'de-DE', serviceWorkers: sw, acceptDownloads: true }), p = await c.newPage();
+  // Tageszeit festhalten, sonst schaltet der Abendmodus die Prüfung je nach Uhrzeit um
+  await p.addInitScript(h => { Date.prototype.getHours = () => h; }, hour);
+  p.setDefaultTimeout(process.env.MTA_URL ? 15000 : 6000);
+  p.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !/GL Driver Message/.test(m.text())) errs.push(`${p.url().split('#')[1]}: ${m.text()}`); }); p.on('pageerror', e => errs.push(`${p.url().split('#')[1]}: ${e.message}`));
   p.on('request', r => { if (!r.url().startsWith(E.srv.url) && !/^(data|blob):/.test(r.url())) errs.push(`Fremde Anfrage: ${r.url()}`); });
   await p.goto(E.srv.url); if (!fresh) await onboard(p); p.errs = errs; return p;
 }

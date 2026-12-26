@@ -275,6 +275,51 @@ x.gen('logskala', 3, r => {
     ex: `Differenz 0,3 = log 2, also Faktor 2. Der pH ${up ? 'sinkt, die Konzentration steigt' : 'steigt, die Konzentration sinkt'}. Kleine pH-Änderungen sind große Konzentrationsänderungen.` };
 });
 
+/* ── Schwer, aus Version 5: mehrere Schritte, jede falsche Antwort ein bestimmter Denkfehler ── */
+x.skill('einheiten');
+x.gen('aorta', 3, r => {
+  const q = r.pick([3, 4.8, 5.4, 6, 7.2]), A = r.pick([2.5, 4, 5]), res = q * 1000 / 60 / A;
+  return { q: `Durch die Aorta fließen ${fmt(q)} l Blut pro Minute. Ihre Querschnittsfläche beträgt ${fmt(A)} cm². Wie schnell strömt das Blut im Mittel?`,
+    ...numeric(r, res, [[res * 60, 'Das ist der Weg pro **Minute**.', 'einheit'], [q * 1000 / 60 * A, 'Der Fluss wird durch die Fläche **geteilt**: Je enger das Rohr, desto schneller.', 'umkehr'], [res / 10, '1 l sind 1.000 cm³, nicht 100 cm³.', 'einheit'], [q * 1000 / 60, 'Das ist der Fluss in cm³ pro Sekunde. Die Fläche fehlt noch.', 'teilschritt']] as W[], n => `${fmt(n, 1)} cm/s`),
+    ex: `${fmt(q)} l/min = ${fmt(q * 1000)} cm³ in 60 s = ${fmt(q * 1000 / 60)} cm³/s. Geschwindigkeit = Fluss : Fläche = ${fmt(q * 1000 / 60)} : ${fmt(A)} = ${fmt(res, 1)} cm/s.` };
+});
+x.skill('verhaeltnis');
+x.gen('stenose', 3, r => {
+  const p = r.pick([10, 20, 30, 40]), k = 1 - p / 100, res = (1 - k ** 4) * 100;
+  return { q: `Bei gleicher Druckdifferenz ist die Stromstärke in einem Gefäß proportional zur vierten Potenz des Radius. Eine Verengung verkleinert den Radius um ${p} %. Um wie viel Prozent sinkt die Stromstärke?`,
+    ...numeric(r, res, [[k ** 4 * 100, 'So viel fließt **noch**. Gefragt ist, wie viel fehlt.', 'umkehr'], [(1 - k ** 2) * 100, 'Das wäre die Abnahme der Querschnittsfläche (r²).', 'formel'], [p, 'So wäre es bei einfacher Proportionalität.', 'linear'], [(1 - k ** 3) * 100, 'Hier steht nur die dritte Potenz.', 'detail'], [p * 4, 'Hoch 4 ist etwas anderes als mal 4.', 'linear']] as W[], n => `${fmt(n, 0)} %`, undefined, { max: 99 }),
+    ex: `Der Radius beträgt noch ${fmt(k)} vom Ausgangswert. ${fmt(k)}^4^ = ${fmt(k ** 4, 2)}, es fließen also noch ${fmt(k ** 4 * 100, 0)} %. Die Stromstärke sinkt um ${fmt(res, 0)} %.` };
+});
+x.skill('dosis');
+x.gen('nachladen', 3, r => {
+  const [kg, v, z, i, F] = r.pick([[60, .5, 12, 4, 80], [80, .5, 10, 4, 60], [70, .6, 15, 5, 70], [50, .8, 9, 3, 75], [75, .4, 20, 8, 90]] as const), V = kg * v, res = (z - i) * V / F * 100;
+  return { q: `Ein Medikament verteilt sich in ${fmt(v)} l pro Kilogramm Körpergewicht. Eine Person wiegt ${kg} kg und hat noch einen Blutspiegel von ${i} mg/l. Er soll auf ${z} mg/l steigen. Von einer Tablette gelangen ${F} % des Wirkstoffs ins Blut. Welche Dosis muss sie einnehmen?`,
+    ...numeric(r, res, [[z * V / F * 100, `Es sind noch ${i} mg/l im Blut. Nur die Differenz fehlt.`, 'uebersehen'], [(z - i) * V, `Diese Menge muss im Blut **ankommen**. Von der Tablette kommen nur ${F} % an.`, 'teilschritt'], [(z - i) * V * F / 100, `Durch ${fmt(F / 100)} muss geteilt werden, nicht malgenommen.`, 'kehrwert'], [i * V / F * 100, 'Das entspricht dem Spiegel, der schon da ist.', 'detail']] as W[], n => `${fmt(n, 0)} mg`),
+    ex: `Verteilungsraum: ${kg} · ${fmt(v)} = ${fmt(V)} l. Es fehlen ${z} − ${i} = ${z - i} mg/l, also ${z - i} · ${fmt(V)} = ${fmt((z - i) * V)} mg im Blut. Eingenommen werden müssen ${fmt((z - i) * V)} : ${fmt(F / 100)} = ${fmt(res)} mg.` };
+}, 130);
+x.skill('anteile');
+x.gen('nnt-rel', 3, r => {
+  const [b, s] = r.pick([[8, 25], [5, 40], [10, 20], [4, 50], [8, 50], [5, 20], [10, 40], [16, 25]] as const), arr = b * s / 100, res = 100 / arr;
+  return { q: `Ohne Behandlung bekommen ${b} % einer Gruppe innerhalb von 5 Jahren einen Schlaganfall. Ein Medikament senkt dieses Risiko **relativ** um ${s} %. Wie viele Personen müssen es 5 Jahre lang nehmen, damit ein Schlaganfall verhindert wird?`,
+    ...numeric(r, res, [[100 / s, 'Hier wurde mit der **relativen** Senkung gerechnet. Es zählt die absolute.', 'absolut'], [100 / b, 'So viele Personen kommen ohne Behandlung auf einen Schlaganfall.', 'detail'], [100 / (b - arr), 'So viele Personen kommen **mit** Behandlung auf einen Schlaganfall.', 'detail'], [arr, 'Das ist die absolute Senkung in Prozentpunkten. Der Kehrwert fehlt noch.', 'teilschritt']] as W[], n => `etwa ${fmt(n, 0)}`),
+    ex: `${s} % von ${b} % sind ${fmt(arr)} Prozentpunkte. Von 100 Behandelten bleibt also ${arr === 1 ? 'eine Person' : `${fmt(arr)} Personen`} verschont. 100 : ${fmt(arr)} = ${fmt(res)} Personen für einen verhinderten Schlaganfall.` };
+});
+x.skill('formel');
+x.gen('hoehe', 3, r => {
+  const pB = r.pick([447, 547, 647]), co = r.pick([40, 32, 24]), z = 100, D = pB - 47, res = (z + co / .8) / D * 100;
+  return { q: `Für den Sauerstoffdruck in den Lungenbläschen gilt: pO~2~ = F · (pB − 47) − pCO~2~ : 0,8. F ist der Sauerstoffanteil der Atemluft, alle Drücke stehen in mmHg. Auf einem Berg ist der Luftdruck pB = ${pB}, pCO~2~ beträgt ${co}. Welcher Sauerstoffanteil ist nötig, damit pO~2~ ${z} erreicht?`,
+    ...numeric(r, res, [[z / D * 100, 'Das Kohlendioxid wurde weggelassen.', 'uebersehen'], [(z - co / .8) / D * 100, 'Beim Umstellen wird der CO~2~-Anteil **addiert**.', 'umkehr'], [(z + co / .8) / pB * 100, 'Vom Luftdruck müssen zuerst 47 abgezogen werden (Wasserdampf).', 'teilschritt'], [(z + co * .8) / D * 100, 'pCO~2~ wird durch 0,8 geteilt, nicht malgenommen.', 'kehrwert']] as W[], n => `${fmt(n, 1)} %`),
+    ex: `Umstellen: F = (pO~2~ + pCO~2~ : 0,8) : (pB − 47) = (${z} + ${fmt(co / .8)}) : ${D} = ${fmt(res / 100, 3)}. Das sind ${fmt(res, 1)} %. Normale Luft hat 21 %.` };
+}, 130);
+x.skill('exponentiell');
+x.gen('gleichstand', 3, r => {
+  const [h, g, k] = r.pick([[2, 3, 2], [2, 6, 2], [4, 12, 2], [4, 6, 1], [2, 3, 3], [3, 4, 1], [2, 6, 3]] as const), B = r.pick([50, 100, 200]), A = B * 2 ** k, res = k * h * g / (g - h);
+  return { q: `Wirkstoff A hat eine Halbwertszeit von ${h} Stunden, Wirkstoff B von ${g} Stunden. Zu Beginn sind ${fmt(A)} mg A und ${B} mg B im Körper. Nach wie vielen Stunden ist von beiden gleich viel vorhanden?`,
+    ...numeric(r, res, [[k * h, 'So lange braucht A bis zur Anfangsmenge von B. In dieser Zeit wird aber auch B weniger.', 'uebersehen'], [k * g, `Hier wurde A mit der Halbwertszeit von B gerechnet.`, 'detail'], [k * h * g / (g + h), 'Beide werden weniger. Es zählt der **Unterschied** im Tempo, nicht die Summe.', 'richtung'], [k * (g - h), 'Halbwertszeiten darf man nicht voneinander abziehen. Verglichen werden Halbierungen pro Stunde.', 'formel']] as W[], n => { const s = fmt(n, 1); return `${s} ${s === '1' ? 'Stunde' : 'Stunden'}`; }),
+    ex: `A hat ${fmt(2 ** k)}-mal so viel, das sind ${k === 1 ? 'eine Halbierung' : `${k} Halbierungen`} Vorsprung. In ${fmt(res)} Stunden halbiert sich A ${fmt(res / h, 2)}-mal und B ${fmt(res / g, 2)}-mal. Der Unterschied ist genau ${k}.` };
+}, 130);
+
+
 /** Koeffizienten müssen verschieden sein, sonst ist das Gleichungssystem nicht lösbar. */
 const sys = x.list.find(t => t.id === 'quanti/system')!, orig = sys.make;
 sys.make = (r, d) => { let o = orig(r, d); while (!o.w.length) o = orig(r, d); return o; };

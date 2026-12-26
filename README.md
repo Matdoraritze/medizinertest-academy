@@ -6,16 +6,20 @@ Spielerische Vorbereitung auf den TMSnat, den Nachfolger des TMS ab Mai 2027. Di
 
 ## Was drin ist
 
-- Lernpfade für alle sieben Bereiche des TMSnat und vier „Klassik“-Bereiche aus dem früheren TMS, zusammen 101 Lektionen samt Bosskämpfen und über 500 Aufgabenvorlagen
+- Ein Knopf auf der Startseite führt in höchstens drei Schritten durch den Tag; abends wird die App dunkler und stellt nur noch leichte Wiederholungen
+- Lernpfade für alle sieben Bereiche des TMSnat und vier „Klassik“-Bereiche aus dem früheren TMS, zusammen 101 Lektionen samt Bosskämpfen und 551 Aufgabenvorlagen, 152 davon schwer
 - Jede Lektion in drei Phasen: Lernen, Üben mit Erklärung zu jeder Antwort, Abschlusstest auf Zeit. Erst das Bestehen öffnet die nächste Lektion.
 - Naturwissenschaften nach dem HAM-Nat-Themenkatalog, mit Themenkarte, bedienbaren Grafiken und Nachschlagewerk
 - Selbsteinschätzung bei jeder Antwort (sicher, unsicher, geraten) und Lösungswege, die sich Schritt für Schritt aufdecken lassen
 - Lösungsweg direkt in der Abbildung: Nach dem Prüfen zeigen Kurven, Tabellen und Schlauchfiguren, wo man hätte ablesen müssen
-- Drei Erklärfilme zum Schieben an den Stellen mit den häufigsten Fehlern, dazu sechs Merkbilder mit Abfrage
+- Acht Erklärfilme zum Schieben an typischen Fehlerstellen, dazu 18 Merkbilder mit Abfrage
+- Sechs 3D-Modelle zum Drehen, Aufschneiden und Abfragen: Zelle, Herz, DNA, Molekülformen, Spiegelbilder, Glucose
+- Teilchenlabor für Gase, Osmose und chemisches Gleichgewicht: erst vorhersagen, dann ausprobieren
+- Fallen-Trainer: Lotte hat sich vertan, und du findest heraus, wo. Fehlerkur: fünf Tage gegen den häufigsten Fehlertyp, mit Test vorher und nachher
 - Einstufungstest, der Sicheres überspringt und Lücken nach vorn holt; „So viel Zeit habe ich“ stellt die passende Runde zusammen
 - Trainer für Tempo, Kopfrechnen und Merktechniken, Stresstraining mit Saalgeräuschen und Atempause
 - Gedächtnisriff: Jede Koralle ist ein Thema und verliert Farbe, wenn es verblasst. Wochenrückblick als kurze Bildergeschichte
-- Ein inszenierter Bosskampf mit eigener Spielregel und eigenen Angriffen am Ende jedes Pfads, dazu „Blackout“, der Endgegner aus allen sieben Bereichen, und Lotte, die vom Ei bis zum ausgewachsenen Axolotl mitwächst
+- Ein inszenierter Bosskampf mit eigener Spielregel und eigenen Angriffen am Ende jedes Pfads, dazu „Blackout“, der Endgegner aus allen sieben Bereichen, und Lotte, die vom Ei bis zum ausgewachsenen Axolotl mitwächst. Besiegte Bosse kommen als Albtraum zurück, mit neuem Angriff und schweren Aufgaben
 - Elf gezeichnete Unterwasserwelten, hell und dunkel, sieben Designs, drei ruhige Klangkulissen; „Weniger Bewegung“ schaltet alle Animationen ab
 - Prüfungstag: Checkliste, Zeitplan, Pausenplan und Antwortbogen als PDF zum Ausdrucken
 - Simulationen nach der veröffentlichten TMSnat-Planung (Stand 26.06.2026), einzelne Untertests, Auswertung und Vergleich
@@ -44,7 +48,7 @@ Gegen die veröffentlichte Seite: `MTA_URL=https://matdoraritze.github.io/medizi
 
 ## Gestaltung
 
-`DESIGN.md` hält Idee, Farben, Schrift, Flächen und Bewegung fest. `docs/UPDATE-3.md` und `docs/UPDATE-4.md` enthalten Auftrag, Plan, Messwerte und das Abnahmeprotokoll.
+`DESIGN.md` hält Idee, Farben, Schrift, Flächen und Bewegung fest. `docs/UPDATE-3.md` bis `docs/UPDATE-5.md` enthalten Auftrag, Plan, Messwerte und das Abnahmeprotokoll.
 
 ## Aufbau
 

@@ -4,6 +4,7 @@ import { useCountdown } from '../components/memo';
 import { Me, PlayBar, Practice, Quit, type Outcome, type Res } from '../components/player';
 import { ResultView } from '../components/result';
 import { inline, Rich } from '../components/rich';
+import { DayNext } from '../components/tag';
 import { Btn } from '../components/ui';
 import { skillName } from '../content';
 import { TOPIC } from '../content/natwi/topics';
@@ -11,7 +12,7 @@ import { AREA } from '../core/areas';
 import { fading, masteryNow } from '../core/engine';
 import { DAILY } from '../core/game';
 import { skillKey, type Mode } from '../core/model';
-import { blitzTasks, dailySteps, freeSteps, reefSteps, reviewSteps, skillSteps } from '../core/rounds';
+import { blitzTasks, dailySteps, eveningSteps, freeSteps, reefSteps, reviewSteps, skillSteps } from '../core/rounds';
 import { history, topicSteps } from '../core/topics';
 import type { AreaId, Diff, Step } from '../core/types';
 import { fromKey } from '../lib/date';
@@ -19,14 +20,19 @@ import { go } from '../lib/router';
 import { play } from '../lib/sound';
 import { dueReviews, hold, record, recentTemplates, roundDone, state, today } from '../state/store';
 import { BildQuizScreen } from './bilder';
+import { LaborRunde } from './labor';
+import { ModellQuizScreen } from './modelle';
 import { CalcScreen } from './calc';
+import { KurRunScreen } from './kur';
 import { Gone } from './lesson';
 import { BridgeQuiz, PalaceScreen, SprintScreen } from './merken';
+import { FallenScreen } from './fallen';
+import { AlbScreen } from './alb';
 import { FinaleScreen } from './finale';
 import { PlaceScreen, StressScreen, TimeScreen } from './smart';
 import { TempoScreen } from './tempo';
 
-interface Spec { steps: Step[]; mode: Mode; title: string; sub: string; timed?: boolean; back: string; again?: boolean }
+interface Spec { steps: Step[]; mode: Mode; title: string; sub: string; timed?: boolean; back: string; again?: boolean; calm?: boolean }
 function spec(kind: string, args: string[]): Spec | string {
   const p = state().p, rec = recentTemplates();
   if (kind === 'review') { const s = reviewSteps(dueReviews()); return s.length ? { steps: s, mode: 'review', title: 'Aufgefrischt!', sub: 'Richtig gelöste Aufgaben kommen erst in ein paar Tagen wieder.', back: '/', again: dueReviews().length > s.length } : 'Gerade ist nichts zur Wiederholung fällig. Schau morgen wieder vorbei.'; }
@@ -35,14 +41,19 @@ function spec(kind: string, args: string[]): Spec | string {
   if (kind === 'riff') { const f = fading(p, today()), st = reefSteps(f, rec); return st.length ? { steps: st, mode: 'review', title: 'Das Riff leuchtet wieder', sub: 'Aufgefrischte Themen kommen erst nach einer längeren Pause zurück.', back: '/riff', again: f.length > 4 } : 'Gerade verblasst nichts. Dein Riff ist frisch.'; }
   if (kind === 'topic') { const t = TOPIC[args[0]]; return t ? { steps: topicSteps(t, history(state().attempts)), mode: 'free', title: t.title, sub: t.subject, back: '/themen', again: true } : 'Dieses Thema gibt es nicht.'; }
   if (kind === 'daily') { const d = DAILY[fromKey(today()).getDay()]; return { steps: dailySteps(today()), mode: 'daily', title: d.name, sub: p.dailyDone === today() ? 'Die Belohnung gab es heute schon.' : 'Tages-Challenge geschafft!', back: '/' }; }
+  if (kind === 'abend') return { steps: eveningSteps(p, today(), dueReviews(), rec), mode: 'abend', title: 'Gut gemacht', sub: 'Mehr braucht dein Kopf heute nicht.', back: '/', calm: true };
   if (kind === 'free') { const [as, d, n, t] = args, areas = (as ?? '').split(',').filter(x => AREA[x as AreaId]) as AreaId[]; if (!areas.length) return 'Wähle zuerst einen Bereich.'; return { steps: freeSteps({ areas, diff: +d as 0 | Diff, n: +n || 10 }, rec), mode: 'free', title: 'Freies Training', sub: areas.length > 1 ? `${areas.length} Bereiche gemischt` : AREA[areas[0]].name, timed: t === '1', back: '/training', again: true }; }
   return 'Diese Runde gibt es nicht.';
 }
 export function RoundScreen({ kind, args }: { kind: string; args: string[] }) {
   if (kind === 'blitz') return <Blitz />;
+  if (kind === 'fallen') return <FallenScreen />;
   if (kind === 'calc') return <CalcScreen kind={args[0]} />;
   if (kind === 'tempo') return <TempoScreen id={args[0]} />;
+  if (kind === 'labor') return <LaborRunde id={args[0]} />;
+  if (kind === 'modell') return <ModellQuizScreen id={args[0]} />;
   if (kind === 'bild') return <BildQuizScreen id={args[0]} />;
+  if (kind === 'alb') return <AlbScreen id={args[0]} />;
   if (kind === 'finale') return <FinaleScreen />;
   if (kind === 'zeit') return <TimeScreen m={args[0]} />;
   if (kind === 'stress') return <StressScreen n={args[0]} />;
@@ -50,13 +61,14 @@ export function RoundScreen({ kind, args }: { kind: string; args: string[] }) {
   if (kind === 'palast') return <PalaceScreen kind={args[0]} />;
   if (kind === 'bruecken') return <BridgeQuiz f={args[0]} />;
   if (kind === 'sprint') return <SprintScreen />;
+  if (kind === 'kur') return <KurRunScreen />;
   return <Play kind={kind} args={args} />;
 }
 function Play({ kind, args }: { kind: string; args: string[] }) {
   const [n, setN] = useState(0), s = useMemo(() => spec(kind, args), [kind, args.join('/'), n]), [out, setOut] = useState<{ o: Outcome; xp: number; pearls: number } | null>(null);
   if (typeof s === 'string') return <Gone text={s} to={kind === 'review' ? '/' : '/training'} />;
-  if (!out) return <Practice key={n} steps={s.steps} mode={s.mode} timed={s.timed} onExit={() => go(s.back)} onDone={o => { const r = roundDone(s.mode, o.results); setOut({ o, ...r }); play('pass'); scrollTo(0, 0); }} />;
-  return <ResultView o={out.o} title={s.title} sub={s.sub} xp={out.o.xp + out.xp} pearls={out.pearls} actions={<><Btn full to="/">Weiterlernen</Btn>{s.again && <Btn full kind="soft" onClick={() => { setOut(null); setN(n + 1); }}>Noch eine Runde</Btn>}<Btn full kind="ghost" to="/training">Zum Training</Btn></>} />;
+  if (!out) return <Practice key={n} steps={s.steps} mode={s.mode} timed={s.timed} calm={s.calm} onExit={() => go(s.back)} onDone={o => { const r = roundDone(s.mode, o.results); setOut({ o, ...r }); play('pass'); scrollTo(0, 0); }} />;
+  return <ResultView o={out.o} title={s.title} sub={s.sub} xp={out.o.xp + out.xp} pearls={out.pearls} actions={<><DayNext />{s.again && <Btn full kind="soft" onClick={() => { setOut(null); setN(n + 1); }}>Noch eine Runde</Btn>}{s.calm && <Btn full kind="soft" to="/atmen">Eine Minute durchatmen</Btn>}</>} />;
 }
 
 /* ── Blitzrunde: 90 Sekunden, ein Tipp pro Frage, Fehler kosten 3 Sekunden ── */

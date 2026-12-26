@@ -6,9 +6,11 @@ import { chemie } from './chemie';
 import { chemie2 } from './chemie-2';
 import { mathePhysik } from './mathe-physik';
 import { mathePhysik2 } from './mathe-physik-2';
+import { natwiSchwer } from './schwer';
 
 const x = author('natwi');
 const L = { ...mathePhysik(x), ...chemie(x), ...bio(x), ...mathePhysik2(x), ...chemie2(x), ...bio2(x) };
+natwiSchwer(x);
 /** Fächer bewusst gemischt: Abwechslung (Interleaving) verbessert das Behalten. */
 const order = ['mathe', 'zelle', 'atombau', 'mechanik', 'genetik', 'huelle', 'bewegung', 'molgen', 'reaktion', 'geometrie', 'gentechnik', 'saeure', 'elektro', 'evolution', 'phasen', 'wellen', 'stoff', 'organik', 'nerven', 'sinne'];
 

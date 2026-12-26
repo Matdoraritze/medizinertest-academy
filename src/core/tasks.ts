@@ -38,12 +38,12 @@ export function getTask(id: string): Task {
 
 const sig = (t: Task) => t.stem + (t.ask ?? '') + JSON.stringify(t.figure ?? '') + (t.statements ? [...t.statements].sort().join() : '');
 
-export interface PickOpts { skills?: string[]; diffs: Diff[]; avoid?: Set<string>; recent?: Map<string, number>; r?: Rng }
+export interface PickOpts { /** nur Vorlagen genau dieser Stufen, auch wenn sie sich wiederholen */ exakt?: boolean; skills?: string[]; diffs: Diff[]; avoid?: Set<string>; recent?: Map<string, number>; r?: Rng }
 
 /** Wählt Aufgaben passend zu Schwierigkeit und Fähigkeit; bevorzugt lange nicht gesehene Vorlagen. */
 export function pickTasks(area: AreaId, o: PickOpts): Task[] {
   const r = o.r ?? new Rng(newSeed());
-  const pool = templates(area).filter(t => !o.skills?.length || o.skills.includes(t.skill));
+  const pool = templates(area).filter(t => (!o.skills?.length || o.skills.includes(t.skill)) && (!o.exakt || o.diffs.includes(t.diff)));
   const seen = new Set<string>(), used = new Map<string, number>(), out: Task[] = [], perSkill = new Map<string, number>();
   for (const d of o.diffs) {
     const cost = (t: Template) =>

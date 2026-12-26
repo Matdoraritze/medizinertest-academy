@@ -1,0 +1,39 @@
+/* Licht und Tiefe: ein Licht von oben links, drei Ebenen, fünf Tiefen. Gründe stehen in DESIGN.md */
+:root{--sh:0 1px 1px #0a3a4508,0 10px 30px -16px #0a3a4533;--lift:0 2px 6px #06262d14,0 18px 44px -14px #06262d59}
+:root[data-mode=dark]{--sh:0 0 0 1px #ffffff0a,0 14px 34px -18px #000}
+body{background:none}
+body::before{content:'';position:fixed;z-index:-1;inset:0;pointer-events:none;background:radial-gradient(120vmax 70vmin at 6% -6%,color-mix(in oklab,var(--card) 88%,transparent),transparent 72%),linear-gradient(var(--bg) 34%,color-mix(in oklab,var(--bg) 82%,var(--w2)))}
+:root[data-mode=dark] body::before{background:radial-gradient(110vmax 64vmin at 8% -8%,color-mix(in oklab,var(--w3) 34%,transparent),transparent 72%),linear-gradient(var(--bg) 40%,color-mix(in oklab,var(--bg) 88%,#000))}
+.licht{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.nah{position:absolute;bottom:-14px;width:46%;height:74%;filter:blur(3px);opacity:.88;pointer-events:none}.nah.l{left:0}.nah.r{right:0}.nah .sway2{animation-duration:9s}
+.fels{stroke:#ffffff2e;stroke-width:2}:root[data-mode=dark] .fels{stroke:#ffffff14}.lair .fels,.port .fels{stroke:none}.kegel{fill:#ffe9a8;opacity:.2}
+.tiefe{position:absolute;left:0;right:0;bottom:0;height:var(--grund,0);background:linear-gradient(var(--w3),var(--w4) 88%)}:root[data-mode=dark] .tiefe{background:linear-gradient(color-mix(in oklab,var(--w4) 72%,#000),color-mix(in oklab,var(--w4) 46%,#000))}
+.sand{position:absolute;z-index:2;left:0;bottom:-1px;width:100%;height:30px;pointer-events:none}.sand-f{fill:var(--bg)}.sand-b{fill:color-mix(in oklab,var(--bg) 46%,var(--w3))}
+body:has(.kopf,.sea,.me-sc,.playbar,.dock)::before{background:var(--bg)}
+/* Kopf einer Hauptseite */
+.kopf{--roll:0;--grund:146px;position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;min-height:clamp(392px,60svh,520px);margin:calc(-20px - var(--sat)) -20px 22px;padding:calc(22px + var(--sat)) 20px 46px;color:var(--w4);overflow:hidden}
+:root[data-mode=dark] .kopf,.kopf.tief{color:#fff}.kopf .sc>.art,.sea .sc>.art{top:auto;height:auto;aspect-ratio:4/3;bottom:calc(var(--grund) - 1px);translate:0 calc(var(--roll)*.1px)}.kopf .sc>.nah{bottom:44px;translate:0 calc(var(--roll)*-.16px)}.kopf .sc>.hills{bottom:calc(var(--grund) - 1px)}
+.kopf-o{position:relative;z-index:3;display:flex;justify-content:space-between;align-items:flex-start;gap:14px;translate:0 calc(var(--roll)*.22px)}.kopf h1{font-size:2.6rem;letter-spacing:-.028em;line-height:1}.kopf-o p{margin-top:8px;font-weight:560;max-width:30ch}
+.kopf-u{position:relative;z-index:3;align-self:end;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;color:#fff;min-height:0;margin:0;overflow:visible;border-radius:var(--r2)}.kopf-u.feat{min-height:0;margin:0}.kopf-u .feat-t{flex:1;min-width:0;padding:0;gap:3px}.kopf-u .feat-t b{font-size:1.6rem}.kopf-u small{color:#ffffffeb}
+.kopf-u.feat .bar{max-width:260px;background:#ffffff3d}.kopf-u.feat .bar i{background:#fff}.kopf-u .gain{margin-top:5px}
+.kopf-p{flex:none;display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:#fff;color:#0c2a31;box-shadow:0 10px 26px -8px #00000073;transition:transform .42s var(--spring)}.kopf-u:active .kopf-p{transform:scale(.9) translateX(4px);transition-duration:.07s}
+.kopf.tief{--grund:186px;min-height:clamp(420px,62svh,540px)}.kopf .ex.full{min-height:0;padding:0;margin:0;background:none;border-radius:var(--r2);overflow:visible}.kopf .ex.full b{font-size:1.9rem}
+/* Heute: Wasser bekommt Licht, Vordergrund und Sandkante */
+.sea{--grund:122px;padding-bottom:52px}.sea .sc{border-bottom:0!important}.sea .sc>.hills{bottom:calc(var(--grund) - 1px)}.sea .sc>.nah{bottom:26px}.dive-hero .poke{bottom:128px}
+.me-sc{--grund:64px;padding-bottom:44px}.me-sc .sc>.art{top:auto;height:auto;aspect-ratio:4/3;bottom:calc(var(--grund) - 1px)}.me-sc .sc>.hills{bottom:calc(var(--grund) - 1px)}
+/* Reiterleiste schwebt, die Perle zeigt, wo man ist */
+@media(max-width:959px){.tabbar{left:12px;right:12px;bottom:calc(10px + var(--sab)*.72);max-width:520px;margin:auto;padding:8px 6px 7px;border:0;border-radius:var(--r3);box-shadow:var(--lift)}.app.tabs{padding-bottom:calc(122px + var(--sab))}
+.tperle{position:absolute;left:6px;right:6px;top:5px;height:40px;pointer-events:none;transform:translateX(calc((100% / 5) * var(--i)));transition:transform .5s cubic-bezier(.34,1.35,.5,1)}.tperle::before{content:'';position:absolute;left:10%;top:0;width:40px;height:40px;margin-left:-20px;border-radius:50%;background:radial-gradient(circle at 33% 26%,#fff 6%,var(--pearl) 44%,var(--pearl-2) 108%);box-shadow:0 5px 12px -5px #06262d73}
+.tabbar a:not(.logo){position:relative;gap:7px;padding:2px 0 3px}.tabbar .ti{padding:3px 12px}.tabbar a.on .ti{color:#a81f46}}
+@media(min-width:960px){.tperle{display:none}.tabbar{box-shadow:var(--sh)}}
+/* Tasten mit Kante */
+.b-main:not(:disabled),.fb .btn{background-image:linear-gradient(#ffffff1c,#ffffff00 58%);box-shadow:inset 0 1.5px 0 #ffffff40,0 4px 0 var(--kante,var(--brand-d)),0 16px 26px -14px color-mix(in oklab,var(--kante,var(--brand-d)) 80%,transparent)}.b-main.hued,.learn .b-main,.play[style*='--h'] .dock .b-main,.intro[style*='--h'] .b-main{--kante:var(--hue-d)}.fb .btn{--kante:color-mix(in oklab,var(--good-b) 72%,#000)}.fb.no .btn{--kante:color-mix(in oklab,var(--bad-b) 72%,#000)}
+:is(.b-main,.fb .btn):active:not(:disabled){transform:translateY(4px)!important;box-shadow:inset 0 1.5px 0 #ffffff40,0 0 0 var(--kante,var(--brand-d)),0 6px 12px -8px color-mix(in oklab,var(--kante,var(--brand-d)) 80%,transparent)}
+.b-soft,.round:not(.plain),.kopf .round{box-shadow:var(--sh)}
+/* Karten liegen knapp über dem Grund */
+.card,.links,.coach,.exq,.widget,.rule-card,.item:not(.sel),.hist a{box-shadow:var(--sh)}
+.opt{box-shadow:inset 0 0 0 1.5px var(--line),var(--sh)}.opt .ol{background:radial-gradient(circle at 34% 28%,var(--card),var(--soft) 78%)}.opt.sel .ol,.opt.ok .ol,.opt.no .ol{background-image:none}
+/* Reiterwechsel: ab- oder auftauchen */
+.view.ab{animation:abtauchen .46s var(--ease)}.view.auf{animation:auftauchen .46s var(--ease)}@keyframes abtauchen{from{opacity:0;transform:translateY(46px)}}@keyframes auftauchen{from{opacity:0;transform:translateY(-34px)}}
+@media(min-width:720px){.kopf{min-height:480px}.kopf .sc>.art{left:auto;right:0}.kopf .sc.wide>.nah.l{display:none}.kopf-u .feat-t b{font-size:2.2rem}.kopf h1{font-size:3.2rem}}
+@media(min-width:960px){.app.tabs:has(.kopf),.app.tabs:has(.me-sc){max-width:none}.page:has(>.kopf)>:not(.kopf),.prof>:not(.me){width:100%;max-width:984px;margin-inline:auto}.kopf{margin:-40px -48px 30px;padding:40px 48px 62px}.kopf-u{max-width:560px}.me-sc{width:calc(100% + 96px);margin:-40px -48px 18px;border-radius:0;height:360px}.sand{height:44px}}
+@media(max-width:719px) and (max-height:620px){.kopf{min-height:344px;--grund:128px}.dive-hero .poke{bottom:96px}.sea{--grund:96px;padding-bottom:40px}}

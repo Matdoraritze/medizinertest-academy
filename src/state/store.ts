@@ -3,6 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { lessonsOf } from '../content';
 import { gaeste, neueKarten } from '../core/album';
 import { AREA } from '../core/areas';
+import { heutige } from '../core/aussagen';
 import { getTask, hasTask } from '../core/tasks';
 import { areaProgress, detectTrap, INTERVALS, levelOf, scheduleSkill, updateSkill } from '../core/engine';
 import { DEKO_BY, dekoLock, guests, MEAL_PEARLS, owns, placed, slotsFree } from '../core/tank';
@@ -114,7 +115,7 @@ function recordOne(a: Answer, ops: db.Write[], quiet = false): Recorded {
   const { task: t, mode } = a, d = today(), now = a.at ?? Date.now();
   const opt = a.choice === null ? undefined : t.options[a.choice], ok = !!opt?.ok, trap = ok ? undefined : detectTrap(opt, a.secs, t.secs);
   const test = mode === 'test' || mode === 'exam' || mode === 'check' || mode === 'tempo' || mode === 'stress' || mode === 'finale' || mode === 'alb', xp = a.choice === null ? 0 : answerXp(ok, t.diff, test);
-  const att: Attempt = { at: now, day: d, task: t.id, area: t.area, skill: t.skill, diff: t.diff, ok, secs: Math.round(a.secs * 10) / 10, budget: t.secs, ...(trap ? { trap } : {}), mode, ...(a.conf ? { conf: a.conf } : {}) };
+  const att: Attempt = { at: now, day: d, task: t.id, area: t.area, skill: t.skill, diff: t.diff, ok, secs: Math.round(a.secs * 10) / 10, budget: t.secs, ...(trap ? { trap } : {}), mode, ...(a.conf ? { conf: a.conf } : {}), ...(a.choice !== null && a.choice >= 0 ? { c: a.choice } : {}) };
   S.attempts.push(att); ops.push({ s: 'attempts', v: att });
   const k = skillKey(t.area, t.skill), c = S.p.count, h = new Date(now).getHours(), run = ok ? c.run + 1 : 0;
   const tr = trap ? { ...S.p.traps, [trap]: { n: (S.p.traps[trap]?.n ?? 0) + 1, last: d, recent: [...(S.p.traps[trap]?.recent ?? []), now].slice(-40) } } : S.p.traps;
@@ -165,7 +166,7 @@ type Res = { area: AreaId; skill: string; ok: boolean };
 /* ── Tagesplan ── */
 export function dayInput(): DayInput {
   const oe = openExam(), de = doneExams().filter(e => e.kind !== 'single' && e.kind !== 'check');
-  return { p: S.p, day: today(), now: Date.now(), due: dueReviews(), openExam: oe && { id: oe.id, title: oe.title, mins: Math.max(1, Math.round(restSecs(oe) / 60)) }, lastExam: de[de.length - 1]?.day, recent: recentAreas() };
+  return { p: S.p, day: today(), now: Date.now(), due: dueReviews(), openExam: oe && { id: oe.id, title: oe.title, mins: Math.max(1, Math.round(restSecs(oe) / 60)) }, lastExam: de[de.length - 1]?.day, recent: recentAreas(), heute: heutige(S.p, S.attempts, today()) };
 }
 /** Der Plan von heute. Er entsteht beim ersten Blick und bleibt dann bis Mitternacht gleich. */
 export function planOf(eve: boolean): DayPlan {
@@ -283,6 +284,10 @@ export function finishExam(e: Exam): Exam {
 
 /* ── Profil ── */
 export function patch(c: Partial<Profile>) { S.p = { ...S.p, ...c }; trophies(); save([pOp()]); emit(); }
+/** Stern setzen oder entfernen */
+/** Aussagen aus „Wahr oder falsch“, Auffrischen und Abendfrage: gewusst zählt hoch, nicht gewusst beginnt von vorn */
+export function ausMerken(l: [string, boolean][]) { const aus = { ...S.p.aus }, d = today(); for (const [id, ok] of l) aus[id] = [ok ? Math.min(5, (aus[id]?.[0] ?? 0) + 1) : 0, d]; S.p = { ...S.p, aus }; }
+export function merke(id: string) { const s = S.p.stern; patch({ stern: s.includes(id) ? s.filter(x => x !== id) : [id, ...s].slice(0, 300) }); }
 export function buy(id: string): boolean {
   const i = itemOf(id), p = S.p;
   if (itemLock(p, i) || p.pearls < i.cost || (i.kind === 'defi' ? p.streak.defis >= MAX_DEFIS : p.owned.includes(id))) return false;

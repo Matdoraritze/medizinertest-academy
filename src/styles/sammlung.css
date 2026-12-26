@@ -51,7 +51,7 @@
 .placel{padding:14px 18px;border-radius:var(--r2);background:var(--card)}
 .wo-next .alts .alt{padding-inline:4px}
 .port-l .zn{margin-right:3px;color:var(--ink);font-family:var(--hd);font-style:normal;font-weight:750;font-size:1.4rem;font-variant-numeric:tabular-nums}
-.exs-l .ex:not(.full){padding:14px 18px;border-radius:0;background:var(--card)}.exs-l .ex:not(.full):nth-child(2){border-top:0;border-radius:var(--r2) var(--r2) 0 0}.exs-l .ex:last-child{border-radius:0 0 var(--r2) var(--r2)}
+.exs-l{border-radius:var(--r2);background:var(--card);overflow:hidden;box-shadow:var(--sh)}.exs-l .ex{padding:14px 18px;border-radius:0}
 /* Nachtmeer: im dunklen Modus treiben leuchtende Quallen */
 .quallen{display:none}:root[data-mode=dark] .quallen{display:block;position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none}
 .quallen svg{position:absolute;overflow:visible;animation:qualle 11s ease-in-out infinite}.qu-h{fill:#7de8ff;opacity:.14;transform:scale(1.5);transform-origin:20px 18px}.qu-s{fill:#9beeff;fill-opacity:.55;stroke:#d4f9ff;stroke-width:1}.qu-f{fill:none;stroke:#9beeff;stroke-opacity:.6;stroke-width:1.2;stroke-linecap:round}

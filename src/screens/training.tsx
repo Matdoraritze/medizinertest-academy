@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { AreaIcon, Icon, Pearl } from '../components/icons';
+import { Kopf, Weiter } from '../components/kopf';
 import { Btn, Head, Seg, Switch } from '../components/ui';
-import { Scene } from '../components/world';
 import { AREA, AREAS } from '../core/areas';
 import { TRAPS } from '../core/coach';
 import { DAILY } from '../core/game';
@@ -15,13 +15,15 @@ import { dueReviews, today, useStore } from '../state/store';
 const Row = ({ icon, t, s, to, tag }: { icon: string; t: string; s: string; to: string; tag?: string }) => <a class="alt" href={`#${to}`} data-w="see"><Icon n={icon} s={28} /><span><b>{t}</b><small>{s}</small></span>{tag && <span class="tag">{tag}</span>}<Icon n="chev" s={18} /></a>;
 export function Training() {
   const S = useStore(), { p } = S, day = today(), due = dueReviews().length, all = S.review.size, d = DAILY[fromKey(day).getDay()], done = p.dailyDone === day, k = p.kur;
-  return <div class="page train"><Head title="Training" sub="Kurze Runden für zwischendurch" />
-    <a class="feat t-day" href="#/play/daily" data-w={d.areas[0]}><Scene w={d.areas[0]} rays wide /><span class="feat-t"><b>{d.name}</b><small>{d.text}</small><span class="gain">{done ? <><Icon n="check" s={20} w={2.6} /> Heute geschafft</> : <><Pearl s={18} /> 15 Perlen</>}</span></span></a>
+  return <div class="page train"><Kopf w={d.areas[0]} title="Training" sub="Kurze Runden für zwischendurch">
+      <a class="feat t-day kopf-u" href="#/play/daily"><span class="feat-t"><b>{d.name}</b><small>{d.text}</small><span class="gain">{done ? <><Icon n="check" s={20} w={2.6} /> Heute geschafft</> : <><Pearl s={18} /> 15 Perlen</>}</span></span><Weiter /></a></Kopf>
     <section class="tg"><h2>Gegen deine Fehler</h2><div class="alts">
       <Row icon="loop" t="Fehler auffrischen" s={due ? 'Kurz bevor du sie wieder vergisst' : all ? `Heute nichts fällig, ${all} gespeichert` : 'Hier landet, was du falsch hattest'} to={due || !all ? '/play/review' : '/play/wrong'} tag={due ? `${due} fällig` : undefined} />
       <Row icon="hook" t="Fallen-Trainer" s="Falsche Antworten entlarven" to="/play/fallen" />
-      <Row icon="pill" t="Fehlerkur" s={k ? `${TRAPS[k.trap].name}, Tag ${Math.min(KUR_DAYS, k.days.length + (kurOpen(k, day) ? 1 : 0))} von ${KUR_DAYS}` : 'Fünf Tage gegen deinen häufigsten Fehler'} to="/kur" /></div></section>
+      <Row icon="pill" t="Fehlerkur" s={k ? `${TRAPS[k.trap].name}, Tag ${Math.min(KUR_DAYS, k.days.length + (kurOpen(k, day) ? 1 : 0))} von ${KUR_DAYS}` : 'Fünf Tage gegen deinen häufigsten Fehler'} to="/kur" />
+      <Row icon="star" t="Merkliste" s="Mit Stern gemerkt und zuletzt gelöst" to="/merkliste" tag={p.stern.length ? `${p.stern.length}` : undefined} /></div></section>
     <section class="tg"><h2>Tempo und Nerven</h2><div class="alts">
+      <Row icon="skip" t="Wahr oder falsch" s="Aussagen nach links oder rechts wischen" to="/play/wahr" />
       <Row icon="bolt" t="Blitzrunde" s="90 Sekunden, so viele wie möglich" to="/play/blitz" tag={p.best.blitz ? `Rekord ${p.best.blitz}` : undefined} />
       <Row icon="clock" t="Tempotraining" s="Zeitfresser erkennen und überspringen" to="/tempo" />
       <Row icon="sound" t="Stresstraining" s="Voller Saal, knappe Zeit, ruhiger Kopf" to="/play/stress" /></div></section>

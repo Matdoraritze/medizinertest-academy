@@ -1,5 +1,6 @@
 /* Elf Welten. w1 Licht, w2 Wasser, w3 Tiefe, w4 Grund; wa Akzent der Kulisse, wb heller Akzent */
 :root,[data-w=see]{--w1:#cdeef0;--w2:#4db3bd;--w3:#12707f;--w4:#07333f;--wa:#e2607c;--wb:#f6a9b4;--h:205}
+[data-w=tief]{--w1:#14697a;--w2:#0e5264;--w3:#083a4a;--w4:#04212d;--wa:#e9b23c;--wb:#ffe08f;--h:205}
 [data-w=natwi]{--w1:#cfeed9;--w2:#55b492;--w3:#1b6f5e;--w4:#0a3835;--wa:#f2c14e;--wb:#ffe08f;--h:165}
 [data-w=mednat]{--w1:#ffe0d0;--w2:#f0917d;--w3:#ae4658;--w4:#43203f;--wa:#ff6d5a;--wb:#ffc2a6;--h:20}
 [data-w=quanti]{--w1:#d5e4ff;--w2:#7f9fe6;--w3:#3858a8;--w4:#16265a;--wa:#ffcf5c;--wb:#ffe6a3;--h:262}

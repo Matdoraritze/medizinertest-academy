@@ -1,7 +1,7 @@
 import { CLAUDE } from '../lib/host';
 /** Einfache Anzeige-Einstellungen liegen im LocalStorage, damit sie vor dem ersten Bild feststehen. */
-export interface Settings { mode: 'auto' | 'light' | 'dark'; sound: boolean; motion: 'auto' | 'less'; size: 'normal' | 'gross'; timer: boolean; vibrate: boolean; /** Sicherheit abfragen */ sure: boolean; /** Wie laut Erfolge gefeiert werden */ feier: 'ruhig' | 'normal' | 'voll'; /** Klangwelt im Hintergrund */ amb: 'aus' | 'tiefe' | 'riff' | 'regen'; vol: number; /** Abends ab 21 Uhr dunkler und ruhiger */ abend: 'auto' | 'aus' }
-const KEY = 'mta.settings', DEF: Settings = { mode: 'auto', sound: true, motion: 'auto', size: 'normal', timer: true, vibrate: true, sure: true, amb: 'aus', vol: .6, abend: 'auto', feier: 'normal' };
+export interface Settings { mode: 'auto' | 'light' | 'dark'; sound: boolean; motion: 'auto' | 'less'; size: 'normal' | 'gross'; timer: boolean; vibrate: boolean; /** Sicherheit abfragen */ sure: boolean; /** Hinweis, wenn eine Aufgabe zu lange dauert */ takt: boolean; /** Wie laut Erfolge gefeiert werden */ feier: 'ruhig' | 'normal' | 'voll'; /** Klangwelt im Hintergrund */ amb: 'aus' | 'tiefe' | 'riff' | 'regen'; vol: number; /** Abends ab 21 Uhr dunkler und ruhiger */ abend: 'auto' | 'aus' }
+const KEY = 'mta.settings', DEF: Settings = { mode: 'auto', sound: true, motion: 'auto', size: 'normal', timer: true, vibrate: true, sure: true, takt: true, amb: 'aus', vol: .6, abend: 'auto', feier: 'normal' };
 let cur: Settings = DEF, eve = false; const subs = new Set<() => void>();
 try { cur = { ...DEF, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; } catch { /* Voreinstellung */ }
 const H = new Date().getHours(); eve = cur.abend !== 'aus' && (H >= 21 || H < 4);

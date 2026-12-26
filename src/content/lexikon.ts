@@ -1,12 +1,13 @@
+import { GRUND } from './grundbegriffe';
 /** Nachschlagewerk. Je Zeile: id|Art|Titel|Formel|Text|Suchwörter|siehe auch */
 export type Kind = 'f' | 'e' | 'b';
 export type Field = 'Mathematik' | 'Physik' | 'Chemie' | 'Biologie' | 'Medizin';
-export interface Entry { id: string; kind: Kind; field: Field; title: string; formula: string; body: string; words: string[]; see: string[] }
+export interface Entry { id: string; kind: Kind; field: Field; title: string; formula: string; body: string; words: string[]; see: string[]; /** Grundbegriff: erscheint im Text und in der Suche, aber nicht als Tipp unter Lösungen */ grund?: boolean }
 export const KIND: Record<Kind, string> = { f: 'Formel', e: 'Einheit', b: 'Begriff' };
 
-const parse = (field: Field, src: string): Entry[] => src.trim().split('\n').map(l => {
+const parse = (field: Field, src: string, grund?: boolean): Entry[] => src.trim().split('\n').map(l => {
   const [id, kind, title, formula, body, words = '', see = ''] = l.trim().split('|');
-  return { id, kind: kind as Kind, field, title, formula, body: body.replace(/\\n/g, '\n'), words: words.split(',').map(x => x.trim()).filter(Boolean), see: see.split(' ').filter(Boolean) };
+  return { id, kind: kind as Kind, field, title, formula, body: body.replace(/\\n/g, '\n'), words: words.split(',').map(x => x.trim()).filter(Boolean), see: see.split(' ').filter(Boolean), ...(grund ? { grund } : {}) };
 });
 
 export const LEX: Entry[] = [
@@ -220,12 +221,13 @@ praevalenz|b|Prävalenz, Inzidenz, Letalität||**Prävalenz**: Anteil der Kranke
 risiko|f|Risiko vergleichen|NNT = 1 : absolute Risikosenkung|Sinkt das Risiko von 4 % auf 3 %, sind das absolut 1 Prozentpunkt, relativ 25 % und NNT = 100: So viele müssen behandelt werden, damit eine Person profitiert.|relatives Risiko,relative Risiko,NNT,Risikoreduktion,Risikosenkung|prozentpunkt
 studie|b|Studien lesen||**Randomisiert**: zufällig zugeteilt. **Doppelblind**: Weder Teilnehmende noch Untersuchende kennen die Zuteilung. **Placebo**: Scheinmittel. Ein Zusammenhang allein beweist keine Ursache.|randomisiert,Placebo,doppelblind,verblindet|signifikanz
 signifikanz|b|Signifikanz||p < 0,05 heißt: Gäbe es keinen Unterschied, käme ein so deutliches Ergebnis in weniger als 5 % der Fälle zufällig zustande. Ob der Unterschied wichtig ist, sagt der p-Wert nicht.|signifikant,p-Wert,Konfidenzintervall|studie`),
+  ...(Object.keys(GRUND) as Field[]).flatMap(f => parse(f, GRUND[f], true)),
 ];
 export const ENTRY = new Map(LEX.map(e => [e.id, e]));
 
 const clean = (s: string) => s.replace(/[*~^\u00ad]/g, '').toLowerCase();
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const RX = LEX.map(e => ({ e, r: e.words.map(w => new RegExp(`${/^[a-zäöüß]/i.test(w) ? '(?:^|[^a-zäöüß])' : ''}${esc(clean(w))}`)) }));
+const RX = LEX.filter(e => !e.grund).map(e => ({ e, r: e.words.map(w => new RegExp(`${/^[a-zäöüß]/i.test(w) ? '(?:^|[^a-zäöüß])' : ''}${esc(clean(w))}`)) }));
 
 /** Einträge, die zu einem Text passen. Treffer im vorderen Teil und seltene Wörter zählen mehr. */
 export function lexFor(text: string, max = 3): Entry[] {

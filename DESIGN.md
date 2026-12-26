@@ -12,6 +12,15 @@ Zwei Motive kehren überall wieder und gehören nur zu dieser App:
 
 Belohnung ist immer eine **Perle**. Bestandene Lektionen reihen sich im Pfad zu einer Perlenkette.
 
+## Licht und Tiefe
+Es gibt genau **ein Licht**, es kommt von oben links. Es trifft Wasser, Meeresboden, Lotte, Perlen und Tasten gleich. Wo es nicht hinkommt, wird es dunkler, nie grau.
+
+- **Fünf Tiefen.** Jede Hauptseite beginnt randlos in ihrer eigenen Wassertiefe: Heute an der Oberfläche, Lernen im flachen Wasser, Training am Riff, Prüfung in der Tiefsee, Profil vor Lottes Bullauge. Darunter steigt der helle Grund mit einer Wellenkante auf. Wer den Reiter wechselt, taucht ab oder auf.
+- **Drei Ebenen.** Ferne, Bühne, unscharfer Vordergrund. Der Vordergrund ist nur Pflanze oder Fels am Rand und verdeckt nie Text.
+- **Wasserlicht** (`components/licht.tsx`) rechnet Lichtnetz und Strahlen live, höchstens eines je Seite, mit halber Auflösung und nur im sichtbaren Bereich. Ohne WebGL bleiben die gezeichneten Strahlen.
+- **Tasten haben eine Kante.** Der volle Knopf ist oben heller und steht auf seiner dunkleren Unterkante; beim Drücken sinkt er darauf. Nur der volle Knopf hat das.
+- **Schatten sind Wasser**, also petrol und weich, nie schwarz. Karten liegen knapp über dem Grund, die Reiterleiste schwebt.
+
 ## Übersicht
 - Jede Hauptseite beantwortet eine Frage: Heute = was jetzt, Lernen = welcher Stoff, Training = was üben, Prüfung = wie am Testtag, Profil = wo stehe ich.
 - Auf der Startseite gibt es genau einen gefüllten Knopf. Er ist auf jedem Telefon ohne Scrollen zu sehen.
@@ -41,7 +50,7 @@ Stufen: 40 / 32 / 24 / 20 / 17 / 15 / 13 px. Nichts darunter. Überschriften eng
 ## Fläche
 - Abstände: 4, 8, 12, 16, 24, 32, 48.
 - Rundungen: 12 (klein), 20 (Knopf, Kachel), 28 (Karte, Blatt). Kreise nur für Bullaugen, Perlen und runde Knöpfe.
-- Karten liegen flach auf dem Grund. Schatten bekommt nur, was wirklich schwebt: Blätter, Hinweise, Knoten im Wasser.
+- Karten liegen knapp über dem Grund, mit einem breiten, kaum sichtbaren Wasserschatten. Deutlichen Schatten bekommt nur, was wirklich schwebt: Reiterleiste, Blätter, Hinweise, Knoten im Wasser.
 - Kein Kasten im Kasten. Symbole stehen frei, ohne farbiges Quadrat dahinter.
 - Zeilenlisten liegen auf jeder Seite gleich: eine Karte, Zeilen mit Trennlinie, Symbol links, Pfeil rechts.
 
@@ -60,6 +69,9 @@ Jede Bewegung hat einen Zweck:
 | XP und Perlen fliegen in die Anzeige | zeigt, wo die Belohnung landet |
 | Balken und Ringe füllen sich beim Sichtbarwerden | lenkt den Blick auf den Wert |
 | Licht und wenige Blasen im Hintergrund | macht die Szene zum Wasser, sehr langsam, nie hinter Aufgaben |
+| Wasserlicht | macht aus der Zeichnung einen Raum; langsam, steht im Abendmodus und fehlt bei Aufgaben |
+| Reiterwechsel ab oder auf | zeigt, dass jede Hauptseite eine eigene Tiefe hat |
+| Perle in der Reiterleiste | wandert zum aktiven Reiter |
 | Bosskampf | Höhepunkt eines Pfads, darf laut sein |
 | Erklärfilm | Regler und Grafik laufen gekoppelt, man schiebt die Zeit selbst |
 | Lösungsweg in der Abbildung | jede Markierung erscheint mit dem Satz, der sie erklärt |

@@ -15,6 +15,7 @@ import { DAILY } from '../core/game';
 import { skillKey, type Mode } from '../core/model';
 import { blitzTasks, dailySteps, eveningSteps, freeSteps, reefSteps, reviewSteps, skillSteps } from '../core/rounds';
 import { history, topicSteps } from '../core/topics';
+import { getTask, hasTask } from '../core/tasks';
 import type { AreaId, Diff, Step } from '../core/types';
 import { fromKey } from '../lib/date';
 import { mark, ripple } from '../lib/fx';
@@ -39,6 +40,7 @@ function spec(kind: string, args: string[]): Spec | string {
   const p = state().p, rec = recentTemplates();
   if (kind === 'review') { const s = reviewSteps(dueReviews()); return s.length ? { steps: s, mode: 'review', title: 'Aufgefrischt!', sub: 'Richtig gelöste Aufgaben kommen erst in ein paar Tagen wieder.', back: '/', again: dueReviews().length > s.length } : 'Gerade ist nichts zur Wiederholung fällig. Schau morgen wieder vorbei.'; }
   if (kind === 'wrong') { const all = [...state().review.values()].sort((a, b) => b.wrong - a.wrong || (a.last < b.last ? 1 : -1)), s = reviewSteps(all, 20); return s.length ? { steps: s, mode: 'review', title: 'Fehler aufgearbeitet', sub: `${s.length} von ${all.length} gespeicherten Fehlern`, back: '/training' } : 'Du hast keine offenen Fehler. Stark!'; }
+  if (kind === 'stern') { const ids = p.stern.filter(hasTask).slice(0, 20); return ids.length ? { steps: ids.map(id => ({ t: 'task', task: getTask(id) })), mode: 'review', title: 'Gemerktes wiederholt', sub: 'Was sitzt, darf den Stern verlieren.', back: '/merkliste' } : 'Noch hat keine Aufgabe einen Stern.'; }
   if (kind === 'skill') { const [a, s] = args as [AreaId, string]; if (!AREA[a]) return 'Dieses Thema gibt es nicht.'; const st = skillSteps(a, s, masteryNow(p.skills[skillKey(a, s)], today()), rec); return st.length ? { steps: st, mode: 'free', title: skillName(a, s), sub: AREA[a].name, back: '/', again: true } : 'Für dieses Thema gibt es keine Einzelaufgaben.'; }
   if (kind === 'riff') { const f = fading(p, today()), st = reefSteps(f, rec); return st.length ? { steps: st, mode: 'review', title: 'Das Riff leuchtet wieder', sub: 'Aufgefrischte Themen kommen erst nach einer längeren Pause zurück.', back: '/riff', again: f.length > 4 } : 'Gerade verblasst nichts. Dein Riff ist frisch.'; }
   if (kind === 'topic') { const t = TOPIC[args[0]]; return t ? { steps: topicSteps(t, history(state().attempts)), mode: 'free', title: t.title, sub: t.subject, back: '/themen', again: true } : 'Dieses Thema gibt es nicht.'; }

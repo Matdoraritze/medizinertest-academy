@@ -1,5 +1,6 @@
 /** Teilchenlabor: die Gesetze hinter den drei Versuchen und die Aufträge dazu. Gezeichnet wird in components/labor.tsx. */
-export type LaborId = 'gas' | 'osmose' | 'gleichgewicht';
+import { AUF_ERB, AUF_STROM, type ErbS, type StromS } from './labor2';
+export type LaborId = 'gas' | 'osmose' | 'gleichgewicht' | 'strom' | 'erbgang';
 
 /* Gas im Zylinder: p · V = n · R · T, in kPa, Liter, Mol und Kelvin */
 export const R = 8.314;
@@ -43,7 +44,8 @@ export function ggwSchritt(m: { dim: number; mono: number }, s: GgwS, dt: number
 /* Aufträge: erst vorhersagen, dann läuft der Versuch, dann die Erklärung. Die erste Antwort ist richtig. */
 export interface Auftrag<S> { von: S; zu: S; q: string; opts: [string, string, string, string]; ex: string }
 const g = (o: Partial<GasS>): GasS => ({ ...GAS, ...o }), o = (stoff: Stoff, c: number): OsmS => ({ stoff, c }), k = (a: Partial<GgwS>): GgwS => ({ ...GGW, ...a });
-export const AUFTRAEGE: { gas: Auftrag<GasS>[]; osmose: Auftrag<OsmS>[]; gleichgewicht: Auftrag<GgwS>[] } = {
+export const AUFTRAEGE: { gas: Auftrag<GasS>[]; osmose: Auftrag<OsmS>[]; gleichgewicht: Auftrag<GgwS>[]; strom: Auftrag<StromS>[]; erbgang: Auftrag<ErbS>[] } = {
+  strom: AUF_STROM, erbgang: AUF_ERB,
   gas: [
     { von: g({ T: 200 }), zu: g({ T: 400 }), q: 'Der Kolben sitzt fest. Du erwärmst von 200 K auf 400 K. Was macht der Druck?', opts: ['Er verdoppelt sich.', 'Er vervierfacht sich.', 'Er bleibt gleich.', 'Er halbiert sich.'], ex: 'Bei festem Volumen gilt p ~ T. Doppelte Temperatur in **Kelvin**, doppelter Druck.' },
     { von: g({ T: 300 }), zu: g({ T: 327 }), q: 'Der Kolben sitzt fest. Du erwärmst von 27 °C auf 54 °C. Um wie viel steigt der Druck?', opts: ['Um 9 %', 'Um 100 %', 'Um 27 %', 'Um 54 %'], ex: 'Die Gasgesetze rechnen in Kelvin: von 300 K auf 327 K sind es nur 9 % mehr. Wer in °C rechnet, tappt in die Falle.' },
@@ -72,4 +74,6 @@ export const LABORE: { id: LaborId; n: string; title: string; sub: string; pract
   { id: 'gas', n: 'Gas', title: 'Gas im Zylinder', sub: 'Druck, Volumen, Temperatur', practice: '/play/skill/natwi/phasen', label: 'Phasen und Lösungen üben' },
   { id: 'osmose', n: 'Osmose', title: 'Zelle in Lösung', sub: 'Isoton, hypoton, hyperton', practice: '/play/skill/natwi/zelle', label: 'Zellbiologie üben' },
   { id: 'gleichgewicht', n: 'Gleichgewicht', title: 'Chemisches Gleichgewicht', sub: 'Dem Zwang ausweichen', practice: '/play/skill/natwi/reaktion', label: 'Reaktionen üben' },
+  { id: 'strom', n: 'Strom', title: 'Stromkreis', sub: 'Lampen in Reihe und parallel', practice: '/play/skill/natwi/elektro', label: 'Strom und Gase üben' },
+  { id: 'erbgang', n: 'Erbgang', title: 'Erbgang', sub: 'Eltern wählen, Kinder vorhersagen', practice: '/play/skill/natwi/genetik', label: 'Genetik üben' },
 ];

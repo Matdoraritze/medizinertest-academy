@@ -20,6 +20,8 @@ import { Icon } from './icons';
 import { Lotte } from './lotte';
 import { Clock, Figures, GridBoard, Persons, useCountdown } from './memo';
 import { inline } from './rich';
+import { Stern } from './stern';
+import { Takt, useTakt } from './takt';
 import { Solution, TaskView } from './task';
 import { Bar, Btn, Sheet } from './ui';
 
@@ -75,18 +77,19 @@ export function Practice({ steps: init, mode, onDone, onExit, timed, hue, calm, 
   useEffect(() => { const k = (e: KeyboardEvent) => { if (quit || s.t !== 'task') return; const f = ask && !fb && choice !== null && !e.metaKey && !e.ctrlKey && !e.altKey ? 'gus'.indexOf(e.key.toLowerCase()) : -1; if (f >= 0) { e.preventDefault(); check(f + 1 as Conf); return; } if (e.key !== 'Enter') return; const el = e.target as HTMLElement; if (el.closest('.dock,.fb,.sheet,.tipb')) return; e.preventDefault(); if (fb) next(); else check(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); });
   useEffect(() => { if (!fb) return; sheet.current?.focus({ preventScroll: true }); if (fb.ok) { ripple(document.querySelector('.opt.ok'), 'good'); fly(document.querySelector('.opt.ok .ol'), document.querySelector('.playbar .bar'), { ms: 820 }); } }, [fb]);
   const left = useCountdown(s.t === 'task' ? s.task.secs : 1, !!timed && s.t === 'task' && !fb, () => check(undefined, true), i);
+  const spaet = useTakt(`${i}`, s.t === 'task' ? s.task.secs : 999, s.t === 'task' && !s.filler && !timed && !calm && !fb);
   const solve = s.t === 'task' && !timed && !s.filler ? stepsOf(s.task) : null;
   const tag = s.t === 'task' && (s.again ? <span class="tag">Noch einmal</span> : s.back ? <span class="tag">Rückblick</span> : s.filler ? <span class="tag">Ablenkung</span> : null);
   return (
     <div class={`play ${fb ? 'has-fb' : ''}`} style={hued(hue)}>
       <PlayBar h="Üben" v={budget ? 1 - all / budget : (i + (fb ? 1 : 0)) / steps.length} onQuit={() => setQuit(true)}>{!calm && <Kombo n={run.current} />}{budget > 0 ? <Clock left={all} /> : timed && s.t === 'task' && !fb && <Clock left={left} />}</PlayBar>
       <main class="play-main" key={i}>
-        {tag && <div class="tagline">{tag}</div>}
+        {tag && <div class="tagline">{tag}</div>}<Takt da={spaet && !fb} text="Im Test würdest du jetzt markieren und weitergehen." />
         {s.t === 'task' ? <><TaskView task={s.task} choice={choice} choose={setChoice} solved={!!fb} />{solve && !fb && (tip ? <div class="tipbox"><b>{solve.steps[0].label && !solve.steps[0].text.startsWith(solve.steps[0].label) ? `${solve.steps[0].label}: ` : ''}</b>{inline(solve.steps[0].text)}<small>Jetzt du: Wie geht es weiter?</small></div> : <button type="button" class="tipb" onClick={() => { play('bubble'); setTip(true); }}><Icon n="bulb" s={20} /> Ersten Schritt zeigen</button>)}</> : <Memo s={s} onDone={(r, x) => { if (r) { res.current.push(r); xp.current += x; } next(); }} mode={mode} />}
       </main>
       {s.t === 'task' && !fb && (ask ? <div class={`dock sure ${choice === null ? 'wait' : ''}`}>{choice === null ? <Btn full disabled>Antwort wählen</Btn> : <div class="surew" role="group" aria-label="Antwort prüfen: Wie sicher bist du?"><small>Wie sicher bist du?</small><div>{SURE.map(([c, l, n]) => <button type="button" key={c} class={`btn sb s${c}`} onClick={() => check(c)}><Icon n={n} s={20} w={2.4} />{l}</button>)}</div></div>}</div> : <div class="dock"><Btn full disabled={choice === null} onClick={() => check()}>Prüfen</Btn></div>)}
       {fb && s.t === 'task' && <div class={`fb ${fb.ok ? 'ok' : 'no'}`} role="status" tabIndex={-1} ref={sheet}>
-        <div class="fb-in"><div class="fb-h"><span class="fb-ic"><Icon n={fb.ok ? 'check' : 'x'} s={22} w={3} /></span><h2>{fb.line}</h2>{fb.xp > 0 && <span class="xp">+{fb.xp} XP</span>}</div>{fb.sub && <p class="fb-sub">{fb.sub}</p>}
+        <div class="fb-in"><div class="fb-h"><span class="fb-ic"><Icon n={fb.ok ? 'check' : 'x'} s={22} w={3} /></span><h2>{fb.line}</h2>{fb.xp > 0 && <span class="xp">+{fb.xp} XP</span>}<Stern id={s.task.id} /></div>{fb.sub && <p class="fb-sub">{fb.sub}</p>}
           {fb.back && <Comeback area={s.task.area} kind={kindOf(s.task.skill)} />}
           <Solution task={s.task} choice={choice} />
           {fb.trap && <div class="trap"><Me mood="think" size={54} /><p><b>{TRAPS[fb.trap].name}.</b> {inline(TRAPS[fb.trap].fix)}</p></div>}
@@ -104,7 +107,7 @@ export function Memo({ s, onDone, mode }: { s: Step; onDone: (r: Res | null, xp:
 }
 
 /** Blättern durch zusammenhängende Aufgaben: Überspringen, Markieren, Zurückgehen */
-export function Pager({ tasks, cur, setCur, ans, choose, mark, toggle, end, endLabel }: { tasks: Task[]; cur: number; setCur: (i: number) => void; ans: (number | undefined)[]; choose?: (i: number) => void; mark: boolean[]; toggle: () => void; end: () => void; endLabel: string }) {
+export function Pager({ spaet, tasks, cur, setCur, ans, choose, mark, toggle, end, endLabel }: { /** Diese Aufgabe dauert schon zu lange */ spaet?: boolean; tasks: Task[]; cur: number; setCur: (i: number) => void; ans: (number | undefined)[]; choose?: (i: number) => void; mark: boolean[]; toggle: () => void; end: () => void; endLabel: string }) {
   const [grid, setGrid] = useState(false), strip = useRef<HTMLDivElement>(null), t = tasks[cur], was = useRef(cur), dir = cur > was.current ? 'fwd' : cur < was.current ? 'bwd' : '';
   const swipe = useSwipe({ left: cur < tasks.length - 1 ? () => setCur(cur + 1) : undefined, right: cur ? () => setCur(cur - 1) : undefined });
   useEffect(() => { was.current = cur; }, [cur]);
@@ -113,8 +116,8 @@ export function Pager({ tasks, cur, setCur, ans, choose, mark, toggle, end, endL
   const cls = (i: number) => `${ans[i] !== undefined ? 'a' : ''} ${mark[i] ? 'm' : ''} ${i === cur ? 'c' : ''}`;
   return <>
     <div class="strip-w"><div class="strip" ref={strip}>{tasks.map((x, i) => <button type="button" key={x.id} class={cls(i)} aria-label={`Aufgabe ${i + 1}${ans[i] !== undefined ? ', beantwortet' : ''}${mark[i] ? ', markiert' : ''}`} aria-current={i === cur ? 'step' : undefined} onClick={() => setCur(i)}>{i + 1}</button>)}</div>{tasks.length > 8 && <button type="button" class="round plain" aria-label="Übersicht" onClick={() => setGrid(true)}><Icon n="grid" s={20} /></button>}</div>
-    <main class={`play-main ${dir}`} key={t.id} ref={swipe}><TaskView task={t} choice={ans[cur] ?? null} choose={choose} /></main>
-    <div class="dock pager"><button type="button" class="round" aria-label="Vorige Aufgabe" disabled={!cur} onClick={() => setCur(cur - 1)}><Icon n="left" /></button><button type="button" class={`round ${mark[cur] ? 'on' : ''}`} aria-pressed={mark[cur]} aria-label="Zum späteren Ansehen markieren" onClick={toggle}><Icon n="bookmark" s={20} fill={mark[cur]} /></button>{cur < tasks.length - 1 ? <Btn full onClick={() => setCur(cur + 1)}>{ans[cur] === undefined && choose ? 'Überspringen' : 'Weiter'}</Btn> : <Btn full onClick={end}>{endLabel}</Btn>}</div>
+    <main class={`play-main ${dir}`} key={t.id} ref={swipe}><Takt da={!!spaet} text={mark[cur] ? 'Schon markiert. Geh weiter und komm später zurück.' : 'Das dauert lange. Markieren und weiter?'} /><TaskView task={t} choice={ans[cur] ?? null} choose={choose} /></main>
+    <div class="dock pager"><button type="button" class="round" aria-label="Vorige Aufgabe" disabled={!cur} onClick={() => setCur(cur - 1)}><Icon n="left" /></button><button type="button" class={`round ${mark[cur] ? 'on' : spaet ? 'ruf' : ''}`} aria-pressed={mark[cur]} aria-label="Zum späteren Ansehen markieren" onClick={toggle}><Icon n="bookmark" s={20} fill={mark[cur]} /></button>{cur < tasks.length - 1 ? <Btn full onClick={() => setCur(cur + 1)}>{ans[cur] === undefined && choose ? 'Überspringen' : 'Weiter'}</Btn> : <Btn full onClick={end}>{endLabel}</Btn>}</div>
     {grid && <Sheet label="Aufgabenübersicht" onClose={() => setGrid(false)}><h2>Übersicht</h2><div class="ov">{tasks.map((x, i) => <button type="button" key={x.id} class={cls(i)} onClick={() => { setCur(i); setGrid(false); }}>{i + 1}</button>)}</div><p class="mut ov-l"><i class="a" /> beantwortet <i class="m" /> markiert <i /> offen</p><Btn full kind="soft" onClick={() => { setGrid(false); end(); }}>{endLabel}</Btn></Sheet>}
   </>;
 }

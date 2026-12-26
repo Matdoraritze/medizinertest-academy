@@ -1,10 +1,11 @@
 import type { ComponentChildren } from 'preact';
 import type { AreaId } from '../core/types';
+import { Licht } from './licht';
 import { px } from './ui';
 
 /** Elf Unterwasserwelten, eine je Lernbereich, dazu der offene See. Farben kommen aus styles/worlds.css (data-w). */
-export type WorldId = AreaId | 'see';
-export const WORLD: Record<WorldId, string> = { natwi: 'Algenwald', mednat: 'Korallengarten', quanti: 'Basaltsäulen', fakten: 'Schiffswrack', text: 'Versunkene Bibliothek', diagramme: 'Sonnenbucht', arith: 'Kristallgrotte', muster: 'Seerosenteich', schlauch: 'Röhrenfeld', figuren: 'Scherbenhügel', konz: 'Schwarmriff', see: 'Freiwasser' };
+export type WorldId = AreaId | 'see' | 'tief';
+export const WORLD: Record<WorldId, string> = { natwi: 'Algenwald', mednat: 'Korallengarten', quanti: 'Basaltsäulen', fakten: 'Schiffswrack', text: 'Versunkene Bibliothek', diagramme: 'Sonnenbucht', arith: 'Kristallgrotte', muster: 'Seerosenteich', schlauch: 'Röhrenfeld', figuren: 'Scherbenhügel', konz: 'Schwarmriff', see: 'Freiwasser', tief: 'Tiefsee' };
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 /** Alge: Stiel mit wechselnden Blättern */
@@ -21,11 +22,19 @@ function Coral({ x, y, h, c, a = 0, w = 13 }: { x: number; y: number; h: number;
   grow(x, y, h * .42, a, 0);
   return <g fill="none" class={`${c}s`} stroke-linecap="round">{seg.map(([d, i]) => <path d={d} stroke-width={r1(w * .74 ** i)} />)}</g>;
 }
-const Rock = ({ d, c }: { d: string; c: string }) => <path class={c} d={d} />;
+const Rock = ({ d, c }: { d: string; c: string }) => <path class={`${c} fels`} d={d} />;
 /** Kleiner Fisch, schaut nach links */
 export const Fish = ({ x, y, s = 1, c, flip }: { x: number; y: number; s?: number; c: string; flip?: boolean }) => <g class="fl"><g class={c} transform={`translate(${x} ${y}) scale(${flip ? -s : s} ${s})`}><path d="M-17 0C-11-9 4-10 13-1.500L23-9c1.600 5 1.600 13 0 18L13 1.500C4 10-11 9-17 0Z" /><circle cx="-9" cy="-1.800" r="1.900" class="kw" /></g></g>;
 
 const ART: Record<WorldId, () => ComponentChildren> = {
+  tief: () => <>
+    <path class="k1" d="M0 300V208c44-34 92-20 128-32s54-44 92-30 62 44 100 30 60-18 80-6v130Z" /><Rock c="k2" d="M0 300v-54c50-26 96-8 150-14s96-22 150-6 70 10 100-2v76Z" />
+    <path class="kegel" d="M168 164 44 300h176l-26-128Z" /><path class="kegel" d="M232 164 356 300H200l8-128Z" />
+    <path class="k4s" d="M200-20v96" stroke-width="5" fill="none" /><path class="k4" d="M182 70h36l8 18h-52Z" />
+    <path class="ka" d="M200 82c37 0 62 25 62 58 0 27-14 45-34 53h-56c-20-8-34-26-34-53 0-33 25-58 62-58Z" /><path class="kw" opacity=".32" d="M160 108c10-14 26-20 42-19-20 5-34 18-40 38-6-4-6-12-2-19Z" /><path class="k4" opacity=".22" d="M262 140c0 27-14 45-34 53h-56c-8-3-15-8-20-14 40 14 88 4 106-54 3 5 4 10 4 15Z" />
+    <circle class="k4" cx="200" cy="136" r="33" /><circle class="kl" cx="200" cy="136" r="26" /><path class="kw" opacity=".75" d="M184 128a20 20 0 0 1 17-12" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" />
+    <path class="k4" d="M150 192h100l6 14H144Z" /><circle class="kl" cx="166" cy="172" r="9" /><circle class="kl" cx="234" cy="172" r="9" />
+    <Rock c="k3" d="M0 300v-22c66-20 130-6 200-6s132-18 200-2v30Z" /></>,
   natwi: () => <>
     <Kelp x={62} h={250} c="k1" k={1.1} n={8} /><Kelp x={150} h={205} c="k1" k={.9} /><Kelp x={258} h={262} c="k1" k={1.1} n={8} /><Kelp x={344} h={220} c="k1" />
     <Rock c="k2" d="M0 300V252c40-22 88-18 128-4s78 14 120-4 100-14 152 6v50Z" /><Kelp x={96} h={190} c="k2" k={1.15} /><Kelp x={312} h={206} c="k2" k={1.2} n={8} />
@@ -82,9 +91,21 @@ const ART: Record<WorldId, () => ComponentChildren> = {
     <Rock c="k3" d="M0 300v-24c70-20 130-10 200-6s140-14 200-4v34Z" /><g transform="translate(6 -34)"><path class="ka" d="M96 292c-2-20 10-36 28-36s30 16 28 36Z" /><path class="kbs" d="M112 288c-2-12 0-20 4-28M124 288v-30M136 288c2-12 0-20-4-28" fill="none" stroke-width="4" stroke-linecap="round" /></g></>,
 };
 /** Zeichnung einer Welt, füllt ihren Behälter; der Boden bleibt immer sichtbar */
-export function Scene({ w, cls, rays, wide, children }: { w: WorldId; cls?: string; rays?: boolean; wide?: boolean; children?: ComponentChildren }) {
-  return <div class={`sc ${wide ? 'wide' : ''} ${cls ?? ''}`} data-w={w} aria-hidden="true">{wide && <Quallen />}{wide && <svg class="hills" viewBox="0 0 400 100" preserveAspectRatio="none"><path class="k1" d="M0 100V34C50 10 96 14 150 30s100 22 150-4 80-14 100-8v82Z" /><path class="k2" d="M0 100V62c60-22 110-18 170-6s150 12 230-10v54Z" /><path class="k3" d="M0 100V82c70-14 130-8 200-4s140-10 200-4v26Z" /></svg>}<svg class="art" viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice">{ART[w]()}</svg>{rays && <Rays />}{children}</div>;
+/** Unscharfer Vordergrund am Rand: Er macht aus dem Bild einen Raum */
+const NAH: Partial<Record<WorldId, ComponentChildren>> = {
+  mednat: <><Coral x={18} y={320} h={210} c="k4" a={.12} w={20} /><Coral x={388} y={326} h={190} c="k4" a={-.2} w={20} /></>,
+  quanti: <><path class="k4" d="M-20 320V214l14-8h34l12 8v106ZM36 320v-58l12-7h28l10 7v58ZM352 320v-90l14-8h40v98Z" /></>,
+  figuren: <><path class="k4" d="M-20 320 6 226l34 40 18-26 26 80ZM330 320l26-70 20 26 34-62v106Z" /></>,
+  schlauch: <><Kelp x={10} y={330} h={150} c="k4" k={1.4} n={5} /><Kelp x={394} y={334} h={190} c="k4" k={1.4} n={6} /><path class="k4" d="M-10 320v-30c30-14 60-12 80 30ZM330 320c18-34 50-38 80-28v28Z" /></>,
+  arith: <><path class="k4" d="M-20 320 2 218l22 34 14 68ZM36 320l16-50 16 50ZM356 320l18-86 32 40v46Z" /></>,
+};
+const nah = (w: WorldId) => NAH[w] ?? <><Kelp x={14} y={330} h={210} c="k4" k={1.5} n={6} /><Kelp x={390} y={334} h={176} c="k4" k={1.5} n={5} /><path class="k4" d="M-10 320v-34c30-18 70-16 96 34ZM300 320c22-40 66-46 110-30v30Z" /></>;
+interface SceneP { w: WorldId; cls?: string; rays?: boolean; wide?: boolean; /** Licht aus der Grafikkarte und unscharfer Vordergrund: nur für den Kopf einer Hauptseite */ licht?: { boden?: number; netz?: number; strahl?: number; still?: boolean }; children?: ComponentChildren }
+export function Scene({ w, cls, rays, wide, licht, children }: SceneP) {
+  return <div class={`sc ${wide ? 'wide' : ''} ${cls ?? ''}`} data-w={w} aria-hidden="true">{wide && <Quallen />}{wide && <svg class="hills" viewBox="0 0 400 100" preserveAspectRatio="none"><path class="k1" d="M0 100V34C50 10 96 14 150 30s100 22 150-4 80-14 100-8v82Z" /><path class="k2" d="M0 100V62c60-22 110-18 170-6s150 12 230-10v54Z" /><path class="k3" d="M0 100V82c70-14 130-8 200-4s140-10 200-4v26Z" /></svg>}<svg class="art" viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice">{ART[w]()}</svg>{licht ? <><i class="tiefe" /><Licht {...licht} /><svg class="nah l" viewBox="0 0 200 300" preserveAspectRatio="xMinYMax slice">{nah(w)}</svg><svg class="nah r" viewBox="200 0 200 300" preserveAspectRatio="xMaxYMax slice">{nah(w)}</svg></> : rays && <Rays />}{children}</div>;
 }
+/** Kante, mit der der helle Grund unter einer Szene aufsteigt */
+export const Sand = () => <svg class="sand" viewBox="0 0 400 34" preserveAspectRatio="none" aria-hidden="true"><path class="sand-b" d="M0 34V20C46 4 96 2 150 12s92 14 146 2 78-12 104-6v26Z" /><path class="sand-f" d="M0 34V27C52 12 104 10 158 19s96 12 148 1 70-10 94-5v19Z" /></svg>;
 /** Leuchtende Quallen: nur im Nachtmeer (dunkler Modus) zu sehen */
 const Quallen = () => <span class="quallen">{[0, 1, 2].map(i => <svg key={i} viewBox="0 0 40 60" class={`qu${i}`}><ellipse class="qu-h" cx="20" cy="18" rx="19" ry="17" /><path class="qu-s" d="M4 19C4 8 11 3 20 3s16 5 16 16c-4 4-8-1-12 2s-6-1-10 1-7-3-10-3Z" /><path class="qu-f" d="M9 22q-4 8 0 15t-1 15M17 23q4 9 0 17t2 17M25 23q-4 8 0 16t-1 13M32 21q4 8 0 14t1 11" /></svg>)}</span>;
 /** Lichtbahnen von der Oberfläche, sehr langsam */

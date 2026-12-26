@@ -2,6 +2,7 @@ import type { Body } from '../lib/gl3d';
 import { add, ball, both, cross, dot, flip, grow, half, join, len, melt, minus, mixv, mul, net, norm, pipe, sBall, sCone, sEgg, shell, skin, sPath, sub, tube, uni, type Geo, type Sdf, type V3 } from '../lib/mesh';
 import { Rng } from '../lib/rng';
 import type { ModellId } from './modelle';
+import { auge, blaeschen, lunge, nephron, niere, ohr } from './modell-organe';
 
 /** Die Formen der 3D-Modelle. Moleküle folgen echten Winkeln und Abständen (in Ångström), Zelle und Herz sind Schemata mit richtiger Lage. */
 export interface Marke { at: V3; t: string; part?: string }
@@ -181,7 +182,7 @@ const lager = new Map<string, Form>();
 /** Baut ein Modell beim ersten Ansehen und merkt es sich */
 export function form(id: ModellId, tab: string, raum = false): Form {
   const k = `${id}/${tab}/${raum}`; let f = lager.get(k); if (f) return f;
-  f = id === 'zelle' ? zelle() : id === 'herz' ? herz() : id === 'dna' ? dna() : id === 'glucose' ? molForm(molekuel(`glc-${tab}`), raum) : id === 'spiegel' ? molForm(molekuel(tab === 'd' ? 'd-ala' : 'l-ala'), raum) : molForm(molekuel(tab), raum);
+  f = id === 'auge' ? auge() : id === 'ohr' ? ohr() : id === 'niere' ? (tab === 'e' ? nephron() : niere()) : id === 'lunge' ? (tab === 'b' ? blaeschen() : lunge()) : id === 'zelle' ? zelle() : id === 'herz' ? herz() : id === 'dna' ? dna() : id === 'glucose' ? molForm(molekuel(`glc-${tab}`), raum) : id === 'spiegel' ? molForm(molekuel(tab === 'd' ? 'd-ala' : 'l-ala'), raum) : molForm(molekuel(tab), raum);
   lager.set(k, f); return f;
 }
 /** Schwerpunkt eines Teils, damit es nach vorn gedreht werden kann */

@@ -29,7 +29,7 @@ export const MORPHS: Record<string, Pal> = {
 const Gill = ({ x, y, a, len, p, i }: { x: number; y: number; a: number; len: number; p: Pal; i: number }) => (
   <g transform={`translate(${x} ${y}) rotate(${a})`}><g class="gill" style={{ animationDelay: `${i * -.37}s` }}>
     {[.34, .56, .78].map((t, k) => <path key={k} d={`M0 ${-len * t}l${-11 + k * 1.500} -6M0 ${-len * t}l${11 - k * 1.500} -6`} stroke={p.barb} stroke-width="6" stroke-linecap="round" />)}
-    <path d={`M0 4V${-len}`} stroke={p.gill} stroke-width="8.500" stroke-linecap="round" />
+    <path d={`M0 4V${-len}`} stroke={p.gill} stroke-width="8.500" stroke-linecap="round" /><path d={`M-2 0V${-len + 3}`} stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".34" />
   </g></g>
 );
 /** Größe im Bild je Entwicklungsstufe: Ei, Larve, Larve mit Vorderbeinen, Jungtier, ausgewachsen */
@@ -49,31 +49,32 @@ export function Lotte({ mood = 'happy', morph = 'rosa', item = 'ohne', size = 12
   const mouth = { happy: <path d="M83 101q17 15 34 0" />, think: <path d="M91 104q9 4 18-2" />, wow: <path d="M91 104q9-6 18 0c3 14-21 14-18 0Z" fill="#8A2B45" />, joy: <><path d="M84 99q16-3 32 0c0 22-32 22-32 0Z" fill="#8A2B45" /><path d="M91 111q9-5 18 0-9 7-18 0Z" fill="#F08BA3" stroke="none" /></>, sad: <path d="M88 110q12-10 24 0" />, sleep: <path d="M93 104q7 5 14 0" />, focus: <path d="M88 105q12 5 24-1" /> }[mood];
   const gills = <><Gill x={48} y={98} a={-104} len={35 * gl} p={p} i={0} /><Gill x={46} y={80} a={-74} len={40 * gl} p={p} i={1} /><Gill x={56} y={63} a={-46} len={36 * gl} p={p} i={2} />
     <Gill x={152} y={98} a={104} len={35 * gl} p={p} i={3} /><Gill x={154} y={80} a={74} len={40 * gl} p={p} i={4} /><Gill x={144} y={63} a={46} len={36 * gl} p={p} i={5} /></>;
-  const face = <><path d="M100 42c43 0 68 22 68 49 0 28-28 43-68 43S32 119 32 91c0-27 25-49 68-49Z" fill={body} />
-      <path d="M40 112c12 15 34 22 60 22s48-7 60-22c-14 10-36 14-60 14s-46-4-60-14Z" fill={p.shade} opacity=".55" />
+  const kopf = 'M100 42c43 0 68 22 68 49 0 28-28 43-68 43S32 119 32 91c0-27 25-49 68-49Z', face = <><path d={kopf} fill={body} />
+      <path d="M40 112c12 15 34 22 60 22s48-7 60-22c-14 10-36 14-60 14s-46-4-60-14Z" fill={p.shade} opacity=".4" /><path d={kopf} fill={`url(#l${id})`} /><path d="M160 74c10 30-14 52-52 56" fill="none" stroke="#bff3f4" stroke-width="3.500" stroke-linecap="round" opacity=".38" /><ellipse cx="68" cy="60" rx="17" ry="8" transform="rotate(-27 68 60)" fill="#fff" opacity=".42" />
       {p.spots && <g fill={p.spots} opacity=".75"><circle cx="70" cy="60" r="4" /><circle cx="84" cy="53" r="2.600" /><circle cx="126" cy="57" r="4.500" /><circle cx="141" cy="67" r="2.800" /><circle cx="107" cy="50" r="2.400" /><circle cx="59" cy="72" r="2.400" />{!larva && <><circle cx="78" cy="152" r="2.600" /><circle cx="124" cy="158" r="3" /></>}</g>}
-      <ellipse cx="54" cy="105" rx="10" ry="6" fill={p.cheek} opacity=".65" /><ellipse cx="146" cy="105" rx="10" ry="6" fill={p.cheek} opacity=".65" />
+      <ellipse cx="54" cy="105" rx="13" ry="8.500" fill={`url(#w${id})`} /><ellipse cx="146" cy="105" rx="13" ry="8.500" fill={`url(#w${id})`} /><g fill={p.line} opacity=".45"><circle cx="95" cy="93" r="1.500" /><circle cx="105" cy="93" r="1.500" /></g>
       {eye(-1)}{eye(1)}
       <g stroke={p.line} stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round">{mouth}{mood === 'sad' && <path d="M56 73l16-5M144 73l-16-5" />}{mood === 'focus' && <path d="M57 72l19 5M143 72l-19 5" />}{think && <path d="M56 70q10-6 19-2M126 65q10-4 18 4" />}</g></>;
   const dark = split ? '#4A4660' : undefined, zzz = mood === 'sleep' && <g class="zzz" fill={p.line} font-family="Gabarito Variable, sans-serif" font-weight="700"><text x="158" y="48" font-size="20">z</text><text x="172" y="30" font-size="14">z</text></g>;
-  const defs = split && <defs><linearGradient id={`s${id}`} gradientUnits="userSpaceOnUse" x1="99.500" x2="100.500" y1="0" y2="0"><stop offset="0" stop-color="#FBE1E0" /><stop offset="1" stop-color="#4A4660" /></linearGradient></defs>;
+  const defs = <defs><radialGradient id={`l${id}`} cx=".34" cy=".2" r=".95"><stop offset="0" stop-color="#fff" stop-opacity=".55" /><stop offset=".42" stop-color="#fff" stop-opacity="0" /><stop offset=".72" stop-color={p.line} stop-opacity="0" /><stop offset="1" stop-color={p.line} stop-opacity=".34" /></radialGradient><radialGradient id={`w${id}`}><stop offset="0" stop-color={p.cheek} stop-opacity=".95" /><stop offset="1" stop-color={p.cheek} stop-opacity="0" /></radialGradient>
+    <radialGradient id={`g${id}`} cx=".36" cy=".3" r=".75"><stop offset="0" stop-color="#f4ffff" stop-opacity=".5" /><stop offset=".62" stop-color="#c9eef1" stop-opacity=".26" /><stop offset="1" stop-color="#2f93a3" stop-opacity=".62" /></radialGradient>{split && <linearGradient id={`s${id}`} gradientUnits="userSpaceOnUse" x1="99.500" x2="100.500" y1="0" y2="0"><stop offset="0" stop-color="#FBE1E0" /><stop offset="1" stop-color="#4A4660" /></linearGradient>}</defs>;
   if (egg) return (
     <svg ref={ref} class={`lotte egg ${still ? 'still' : ''} m-${mood}`} width={size} height={size} viewBox="0 0 200 200" role="img" aria-label="Lotte, noch im Ei">
       {defs}<path d="M14 190q36-26 92-22t82 20q-44 14-92 10t-82-8Z" fill="#2f8f72" /><path d="M24 189q70-16 150-2" stroke="#7ccbaa" stroke-width="3" fill="none" stroke-linecap="round" />
-      <circle cx="100" cy="98" r="82" fill="#bfe6ea" opacity=".62" /><circle cx="100" cy="98" r="82" fill="none" stroke="#6fb4bf" stroke-width="3" /><circle cx="100" cy="99" r="64" fill="#e9fafa" opacity=".7" />
+      <ellipse cx="102" cy="184" rx="52" ry="7" fill="#04212d" opacity=".28" /><circle cx="100" cy="98" r="82" fill="#bfe6ea" opacity=".5" /><circle cx="100" cy="99" r="66" fill="#f1fdfd" opacity=".55" /><circle cx="100" cy="98" r="82" fill={`url(#g${id})`} /><circle cx="100" cy="98" r="81" fill="none" stroke="#e8feff" stroke-width="2" opacity=".75" />
       <g class="curl"><path d="M64 122c10 30 60 36 78 8 8-13 4-28-6-32" stroke={p.shade} stroke-width="20" fill="none" stroke-linecap="round" opacity=".5" /><path d="M64 120c10 28 58 34 74 8 7-12 4-24-4-28" stroke={split ? '#6A6480' : p.body} stroke-width="13" fill="none" stroke-linecap="round" />
         <g transform="translate(97 98) scale(.6) translate(-100 -90)">{gills}{face}</g></g>
-      <path d="M44 66q12-26 40-34" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" opacity=".9" /><circle cx="38" cy="84" r="4" fill="#fff" opacity=".9" />{zzz}
+      <path d="M42 70q11-29 42-37" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round" opacity=".92" /><circle cx="36" cy="86" r="4.500" fill="#fff" opacity=".9" /><path d="M160 122q-10 28-38 40" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".45" />{zzz}
     </svg>
   );
   return (
     <svg ref={ref} class={`lotte ${still ? 'still' : ''} m-${mood}`} width={size} height={size} viewBox="0 0 200 200" role="img" aria-label="Lotte, das Axolotl">
-      {defs}<g transform={step < 4 ? `translate(100 190) scale(${SIZE[step]}) translate(-100 -190)` : undefined}>
+      {defs}{!larva && <ellipse cx="104" cy="191" rx="46" ry="6" fill="#04212d" opacity=".2" />}<g transform={step < 4 ? `translate(100 190) scale(${SIZE[step]}) translate(-100 -190)` : undefined}>
       {larva ? <g class="tail"><path d="M72 128c-6 40 16 66 54 66 40 0 68-26 62-70-2-10-14-8-18 2-6 16-18 26-32 22-8-3-8-12-8-22Z" fill={p.shade} opacity=".6" /><path d="M76 122c-6 34 10 58 44 60 30 2 52-16 56-44-14 18-34 24-46 14-7-6-6-18-6-30Z" fill={split ? '#6A6480' : p.body} /><path d="M86 136c-2 18 6 32 22 38-6-12-6-24-4-38Z" fill={p.belly} opacity=".9" /></g>
         : <g class="tail"><path d="M116 170c30 12 66-2 66-38 0-20-22-24-28-8-5 15-16 22-36 20Z" fill={p.shade} /><path d="M124 162c24 7 48-4 50-30 0-9-10-11-13-2-6 17-20 24-37 23Z" fill={split ? '#6A6480' : p.body} /></g>}
       {gills}
       {!larva && <><g fill={p.shade}><ellipse cx="80" cy="183" rx="15" ry="8" /><ellipse cx="120" cy="183" rx="15" ry="8" /></g>
-      <g class="belly"><path d="M70 122c-11 26-7 62 30 62s41-36 30-62Z" fill={body} /><path d="M82 140c-5 18-1 36 18 36s23-18 18-36Z" fill={p.belly} opacity=".9" /></g></>}
+      <g class="belly"><path d="M70 122c-11 26-7 62 30 62s41-36 30-62Z" fill={body} /><path d="M82 140c-5 18-1 36 18 36s23-18 18-36Z" fill={p.belly} opacity=".9" /><path d="M70 122c-11 26-7 62 30 62s41-36 30-62Z" fill={`url(#l${id})`} /></g></>}
       {step >= 2 && <g stroke={split ? '#FBE1E0' : p.body} stroke-width={larva ? 11 : 14} stroke-linecap="round" fill="none">{larva ? <><path class="arm-l" d={up ? 'M76 136q-20-2-26-16' : 'M78 134q-16 8-18 22'} /><path class="arm-r" stroke={dark} d={up ? 'M122 136q20-2 26-16' : 'M122 134q14 8 14 22'} /></> : <><path class="arm-l" d={up ? 'M70 138Q48 134 42 118' : 'M71 140Q56 150 54 162'} /><path class="arm-r" stroke={dark} d={up ? 'M130 138q22-4 28-20' : think ? 'M130 146q10-8-8-20' : 'M129 140q15 10 17 22'} /></>}</g>}
       {face}
       {item === 'brille' && <g fill="#ffffff30" stroke="#2A2F45" stroke-width="4"><circle cx="67" cy="88" r="18" /><circle cx="133" cy="88" r="18" /><path d="M85 86q15-7 30 0M49 84l-12-3M151 84l12-3" fill="none" /></g>}

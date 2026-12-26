@@ -21,8 +21,8 @@ const bilder = new Map<string, string>(); let klein: { v: View; el: HTMLCanvasEl
 export function vorschau(id: ModellId): string {
   if (!kann3d()) return ''; const old = bilder.get(id); if (old) return old;
   if (!klein) { const el = document.createElement('canvas'), v = createView(el); if (!v) return ''; v.resize(400, 300, 1); klein = { v, el }; }
-  const f = form(id, { formen: 'h2o', spiegel: 'l', glucose: 'b', dna: 'd', zelle: 'z', herz: 'h' }[id]), pl = f.plane, auf = id === 'zelle'; klein.v.load(f.bodies, f.size * (id === 'dna' ? .8 : .98));
-  klein.v.draw({ rot: auf ? zurFlaeche(f) : id === 'dna' ? times(turnZ(.9), ansicht(f)) : ansicht(f), zoom: 1, sel: null, bg: [1, 1, 1], cut: pl ? { n: pl.n, d: auf ? pl.auf : pl.zu } : { n: [0, 0, 1], d: 1e4 } }); const url = klein.el.toDataURL('image/png'); bilder.set(id, url); return url;
+  const f = form(id, { formen: 'h2o', spiegel: 'l', glucose: 'b', dna: 'd', zelle: 'z', herz: 'h', auge: 'a', ohr: 'o', niere: 'n', lunge: 'l' }[id]), pl = f.plane, auf = id === 'zelle' || id === 'niere'; klein.v.load(f.bodies, f.size * (id === 'dna' ? .8 : .98));
+  klein.v.draw({ rot: auf ? zurFlaeche(f) : id === 'dna' ? times(turnZ(.9), ansicht(f)) : ansicht(f), zoom: 1, sel: null, bg: [1, 1, 1], cut: pl ? { n: pl.n, d: auf ? pl.auf : pl.zu, auf } : { n: [0, 0, 1], d: 1e4 } }); const url = klein.el.toDataURL('image/png'); bilder.set(id, url); return url;
 }
 
 interface P { m: Modell; tab: string; raum?: boolean; cut?: number; sel?: string | null; onPick?: (part: string | null) => void; label: string; h?: number; unten?: preact.ComponentChildren }
@@ -30,7 +30,7 @@ interface P { m: Modell; tab: string; raum?: boolean; cut?: number; sel?: string
 export function Buehne({ m, tab, raum, cut, sel = null, onPick, label, unten }: P) {
   const box = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null), lab = useRef<HTMLDivElement>(null), [neu, setNeu] = useState(0), [moved, setMoved] = useState(false), [fertig, setFertig] = useState(false);
   const s = useRef({ v: null as View | null, f: null as Form | null, rot: new Float32Array(9), home: new Float32Array(9), zoom: 1, cut: cut ?? 1, raf: 0, frei: false, x: 0 }), P = useRef({ sel, onPick, cut }); P.current = { sel, onPick, cut };
-  const look = (): Look => { const c = s.current, pl = c.f!.plane; return { rot: c.rot, zoom: c.zoom, sel: P.current.sel, bg: rgb(getComputedStyle(box.current!).getPropertyValue('--stage').trim() || '#d9eeee'), cut: pl ? { n: pl.n, d: pl.zu + (pl.auf - pl.zu) * c.cut } : { n: [0, 0, 1], d: 1e4 } }; };
+  const look = (): Look => { const c = s.current, pl = c.f!.plane; return { rot: c.rot, zoom: c.zoom, sel: P.current.sel, bg: rgb(getComputedStyle(box.current!).getPropertyValue('--stage').trim() || '#d9eeee'), cut: pl ? { n: pl.n, d: pl.zu + (pl.auf - pl.zu) * c.cut, auf: c.cut > .5 } : { n: [0, 0, 1], d: 1e4 } }; };
   const draw = () => { const c = s.current; if (!c.v || !c.f) return; const l = look(); c.v.draw(l); lab.current?.childNodes.forEach((n, i) => { const k = c.f!.marks[i]; if (!k) return; const [x, y, z] = c.v!.at(l, k.at), e = n as HTMLElement; e.style.left = `${x * 100}%`; e.style.top = `${y * 100}%`; e.style.opacity = z < -.35 ? '.35' : '1'; }); };
   const stop = () => { cancelAnimationFrame(s.current.raf); s.current.raf = 0; };
   const nah = (k: number) => (k > .5 ? s.current.f?.plane?.nah : 0) || 1;

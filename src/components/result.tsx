@@ -4,6 +4,7 @@ import { skillName } from '../content';
 import { AREA } from '../core/areas';
 import { analyseRound, TRAPS } from '../core/coach';
 import { levelOf } from '../core/engine';
+import { zeitfresser } from '../core/zeit';
 import { duration, fmt, pct } from '../lib/format';
 import { fly } from '../lib/fx';
 import { play } from '../lib/sound';
@@ -17,6 +18,7 @@ import { Icon, Pearl, Star } from './icons';
 import type { Outcome, Res } from './player';
 import { Me } from './player';
 import { inline } from './rich';
+import { Stern } from './stern';
 import { Solution, TaskView } from './task';
 import { Bubbles, Count, Grow, Ring, Sheet } from './ui';
 import { Waterline } from './world';
@@ -28,8 +30,17 @@ export function TaskList({ rs, title = 'Alle Aufgaben' }: { rs: Res[]; title?: s
   if (!list.length) return null;
   return <section class="card tl"><div class="row"><h2>{title}</h2>{wrong.length > 0 && wrong.length < list.length && <button type="button" class="link" onClick={() => setOnly(!only)}>{only ? `Alle ${list.length} zeigen` : 'Nur Fehler'}</button>}</div>
     <ul>{show.map(({ r, i }) => <li key={i}><button type="button" onClick={() => set(i)}><span class={`dot ${r.ok ? 'ok' : r.choice === null ? 'open' : 'no'}`}><Icon n={r.ok ? 'check' : r.choice === null ? 'minus' : 'x'} s={14} w={3.5} /></span><span class="tx"><b>{inline((r.task!.stem || r.task!.ask || '').split('\n')[0])}</b><small>{skillName(r.area, r.skill)}{r.choice === null ? ', nicht bearbeitet' : `, ${duration(r.secs)}`}</small></span><Icon n="chev" s={18} /></button></li>)}</ul>
-    {o && <Sheet label="Lösung" onClose={() => set(null)}><div class="solv"><TaskView task={o.task!} choice={o.choice} solved bare={!!o.task!.look} /><div class={`solv-b ${o.ok ? 'ok' : 'no'}`}><Solution task={o.task!} choice={o.choice} /></div><button type="button" class="btn b-soft full" onClick={() => set(null)}>Schließen</button></div></Sheet>}
+    {o && <Sheet label="Lösung" onClose={() => set(null)}><div class="solv"><div class="solv-h"><h2>Lösung</h2><Stern id={o.task!.id} /></div><TaskView task={o.task!} choice={o.choice} solved bare={!!o.task!.look} /><div class={`solv-b ${o.ok ? 'ok' : 'no'}`}><Solution task={o.task!} choice={o.choice} /></div><button type="button" class="btn b-soft full" onClick={() => set(null)}>Schließen</button></div></Sheet>}
   </section>;
+}
+/** Nach der Simulation: welche Aufgaben die Zeit gekostet haben */
+export function Zeitfresser({ rs }: { rs: Res[] }) {
+  const [auf, set] = useState<Res | null>(null), f = zeitfresser(rs.filter(r => r.task)), m = f.liste.reduce((x, r) => Math.max(x, r.secs), 1);
+  if (!f.liste.length) return rs.some(r => r.secs > 0) ? <section class="card zf"><h2>Zeitfresser</h2><p>Keine Aufgabe hat dich lange aufgehalten. Dein Takt stimmt.</p></section> : null;
+  return <section class="card zf"><h2>Zeitfresser</h2><p class="zahl"><b>{duration(f.zuviel)}</b> über dem Plan</p><p>{f.statt > 0 ? `In dieser Zeit hättest du etwa ${f.statt === 1 ? 'eine weitere Aufgabe' : `${f.statt} weitere Aufgaben`} geschafft. ` : ''}{f.umsonst > 0 ? `${f.umsonst === 1 ? 'Eine davon war' : `${f.umsonst} davon waren`} am Ende trotzdem falsch oder offen.` : 'Immerhin: Alle davon waren richtig.'}</p>
+    <ul>{f.liste.map(r => <li key={r.task!.id}><button type="button" onClick={() => { play('tap'); set(r); }}><span class={`dot ${r.ok ? 'ok' : r.choice === null ? 'open' : 'no'}`}><Icon n={r.ok ? 'check' : r.choice === null ? 'minus' : 'x'} s={14} w={3.5} /></span><span class="tx"><b>{inline((r.task!.stem || r.task!.ask || '').split('\n')[0])}</b><span class="zf-b" style={{ '--v': r.secs / m, '--p': r.budget / m } as Record<string, number>}><i /></span><small>{duration(r.secs)}, geplant {duration(r.budget)}</small></span><Icon n="chev" s={18} /></button></li>)}</ul>
+    <p class="mut sm">Der Strich im Balken ist die geplante Zeit. Dauert eine Aufgabe deutlich länger, markiere sie und geh weiter.</p>
+    {auf && <Sheet label="Lösung" onClose={() => set(null)}><div class="solv"><div class="solv-h"><h2>Lösung</h2><Stern id={auf.task!.id} /></div><TaskView task={auf.task!} choice={auf.choice} solved bare={!!auf.task!.look} /><div class={`solv-b ${auf.ok ? 'ok' : 'no'}`}><Solution task={auf.task!} choice={auf.choice} /></div><button type="button" class="btn b-soft full" onClick={() => set(null)}>Schließen</button></div></Sheet>}</section>;
 }
 export function Stars({ n, big }: { n: number; big?: boolean }) {
   // Jeder verdiente Stern schlägt hörbar ein

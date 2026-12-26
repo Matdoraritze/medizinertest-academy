@@ -38,17 +38,15 @@ export function ModellScreen({ id }: { id: string }) {
   if (!m) return <Gone text="Dieses Modell gibt es nicht." to="/modelle" />;
   const teile = m.tabs.find(t => t.id === tab)!.teile, at = teile.findIndex(t => t.id === sel), n = teile.length;
   const pick = (k: string | null) => { const t = teile.find(x => x.id === k); if (k && !t) return; if (t) { play('bubble'); see(new Set([...seen, t.id])); // Innere Teile sind nur aufgeschnitten zu sehen
-      const o = offen(m, t); if (o !== undefined && Math.abs(o - cut) > .5) setCut(o); if (raum && (t.id === 'ep' || t.id === 'pi')) setRaum(false); } setSel(t?.id ?? null); };
+      const o = t.o; if (o !== undefined && Math.abs(o - cut) > .5) setCut(o); if (raum && (t.id === 'ep' || t.id === 'pi')) setRaum(false); } setSel(t?.id ?? null); };
   const t: Teil | undefined = teile[at];
   return <div class="page bildp mdp" data-w={m.w}><Head title={m.title} back="/modelle" sub={m.sub} />
-    <div class="bild-g"><div class="md-l">{m.tabs.length > 1 && <Seg label="Molekül" v={tab} set={k => { setTab(k); setSel(null); }} opts={m.tabs.map(x => [x.id, inline(x.label)])} />}
+    <div class="bild-g"><div class="md-l">{m.tabs.length > 1 && <Seg label={m.raum ? 'Molekül' : 'Ansicht'} v={tab} set={k => { setTab(k); setSel(null); }} opts={m.tabs.map(x => [x.id, inline(x.label)])} />}
       {da ? <Schau m={m} tab={tab} sel={sel} onPick={pick} cut={cut} setCut={setCut} raum={raum} setRaum={b => { setRaum(b); if (b && (sel === 'ep' || sel === 'pi')) setSel(null); }} /> : <Kein3d />}</div>
       <div class="bild-t" aria-live="polite">{t ? <div key={tab + t.id}><h2>{t.n}</h2><p>{inline(t.t)}</p></div> : <div><p>{inline(m.intro)}</p><p class="mut">{da ? 'Tippe auf ein Teil oder blättere durch.' : 'Blättere durch die Teile.'}</p></div>}
         <div class="bild-b"><button type="button" class="round" aria-label="Voriges Teil" disabled={at < 1} onClick={() => pick(teile[at - 1].id)}><Icon n="left" s={22} /></button><span>{t ? `${at + 1} von ${n}` : `${n} Teile`}</span><button type="button" class="round" aria-label="Nächstes Teil" disabled={at === n - 1} onClick={() => pick(teile[at + 1].id)}><Icon n="right" s={22} /></button></div></div></div>
     <Btn full kind={seen.size >= Math.min(4, n) ? undefined : 'soft'} to={`/play/modell/${id}`}>{seen.size >= Math.min(4, n) ? 'Jetzt abfragen' : 'Direkt abfragen'}</Btn></div>;
 }
-/** Manche Teile sieht man nur aufgeschnitten, andere nur am ganzen Körper */
-const offen = (m: Modell, t: Teil) => (m.id === 'zelle' ? (t.id === 'memb' ? undefined : 1) : m.id !== 'herz' ? undefined : t.id === 'klap' ? 1 : ['aort', 'pulm', 'hohl', 'lven'].includes(t.id) ? 0 : undefined);
 
 export function ModellQuizScreen({ id }: { id: string }) {
   const [n, set] = useState(0), m = MODELL[id];
@@ -68,7 +66,7 @@ export function modellQuiz(m: Modell, rng: Rng, mit3d: boolean): Ask[] {
 function Quiz({ m, again }: { m: Modell; again: () => void }) {
   const da = kann3d(), [list] = useState(() => modellQuiz(m, new Rng(newSeed()), da)), [i, setI] = useState(0), [pick, setPick] = useState<number | null>(null), [good, setGood] = useState(0), [bad, setBad] = useState<Ask[]>([]), [quit, setQuit] = useState(false), [end, setEnd] = useState<{ xp: number; pearls: number; record: boolean } | null>(null), t0 = useRef(Date.now());
   useEffect(() => { hold(true); return () => hold(false); }, []); useEffect(() => scrollTo(0, 0), [i]);
-  const a = list[i], ok = pick === a.right, tab = a.f.tab, cut = m.id === 'zelle' || a.at === 'lv' || a.at === 'klap' ? 1 : 0;
+  const a = list[i], ok = pick === a.right, tab = a.f.tab, cut = a.at === 'lv' ? 1 : m.tabs.find(t => t.id === tab)!.teile.find(t => t.id === a.at)?.o ?? m.cut ?? 0;
   const choose = (k: number) => { if (pick !== null) return; const r = k === a.right; play(r ? 'right' : 'wrong'); if (r) setGood(good + 1); else setBad([...bad, a]); setPick(k); };
   const next = () => { if (i + 1 < list.length) { setPick(null); setI(i + 1); return; } const r = drillDone(`modell:${m.id}`, Math.round(good / list.length * 100), { xp: good * 3, n: list.length, ok: good, secs: Math.min(900, (Date.now() - t0.current) / 1000) }); hold(false); play(good / list.length >= .8 ? 'pass' : 'pearl'); setEnd(r); };
   useEffect(() => { const f = (e: KeyboardEvent) => { if (quit || pick === null || end || e.key !== 'Enter' || (e.target as HTMLElement).closest('button')) return; next(); }; addEventListener('keydown', f); return () => removeEventListener('keydown', f); });

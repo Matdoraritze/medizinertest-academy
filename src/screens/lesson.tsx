@@ -6,7 +6,8 @@ import { Figure } from '../components/figure';
 import { Icon, Pearl } from '../components/icons';
 import { Me, PlayBar, Practice, Quit, TestRun, type Outcome } from '../components/player';
 import { ResultView } from '../components/result';
-import { inline, Rich } from '../components/rich';
+import { fachSetz, mitFach } from '../components/fachtext';
+import { inline, Rich, type Setz } from '../components/rich';
 import { DayNext } from '../components/tag';
 import { Btn } from '../components/ui';
 import { WIDGETS } from '../components/widgets';
@@ -79,20 +80,20 @@ function Learn({ cards, l, area, onDone, onExit }: { cards: LearnCard[]; l: Less
   const swipe = useSwipe({ left: ok ? next : undefined, right: i ? () => set(i - 1) : undefined });
   useEffect(() => { const k = (e: KeyboardEvent) => { if (quit || (e.target as HTMLElement).closest('input,.dock,.sheet')) return; if ((e.key === 'Enter' || e.key === 'ArrowRight') && ok) { if ((e.target as HTMLElement).closest('button') && e.key === 'Enter') return; next(); } if (e.key === 'ArrowLeft' && i) set(i - 1); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); });
   return <div class="play learn" style={{ '--h': hue } as Record<string, number>}><PlayBar v={(i + (ok ? 1 : .4)) / cards.length} onQuit={() => (i ? setQuit(true) : onExit())} />
-    <main class={`play-main ${dir}`} key={i} ref={swipe}><p class="crumb">{l.title}</p><Card c={c} ok={() => setOk(true)} seed={i + l.id.length * 7} /></main>
+    <main class={`play-main ${dir}`} key={i} ref={swipe}><p class="crumb">{l.title}</p><Card c={c} ok={() => setOk(true)} seed={i + l.id.length * 7} setz={mitFach(area) ? fachSetz(c.k === 'check' ? c.q : c.title) : undefined} /></main>
     <div class="dock two-b">{i > 0 && <button type="button" class="round" aria-label="Vorige Karte" onClick={() => set(i - 1)}><Icon n="left" /></button>}<Btn full hue={hue} disabled={!ok} onClick={next}>{i + 1 < cards.length ? 'Weiter' : 'Jetzt üben'}</Btn></div>
     {quit && <Quit onStay={() => setQuit(false)} onQuit={onExit} text="Du kannst die Erklärungen jederzeit von vorn beginnen." />}</div>;
 }
-function Card({ c, ok, seed }: { c: LearnCard; ok: () => void; seed: number }) {
-  if (c.k === 'text') return <article class="lc"><h1>{inline(c.title)}</h1>{c.fig && <Figure f={c.fig} solved />}<Rich text={c.body} /></article>;
-  if (c.k === 'steps') return <article class="lc"><h1>{inline(c.title)}</h1>{c.body && <Rich text={c.body} />}<ol class="lsteps">{c.steps.map(([t, d], i) => <li key={i} style={{ animationDelay: `${i * .09}s` }}><b>{inline(t)}</b><span>{inline(d)}</span></li>)}</ol></article>;
-  if (c.k === 'example') return <Example c={c} ok={ok} />;
-  if (c.k === 'widget') { const W = WIDGETS[c.w]; return <article class="lc"><h1>{inline(c.title)}</h1><Rich text={c.body} /><div class="widget"><W /></div></article>; }
-  return <Check c={c} ok={ok} seed={seed} />;
+function Card({ c, ok, seed, setz }: { c: LearnCard; ok: () => void; seed: number; setz?: Setz }) {
+  if (c.k === 'text') return <article class="lc"><h1>{inline(c.title)}</h1>{c.fig && <Figure f={c.fig} solved />}<Rich text={c.body} setz={setz} /></article>;
+  if (c.k === 'steps') return <article class="lc"><h1>{inline(c.title)}</h1>{c.body && <Rich text={c.body} setz={setz} />}<ol class="lsteps">{c.steps.map(([t, d], i) => <li key={i} style={{ animationDelay: `${i * .09}s` }}><b>{inline(t)}</b><span>{inline(d, setz)}</span></li>)}</ol></article>;
+  if (c.k === 'example') return <Example c={c} ok={ok} setz={setz} />;
+  if (c.k === 'widget') { const W = WIDGETS[c.w]; return <article class="lc"><h1>{inline(c.title)}</h1><Rich text={c.body} setz={setz} /><div class="widget"><W /></div></article>; }
+  return <Check c={c} ok={ok} seed={seed} setz={setz} />;
 }
 /** Beispiel wird Schritt für Schritt aufgedeckt – erst selbst denken */
-function Example({ c, ok }: { c: Extract<LearnCard, { k: 'example' }>; ok: () => void }) {
+function Example({ c, ok, setz }: { c: Extract<LearnCard, { k: 'example' }>; ok: () => void; setz?: Setz }) {
   const [n, set] = useState(0), all = n > c.steps.length;
   return <article class="lc"><span class="tag">Beispiel</span><h1>{inline(c.title)}</h1><div class="exq"><Rich text={c.q} />{c.fig && <Figure f={c.fig} solved={all} />}</div>
-    <ol class="exs">{c.steps.slice(0, n).map((s, i) => <li key={i}><Rich text={s} /></li>)}</ol>{all ? <div class="exr"><Icon n="check" w={3} /><Rich text={c.result} /></div> : <Btn full kind="soft" onClick={() => { play('bubble'); set(n + 1); if (n >= c.steps.length) ok(); }}>{n === 0 ? 'Ersten Schritt zeigen' : n < c.steps.length ? 'Nächster Schritt' : 'Ergebnis zeigen'}</Btn>}</article>;
+    <ol class="exs">{c.steps.slice(0, n).map((s, i) => <li key={i}><Rich text={s} /></li>)}</ol>{all ? <div class="exr"><Icon n="check" w={3} /><Rich text={c.result} setz={setz} /></div> : <Btn full kind="soft" onClick={() => { play('bubble'); set(n + 1); if (n >= c.steps.length) ok(); }}>{n === 0 ? 'Ersten Schritt zeigen' : n < c.steps.length ? 'Nächster Schritt' : 'Ergebnis zeigen'}</Btn>}</article>;
 }

@@ -1,8 +1,8 @@
 import type { Geo, V3 } from './mesh';
 
 /** Eine kleine 3D-Bühne auf WebGL 1: zeichnet nur, wenn sich etwas ändert, und kann Körper sauber aufschneiden. */
-export interface Body { /** Teil, zu dem dieser Körper gehört */ part: string; geo: Geo; color: string; /** Farbe der Schnittfläche */ cap?: string; /** wird beim Aufschneiden mit geschnitten */ cut?: boolean; /** durchscheinend */ alpha?: number; /** nur zu sehen, wenn sein Teil gewählt ist */ ghost?: boolean }
-export interface Look { rot: Float32Array; zoom: number; /** Schnittebene: alles jenseits von n·p = d verschwindet */ cut: { n: V3; d: number }; sel?: string | null; bg: V3 }
+export interface Body { /** Teil, zu dem dieser Körper gehört */ part: string; geo: Geo; color: string; /** Farbe der Schnittfläche */ cap?: string; /** wird beim Aufschneiden mit geschnitten */ cut?: boolean; /** durchscheinend */ alpha?: number; /** nur zu sehen, wenn sein Teil gewählt ist */ ghost?: boolean; /** nur im geschlossenen oder nur im geöffneten Zustand zu sehen */ bei?: 'zu' | 'auf' }
+export interface Look { rot: Float32Array; zoom: number; /** Schnittebene: alles jenseits von n·p = d verschwindet */ cut: { n: V3; d: number; /** halb offen oder weiter */ auf?: boolean }; sel?: string | null; bg: V3 }
 export interface View { load(b: Body[], size: number): void; draw(l: Look): void; pick(l: Look, x: number, y: number): string | null; at(l: Look, p: V3): [number, number, number]; resize(w: number, h: number, dpr: number): void; free(): void }
 
 const mix = (a: V3, b: V3, t: number): V3 => [0, 1, 2].map(i => a[i] + (b[i] - a[i]) * t) as V3;
@@ -40,7 +40,7 @@ export function createView(canvas: HTMLCanvasElement): View | null {
     for (const glass of [false, true]) {
       if (glass) { if (ids) break; gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.enable(gl.CULL_FACE); }
       parts.forEach((p, i) => {
-        const b = p.body; if (ids ? b.ghost : !!b.alpha !== glass) return; if (b.ghost && l.sel !== b.part) return;
+        const b = p.body; if (ids ? b.ghost : !!b.alpha !== glass) return; if ((b.ghost && l.sel !== b.part) || (b.bei && (b.bei === 'auf') !== !!l.cut.auf)) return;
         gl.uniform4f(U.c, ...p.color, b.alpha ?? 1); gl.uniform3f(U.cap, ...p.cap); gl.uniform4f(U.cut, ...l.cut.n, b.cut ? l.cut.d : 1e4); if (b.cut) trim(p, l.cut); gl.uniform1f(U.dim, l.sel && l.sel !== b.part ? .74 : 0); gl.uniform1f(U.id, ids ? i + 1 : 0);
         gl.bindBuffer(gl.ARRAY_BUFFER, p.vb); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, p.ib); gl.drawElements(gl.TRIANGLES, p.n, gl.UNSIGNED_SHORT, 0);
       });

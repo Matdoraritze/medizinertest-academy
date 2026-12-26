@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icon, Pearl } from '../components/icons';
+import { Kopf, Weiter } from '../components/kopf';
 import { Lotte } from '../components/lotte';
 import { Stars } from '../components/result';
 import { Bar, Btn, Bubbles, Head, Sheet, useWidth } from '../components/ui';
@@ -9,6 +10,7 @@ import { BossArt } from '../components/bosses';
 import { albSterne } from '../core/alb';
 import { BOSSES } from '../core/boss';
 import { SUBJECT } from '../content/natwi';
+import { kannFrisch } from '../core/aussagen';
 import { AREA, CLASSIC_AREAS, EXAM_AREAS } from '../core/areas';
 import { areaMastery, areaProgress, isGap, lessonMins, lessonState, nextLesson } from '../core/engine';
 import { lessonKey } from '../core/model';
@@ -31,8 +33,8 @@ function AreaPort({ a }: { a: Area }) {
 export const LearnTabs = ({ on }: { on: 'pfade' | 'bib' }) => <nav class="seg ltabs" aria-label="Lernen">{([['pfade', '/lernen', 'Bereiche'], ['bib', '/bibliothek', 'Bibliothek']] as const).map(([k, to, l]) => <a key={k} href={`#${to}`} class={on === k ? 'on' : ''} aria-current={on === k ? 'page' : undefined}>{l}</a>)}</nav>;
 export function Learn() {
   const { p } = useStore(), next = useNext().find(x => x.kind === 'lesson' && x.area && AREA[x.area].exam)?.area ?? recentAreas().find(x => AREA[x].exam) ?? 'natwi', a = AREA[next], n = nextLesson(p, a.id), ls = lessonsOf(a.id).length, done = BLOCKS.filter(b => blockDone(p, b.id)).length;
-  return <div class="page learnp"><Head title="Lernen" sub="Sieben Bereiche, so wie sie der TMSnat ab Mai 2027 prüft" /><LearnTabs on="pfade" />
-    <a class="acard feat" href={`#/lernen/${a.id}`} data-w={a.id} data-grow={a.id}><Scene w={a.id} rays wide /><span class="feat-t"><b>{a.name}</b><small>{n ? `Als Nächstes: ${n.lesson.title}` : 'Pfad geschafft'}</small><Bar v={(n?.i ?? ls) / ls} label={`${a.name}: ${n?.i ?? ls} von ${ls} Lektionen`} /></span></a>
+  return <div class="page learnp"><Kopf w={a.id} title="Lernen" sub="Sieben Bereiche wie im TMSnat" oben={<a class="round" href="#/suche" aria-label="Alles durchsuchen"><Icon n="search" s={22} /></a>}>
+      <a class="acard feat kopf-u" href={`#/lernen/${a.id}`} data-w={a.id} data-grow={a.id}><span class="feat-t"><b>{a.name}</b><small>{n ? `Als Nächstes: ${n.lesson.title}` : 'Pfad geschafft'}</small><Bar v={(n?.i ?? ls) / ls} label={`${a.name}: ${n?.i ?? ls} von ${ls} Lektionen`} /></span><Weiter /></a></Kopf><LearnTabs on="pfade" />
     <div class="acards">{EXAM_AREAS.filter(x => x !== a).map(x => <AreaPort key={x.id} a={x} />)}</div>
     {done < BLOCKS.length && <a class="alt placel" href="#/play/einstufung" data-w="see"><Icon n="ruler" s={28} /><span><b>{done ? 'Einstufung fortsetzen' : 'Einstufungstest'}</b><small>{done ? `${done} von ${BLOCKS.length} Teilen fertig` : 'Lücken finden, Bekanntes überspringen'}</small></span><Icon n="chev" s={18} /></a>}</div>;
 }
@@ -108,6 +110,7 @@ function LessonSheet({ id, i, close }: { id: AreaId; i: number; close: () => voi
         : <><ol class="phases">{ph.map(([c, n, d, ok, k]) => <li key={k} class={ok ? 'ok' : k === next ? 'nx' : ''}><a href={`#${base}/${k}`}><span>{ok ? <Icon n="check" s={18} w={3} /> : c}</span><div><b>{n}</b><small>{d}</small></div><Icon n="chev" s={18} /></a></li>)}</ol>
           {st && st.tries > 0 && <p class="mut sm">Bestes Testergebnis: {pct(st.best)}, {st.tries} {st.tries === 1 ? 'Versuch' : 'Versuche'}</p>}
           <Btn full hue={AREA[id].hue} to={`${base}/${next}`}>{st?.passed ? 'Noch einmal üben' : next === 'learn' ? 'Starten' : next === 'practice' ? 'Weiter mit Üben' : 'Zum Abschlusstest'}</Btn>
+          {st?.passed && kannFrisch(`${id}/${l.id}`) && <Btn full kind="soft" to={`/play/frisch/${id}/${l.id}`}>In 60 Sekunden auffrischen</Btn>}
           {!st?.passed && next !== 'test' && <a class="link c" href={`#${base}/test`}>Kannst du schon? Direkt zum Abschlusstest</a>}</>}
   </div></Sheet>;
 }

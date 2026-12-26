@@ -8,7 +8,7 @@ import { patch, planView, state, today, useStore } from '../state/store';
 import { AreaIcon, Icon } from './icons';
 import { Btn } from './ui';
 
-const ICON: Record<DayStep['k'], string> = { resume: 'exam', review: 'loop', riff: 'reef', repair: 'target', lesson: 'learn', bild: 'palette', kur: 'pill', fallen: 'hook', daily: 'calendar', exam: 'exam', finale: 'moon', abend: 'moon', atmen: 'wind' };
+const ICON: Record<DayStep['k'], string> = { resume: 'exam', review: 'loop', riff: 'reef', repair: 'target', lesson: 'learn', bild: 'palette', kur: 'pill', fallen: 'hook', daily: 'calendar', exam: 'exam', finale: 'moon', abend: 'moon', atmen: 'wind', frage: 'bulb' };
 export const StepIcon = ({ s, n = 26 }: { s: DayStep; n?: number }) => (s.area ? <AreaIcon a={s.area} s={n} /> : <Icon n={ICON[s.k]} s={n} />);
 /** Ist gerade Abend und der Abendmodus nicht für heute ausgeschaltet? */
 export const evening = () => settings().abend !== 'aus' && isEve(new Date().getHours()) && state().p.rec['abend:aus'] !== dayNum(today());

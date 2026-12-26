@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Chart } from '../components/chart';
 import { AreaIcon, Icon } from '../components/icons';
+import { Kopf } from '../components/kopf';
 import { Clock, Persons } from '../components/memo';
 import { Me, Pager, PlayBar, type Res } from '../components/player';
-import { SkillTable, TaskList } from '../components/result';
+import { SkillTable, TaskList, Zeitfresser } from '../components/result';
+import { useTakt } from '../components/takt';
 import { inline } from '../components/rich';
 import { DayNext } from '../components/tag';
 import { Btn, Count, Head, Ring, Sheet, Switch } from '../components/ui';
-import { Rays } from '../components/world';
 import { AREA, EXAM_AREAS } from '../core/areas';
 import { BREAK, breakStep } from '../core/examday';
 import { TRAPS } from '../core/coach';
@@ -19,6 +20,7 @@ import { longDate, shortDate } from '../lib/date';
 import { clock, duration, pct } from '../lib/format';
 import { useStage } from '../lib/ambient';
 import { go } from '../lib/router';
+import { kannWach, useWach } from '../lib/wach';
 import { play } from '../lib/sound';
 import { deleteExam, doneExams, examOf, finishExam, hold, openExam, saveExam, startExam, useStore } from '../state/store';
 import { FinaleDoor } from './finale';
@@ -29,10 +31,10 @@ const FLOW: ([AreaId, number] | null)[] = [['natwi', 60], ['mednat', 50], ['quan
 export function ExamHub() {
   useStore(); const [more, setMore] = useState<'einzel' | 'ablauf' | null>(null), [ask, setAsk] = useState<ExamInfo | null>(null), oe = openExam(), done = doneExams().reverse();
   const [paper, setPaper] = useState(false), start = (i: ExamInfo) => { if (oe) deleteExam(oe.id); go(`/exam/run/${startExam(i.kind, i.area, paper && PAPER.includes(i.kind)).id}`); };
-  const Row = ({ e }: { e: ExamInfo }) => <button type="button" class={`ex ${e.kind}`} data-w={e.kind === 'full' ? 'see' : undefined} onClick={() => { setPaper(false); setAsk(e); }}>{e.kind === 'full' && <Rays />}<span><b>{e.title}</b><small>{e.sub}</small></span><span class="rt"><b>{dur(e.mins)}</b><small>{e.n} Aufgaben</small></span></button>;
-  return <div class="page"><Head title="Prüfung" sub="Wie am Testtag: feste Reihenfolge, laufende Uhr, keine Hilfe" />
+  const Row = ({ e }: { e: ExamInfo }) => <button type="button" class={`ex ${e.kind} ${e.kind === 'full' ? 'kopf-u' : ''}`} onClick={() => { setPaper(false); setAsk(e); }}><span><b>{e.title}</b><small>{e.sub}</small></span><span class="rt"><b>{dur(e.mins)}</b><small>{e.n} Aufgaben</small></span></button>;
+  return <div class="page examp"><Kopf w="tief" cls="tief" title="Prüfung" sub="Wie am Testtag: laufende Uhr, keine Hilfe" licht={{ netz: .55, strahl: .8 }}><Row e={EXAMS[0]} /></Kopf>
     {oe && <section class="card resume"><Me mood="focus" size={84} /><div><h2>{oe.title} läuft noch</h2><p class="mut">{sectionTitle(oe.sections[oe.cur])}{!oe.intro && `, noch ${clock(oe.left)}`}</p><div class="btns"><Btn small to={`/exam/run/${oe.id}`}>Fortsetzen</Btn><Btn small kind="ghost" onClick={() => deleteExam(oe.id)}>Verwerfen</Btn></div></div></section>}
-    <div class="exs-l">{EXAMS.map(e => <Row key={e.kind} e={e} />)}</div>
+    <div class="exs-l">{EXAMS.slice(1).map(e => <Row key={e.kind} e={e} />)}</div>
     <FinaleDoor />
     <div class="alts exl">
       <a class="alt dayl" href="#/pruefungstag" data-w="see"><Icon n="flag" s={28} /><span><b>Prüfungstag</b><small>Checkliste, Zeitplan und Antwortbogen</small></span><Icon n="chev" s={18} /></a>
@@ -41,7 +43,7 @@ export function ExamHub() {
     {done.length > 0 && <History list={done} />}
     {more === 'ablauf' && <Sheet label="Ablauf des TMSnat" onClose={() => setMore(null)}><h2>Ablauf des TMSnat</h2><p class="mut">Geplante Zusammensetzung, Stand 26.06.2026. 176 Aufgaben, 156 davon zählen.</p><ol class="flow">{FLOW.map((x, i) => x ? <li key={i} data-w={x[0]} style={{ '--w': x[1] } as Record<string, number>}><AreaIcon a={x[0]} s={20} /><span>{x[0] === 'fakten' ? (x[1] === 6 ? 'Fakten einprägen' : 'Fakten abrufen') : AREA[x[0]].name}</span><b>{x[1]} min</b></li> : <li key={i} class="pause"><span>Mittagspause</span><b>60 min</b></li>)}</ol><Btn full kind="soft" onClick={() => setMore(null)}>Schließen</Btn></Sheet>}
     {more === 'einzel' && <Sheet label="Einzelner Untertest" onClose={() => setMore(null)}><h2>Einzelner Untertest</h2><div class="alts singles">{EXAM_AREAS.map(a => <button type="button" class="alt" key={a.id} data-w={a.id} onClick={() => { setMore(null); setAsk(singleInfo(a.id)); }}><AreaIcon a={a.id} s={26} /><span><b>{a.name}</b></span><span class="mins">{a.mins + (a.id === 'fakten' ? 12 : 0)} min</span></button>)}</div></Sheet>}
-    {ask && <Sheet label={ask.title} onClose={() => setAsk(null)}><span class="tag">{dur(ask.mins)}, {ask.n} Aufgaben</span><h2>{ask.title}</h2><p>{ask.sub}</p><ul class="facts"><li><Icon n="clock" /><span>Jeder Untertest hat seine eigene Uhr.</span></li><li><Icon n="lock" /><span>Keine Hilfe und kein Taschenrechner. Papier und Stift sind erlaubt.</span></li><li><Icon n="check" /><span>Es gibt keine Minuspunkte: im Zweifel raten.</span></li><li><Icon n="loop" /><span>Du kannst die App schließen und später weitermachen. Die Uhr hält dann an.</span></li></ul>{PAPER.includes(ask.kind) && <PaperRow on={paper} set={setPaper} />}{oe && <p class="warn">Deine laufende Simulation „{oe.title}“ wird dabei verworfen.</p>}<Btn full onClick={() => start(ask)}>Starten</Btn></Sheet>}</div>;
+    {ask && <Sheet label={ask.title} onClose={() => setAsk(null)}><span class="tag">{dur(ask.mins)}, {ask.n} Aufgaben</span><h2>{ask.title}</h2><p>{ask.sub}</p><ul class="facts"><li><Icon n="clock" /><span>Jeder Untertest hat seine eigene Uhr.</span></li><li><Icon n="lock" /><span>Keine Hilfe und kein Taschenrechner. Papier und Stift sind erlaubt.</span></li><li><Icon n="check" /><span>Es gibt keine Minuspunkte: im Zweifel raten.</span></li><li><Icon n="loop" /><span>Du kannst die App schließen und später weitermachen. Die Uhr hält dann an.</span></li>{kannWach() && <li><Icon n="sun" /><span>Der Bildschirm bleibt an, bis du fertig bist.</span></li>}</ul>{PAPER.includes(ask.kind) && <PaperRow on={paper} set={setPaper} />}{oe && <p class="warn">Deine laufende Simulation „{oe.title}“ wird dabei verworfen.</p>}<Btn full onClick={() => start(ask)}>Starten</Btn></Sheet>}</div>;
 }
 function History({ list }: { list: Exam[] }) {
   const real = list.filter(e => e.kind !== 'single' && e.kind !== 'check'), chk = real.length < 2, cmp = (chk ? list.filter(e => e.kind === 'check') : real).slice(0, 12).reverse(), [all, set] = useState(false);
@@ -68,7 +70,8 @@ function Running({ e0 }: { e0: Exam }) {
   const ref = useRef<Exam>({ ...e0, ans: { ...e0.ans }, mark: { ...e0.mark }, time: { ...e0.time }, used: [...e0.used] }), e = ref.current, [, tick] = useState(0), [j, setJ] = useState(0), [quit, setQuit] = useState(false), [ask, setAsk] = useState(false), re = () => tick(x => x + 1), over = useRef(false);
   const s = e.sections[e.cur], key = `${e.cur}:${j}`, jr = useRef(key); jr.current = key;
   // Im echten Test ist es still
-  useStage('aus');
+  useStage('aus'); useWach();
+  const akt = s.kind === 'tasks' ? getTask(s.ids[Math.min(j, s.ids.length - 1)]) : null, spaet = useTakt(key, akt?.secs ?? 999, !!akt && !e.intro && !e.xfer && !quit, e.time[key] ?? 0);
   const save = () => { if (!over.current) saveExam({ ...ref.current }); };
   useEffect(() => { hold(true); const f = () => save(); addEventListener('pagehide', f); document.addEventListener('visibilitychange', f); return () => { hold(false); f(); removeEventListener('pagehide', f); document.removeEventListener('visibilitychange', f); }; }, []);
   const next = () => { setAsk(false); setQuit(false); e.used[e.cur] = Math.round(s.secs - Math.max(0, e.left)); if (e.paper && !e.xfer && s.kind !== 'break' && sheetEnds(e)) { e.xfer = true; save(); re(); scrollTo(0, 0); return; } e.xfer = false; if (e.cur + 1 >= e.sections.length) { over.current = true; const d = finishExam(e); play('pass'); go(`/exam/result/${d.id}`, true); return; } e.cur++; e.left = e.sections[e.cur].secs; e.intro = e.sections[e.cur].kind !== 'break'; setJ(0); save(); re(); scrollTo(0, 0); };
@@ -85,7 +88,7 @@ function Running({ e0 }: { e0: Exam }) {
   if (s.kind === 'persons') return <div class="play test"><PlayBar h="Fakten einprägen" v={(e.cur + 1 - e.left / s.secs) / e.sections.length} onQuit={() => setQuit(true)} /><main class="play-main"><Persons exam seed={s.seed} n={s.n} secs={s.secs} left={e.left} onDone={() => { }} /></main>{q}</div>;
   const tasks = s.ids.map(getTask), open = tasks.filter((_, i) => e.ans[`${e.cur}:${i}`] === undefined).length, label = e.cur + 1 >= e.sections.length ? 'Simulation abgeben' : 'Teil abgeben';
   return <div class="play test exam" style={{ '--h': AREA[s.area].hue } as Record<string, number>}><PlayBar h={AREA[s.area].name} v={e.paper ? (j + 1) / tasks.length : (tasks.length - open) / tasks.length} onQuit={() => setQuit(true)}><Clock left={e.left} /></PlayBar>
-    <Pager tasks={tasks} cur={j} setCur={setJ} ans={tasks.map((_, i) => e.ans[`${e.cur}:${i}`])} choose={e.paper ? undefined : i => { e.ans[key] = i; save(); re(); }} mark={tasks.map((_, i) => !!e.mark[`${e.cur}:${i}`])} toggle={() => { e.mark[key] = !e.mark[key]; save(); re(); }} end={() => setAsk(true)} endLabel={label} />
+    <Pager spaet={spaet} tasks={tasks} cur={j} setCur={setJ} ans={tasks.map((_, i) => e.ans[`${e.cur}:${i}`])} choose={e.paper ? undefined : i => { e.ans[key] = i; save(); re(); }} mark={tasks.map((_, i) => !!e.mark[`${e.cur}:${i}`])} toggle={() => { e.mark[key] = !e.mark[key]; save(); re(); }} end={() => setAsk(true)} endLabel={label} />
     {ask && <Sheet label={label} onClose={() => setAsk(false)}><h2>{e.paper ? 'Alles auf dem Bogen?' : open ? `${open} ${open === 1 ? 'Aufgabe' : 'Aufgaben'} noch offen` : 'Alles beantwortet'}</h2><p class="mut">Noch {clock(e.left)} auf der Uhr. {e.paper ? 'Prüfe, ob in jeder Zeile genau eine Markierung steht. Zurück geht es nach dem Abgeben nicht.' : open ? 'Raten kostet nichts – fülle die Lücken.' : 'Nutze die Zeit für markierte Aufgaben. Zurück geht es nach dem Abgeben nicht.'}</p><div class="stack"><Btn full onClick={() => { setAsk(false); const i = tasks.findIndex((_, k) => (open && !e.paper ? e.ans[`${e.cur}:${k}`] === undefined : e.mark[`${e.cur}:${k}`])); if (i >= 0) setJ(i); }}>{open && !e.paper ? 'Zur offenen Aufgabe' : 'Noch einmal ansehen'}</Btn><Btn full kind="ghost" onClick={next}>{label}</Btn></div></Sheet>}{q}</div>;
 }
 
@@ -102,6 +105,7 @@ export function ExamResult({ id }: { id: string }) {
     <section class="card"><h2>Untertests</h2><ul class="subs">{sc.areas.map(a => { const o = pv(a.area); return <li key={a.area} style={{ '--h': AREA[a.area].hue } as Record<string, number>}><AreaIcon a={a.area} s={22} /><div><div class="row"><b>{AREA[a.area].short}</b><span>{a.ok}/{a.n} · {pct(a.ok / a.n)}</span></div><div class="cmp"><i style={{ width: `${a.ok / a.n * 100}%` }} />{o !== null && <em style={{ left: `${o * 100}%` }} title={`Vorher ${pct(o)}`} />}</div><small>{duration(a.secs)} von {duration(a.budget)}{a.open ? ` · ${a.open} offen` : a.secs < a.budget * .75 && a.ok / a.n < .7 ? ' · du hattest noch viel Zeit übrig' : ''}</small></div></li>; })}</ul>{prev && <p class="mut sm">Der senkrechte Strich zeigt dein Ergebnis vom {shortDate(prev.day)}</p>}</section>
     {e.kind !== 'single' && (top.length > 0 || low.length > 0) && <div class="duo tl2">{top.length > 0 && <section class="card"><h2>Stärken</h2><ul class="plainl">{top.map(a => <li key={a.area}><Icon n="check" s={18} w={3} />{AREA[a.area].name}</li>)}</ul></section>}{low.length > 0 && <section class="card"><h2>Hier liegt dein Potenzial</h2><ul class="plainl">{low.map(a => <li key={a.area}><a class="link" href={`#/lernen/${a.area}`}>{AREA[a.area].name}</a></li>)}</ul></section>}</div>}
     {tl.length > 0 && <section class="card"><h2>Typische Denkfehler</h2><ul class="ana">{tl.map(([t, n]) => <li key={t}><b>{TRAPS[t].name}</b><span class="n">{n}×</span><p>{inline(TRAPS[t].fix)}</p></li>)}</ul></section>}
+    <Zeitfresser rs={rs} />
     <SkillTable rs={rs} />
     <p class="mut sm fine">Im echten TMSnat werden die Rohpunkte je Aufgabengruppe nach dem Rasch-Modell umgerechnet und mit allen Teilnehmenden verglichen. Das geht hier nicht. Vergleiche dich deshalb mit dir selbst.</p>
     <TaskList rs={rs} /><div class="acts"><DayNext /></div></div>;

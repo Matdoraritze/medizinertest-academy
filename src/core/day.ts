@@ -15,7 +15,8 @@ const from = (a: Activity): DayStep => ({ k: KIND[a.kind] ?? a.kind as StepKind,
 const bild = (id: string, due: boolean): DayStep => { const b = BILDER.find(x => x.id === id)!; return { k: 'bild', to: due ? `/play/bild/${id}` : `/bilder/${id}`, title: b.title, sub: 'Merkbild', why: due ? 'Heute fällig, bevor das Bild verblasst.' : b.sub, mins: due ? 5 : 7 }; };
 export const FALLEN: DayStep = { k: 'fallen', to: '/play/fallen', title: 'Fallen-Trainer', sub: 'Acht falsche Antworten, achtmal der Grund', why: 'Wer die Falle benennen kann, tappt nicht mehr hinein.', mins: 7 };
 
-export interface DayInput extends PlanInput { now: number }
+export const FRAGE: DayStep = { k: 'frage', to: '/abendfrage', title: 'Abendfrage', sub: 'Was weißt du von heute noch?', why: 'Aus dem Kopf holen festigt mehr als noch einmal lesen.', mins: 2 };
+export interface DayInput extends PlanInput { now: number; /** Heute gelernte Themen, zu denen die Abendfrage fragen kann */ heute?: string[] }
 /** Tagesplan aus dem Lernstand. Am selben Tag und mit demselben Stand kommt immer dasselbe heraus. */
 export function buildDay(i: DayInput): DayStep[] {
   const { p, day } = i, acts = nextActivities(i), get = (k: Activity['kind']) => { const a = acts.find(x => x.kind === k); return a && from(a); };
@@ -39,7 +40,8 @@ export function buildDay(i: DayInput): DayStep[] {
 /** Abends nur Leichtes: eine Runde aus Bekanntem und, wenn eines fällig ist, ein Merkbild */
 export function buildEvening(i: DayInput): DayStep[] {
   const pics = bilderDue(i.p, i.day);
-  return [{ k: 'abend', to: '/play/abend', title: 'Leise Runde', sub: 'Acht leichte Aufgaben ohne Uhr', why: 'Bekanntes noch einmal ansehen, dann ist Schluss für heute.', mins: 6 }, ...(pics[0] ? [bild(pics[0].id, true)] : [])];
+  const frage: DayStep[] = i.heute?.length ? [FRAGE] : [];
+  return [...frage, { k: 'abend', to: '/play/abend', title: 'Leise Runde', sub: 'Acht leichte Aufgaben ohne Uhr', why: 'Bekanntes noch einmal ansehen, dann ist Schluss für heute.', mins: 6 }, ...(pics[0] ? [bild(pics[0].id, true)] : [])];
 }
 
 /** Ein Schritt, den man auf anderem Weg schon erledigt hat, gilt als geschafft. */

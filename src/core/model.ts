@@ -26,10 +26,14 @@ export interface Profile {
   check: string[];
   /** Tagesplan mit höchstens drei Schritten; abends ein eigener, kurzer */
   plan: DayPlan | null; abend: DayPlan | null;
+  /** Aufgaben mit Stern, die neueste zuerst */
+  stern: string[];
+  /** Wahr oder falsch: je Aussage, wie oft sie zuletzt in Folge saß, und wann das war */
+  aus: Record<string, [number, string]>;
   /** laufende Fehlerkur und abgeschlossene */
   kur: Kur | null; kuren: KurEnd[];
 }
-export type StepKind = 'resume' | 'review' | 'riff' | 'repair' | 'lesson' | 'bild' | 'kur' | 'fallen' | 'daily' | 'exam' | 'finale' | 'abend' | 'atmen';
+export type StepKind = 'resume' | 'review' | 'riff' | 'repair' | 'lesson' | 'bild' | 'kur' | 'fallen' | 'daily' | 'exam' | 'finale' | 'abend' | 'atmen' | 'frage';
 export interface DayStep { k: StepKind; to: string; title: string; sub: string; why: string; mins: number; area?: AreaId }
 /** done: Adressen der erledigten Schritte */
 export interface DayPlan { day: string; steps: DayStep[]; done: string[] }
@@ -39,7 +43,7 @@ export interface Kur { trap: Trap; start: string; days: KurDay[] }
 export interface KurEnd { trap: Trap; from: string; to: string; before: number; after: number }
 /** 1 = geraten, 2 = unsicher, 3 = sicher */
 export type Conf = 1 | 2 | 3;
-export interface Attempt { id?: number; at: number; day: string; task: string; area: AreaId; skill: string; diff: Diff; ok: boolean; secs: number; budget: number; trap?: Trap; mode: Mode; conf?: Conf }
+export interface Attempt { id?: number; at: number; day: string; task: string; area: AreaId; skill: string; diff: Diff; ok: boolean; secs: number; budget: number; trap?: Trap; mode: Mode; conf?: Conf; /** gewählte Antwort */ c?: number }
 export type Mode = 'lesson' | 'test' | 'review' | 'free' | 'blitz' | 'daily' | 'exam' | 'check' | 'tempo' | 'zeit' | 'stress' | 'ort' | 'finale' | 'kur' | 'fallen' | 'abend' | 'alb';
 export interface ReviewItem { id: string; area: AreaId; skill: string; box: number; due: string; wrong: number; last: string; /** richtig, aber geraten */ guess?: boolean; /** falsch, obwohl sicher */ sure?: boolean }
 export interface Day { day: string; xp: number; n: number; ok: number; secs: number; lessons: number }
@@ -50,7 +54,7 @@ export const emptyProfile = (day: string): Profile => ({
   owned: ['morph:rosa', 'item:ohne', 'theme:standard', 'deko:gras'], avatar: { morph: 'rosa', item: 'ohne' }, theme: 'standard',
   count: { answers: 0, correct: 0, lessons: 0, tests: 0, perfect: 0, reviews: 0, exams: 0, hard: 0, early: 0, late: 0, chests: 0, blitz: 0, daily: 0, run: 0, bestRun: 0, repaired: 0 },
   best: { blitz: 0, exam: 0, day: 0, fakten: 0, konz: 0 }, dailyDone: '', backupAt: '', tips: [],
-  conf: [[0, 0], [0, 0], [0, 0]], rec: { album: 1 }, tank: { pos: {}, off: [], fed: '', meals: 0 }, memo: { route: [], notes: [] }, check: [], plan: null, abend: null, kur: null, kuren: [],
+  conf: [[0, 0], [0, 0], [0, 0]], rec: { album: 1 }, tank: { pos: {}, off: [], fed: '', meals: 0 }, memo: { route: [], notes: [] }, check: [], stern: [], aus: {}, plan: null, abend: null, kur: null, kuren: [],
 });
 /** Ergänzt fehlende Felder – so bleiben ältere Sicherungen lesbar. */
 const isPlan = (x: unknown): x is DayPlan => { const d = x as DayPlan | null; return !!d && typeof d.day === 'string' && Array.isArray(d.done) && Array.isArray(d.steps) && d.steps.every(s => s && typeof s.to === 'string' && typeof s.title === 'string'); };
@@ -58,7 +62,7 @@ const isKur = (x: unknown): x is Kur => { const k = x as Kur | null; return !!k 
 export function upgrade(p: Partial<Profile>, day: string): Profile {
   const e = emptyProfile(day);
   const conf = Array.isArray(p.conf) && p.conf.length === 3 && p.conf.every(c => Array.isArray(c) && c.length === 2 && c.every(Number.isFinite)) ? p.conf : e.conf;
-  return { ...e, ...p, conf, rec: { ...p.rec }, tank: { ...e.tank, ...p.tank }, memo: { ...e.memo, ...p.memo }, check: Array.isArray(p.check) ? p.check : [], plan: isPlan(p.plan) ? p.plan : null, abend: isPlan(p.abend) ? p.abend : null, kur: isKur(p.kur) ? p.kur : null, kuren: Array.isArray(p.kuren) ? p.kuren : [], streak: { ...e.streak, ...p.streak }, count: { ...e.count, ...p.count }, best: { ...e.best, ...p.best }, avatar: { ...e.avatar, ...p.avatar }, owned: [...new Set([...e.owned, ...(p.owned ?? [])])], v: 1 };
+  return { ...e, ...p, conf, rec: { ...p.rec }, tank: { ...e.tank, ...p.tank }, memo: { ...e.memo, ...p.memo }, check: Array.isArray(p.check) ? p.check : [], aus: p.aus && typeof p.aus === 'object' && !Array.isArray(p.aus) ? Object.fromEntries(Object.entries(p.aus).filter(([, v]) => Array.isArray(v) && Number.isFinite(v[0]) && typeof v[1] === 'string')) : {}, stern: Array.isArray(p.stern) ? p.stern.filter(x => typeof x === 'string').slice(0, 300) : [], plan: isPlan(p.plan) ? p.plan : null, abend: isPlan(p.abend) ? p.abend : null, kur: isKur(p.kur) ? p.kur : null, kuren: Array.isArray(p.kuren) ? p.kuren : [], streak: { ...e.streak, ...p.streak }, count: { ...e.count, ...p.count }, best: { ...e.best, ...p.best }, avatar: { ...e.avatar, ...p.avatar }, owned: [...new Set([...e.owned, ...(p.owned ?? [])])], v: 1 };
 }
 export const lessonKey = (a: AreaId, id: string) => `${a}/${id}`;
 export const skillKey = (a: AreaId, s: string) => `${a}/${s}`;

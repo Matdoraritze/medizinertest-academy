@@ -9,6 +9,7 @@ import { FilmHint } from './filmhint';
 import { LexHint } from './lex';
 import { Icon } from './icons';
 import { LookWay, TubeWay } from './look';
+import { fachSetz, mitFach } from './fachtext';
 import { inline, Rich } from './rich';
 import { Btn, Seg } from './ui';
 
@@ -58,8 +59,8 @@ function Steps({ s, all, right }: { s: Solve; all: boolean; right?: string }) {
 }
 /** Lösungsteil einer Aufgabe: warum falsch, warum richtig */
 export function Solution({ task: t, choice }: { task: Task; choice: number | null }) {
-  const o = choice === null ? undefined : t.options[choice], right = t.options[t.answer], plainOpt = !right.fig && right.t.length > 2, way = stepsOf(t);
-  if (t.look) return <div class="sol">{o && !o.ok && o.why && !/^Aussage (I{1,3}|IV) ist/.test(o.why) && <div class="why"><b>Deine Wahl</b><Rich text={o.why} /></div>}{!o?.ok && plainOpt && <div class="why r"><b>Richtig</b><Rich text={right.t} /></div>}<LookWay key={t.id} t={t} choice={choice} />{o && !o.ok && <FilmHint tpl={t.tpl} />}<LexHint task={t} /></div>;
-  if (way) return <div class="sol">{o && !o.ok && o.why && <div class="why"><b>Deine Wahl</b><Rich text={o.why} /></div>}<Steps key={t.id} s={way} all={!!o?.ok} right={o?.ok ? undefined : right.t} />{o && !o.ok && <FilmHint tpl={t.tpl} />}<LexHint task={t} /></div>;
-  return <div class="sol">{o && !o.ok && o.why && <div class="why"><b>Deine Wahl</b><Rich text={o.why} /></div>}{!o?.ok && plainOpt && <div class="why r"><b>Richtig</b><Rich text={right.t} /></div>}{t.figure?.k === 'tube' && <TubeWay key={t.id} f={t.figure} />}<Rich text={t.explain} />{o && !o.ok && <FilmHint tpl={t.tpl} />}<LexHint task={t} /></div>;
+  const o = choice === null ? undefined : t.options[choice], right = t.options[t.answer], plainOpt = !right.fig && right.t.length > 2, way = stepsOf(t), setz = mitFach(t.area) ? fachSetz(t.stem.slice(0, 400)) : undefined;
+  if (t.look) return <div class="sol">{o && !o.ok && o.why && !/^Aussage (I{1,3}|IV) ist/.test(o.why) && <div class="why"><b>Deine Wahl</b><Rich text={o.why} setz={setz} /></div>}{!o?.ok && plainOpt && <div class="why r"><b>Richtig</b><Rich text={right.t} /></div>}<LookWay key={t.id} t={t} choice={choice} />{o && !o.ok && <FilmHint tpl={t.tpl} />}<LexHint task={t} /></div>;
+  if (way) return <div class="sol">{o && !o.ok && o.why && <div class="why"><b>Deine Wahl</b><Rich text={o.why} setz={setz} /></div>}<Steps key={t.id} s={way} all={!!o?.ok} right={o?.ok ? undefined : right.t} />{o && !o.ok && <FilmHint tpl={t.tpl} />}<LexHint task={t} /></div>;
+  return <div class="sol">{o && !o.ok && o.why && <div class="why"><b>Deine Wahl</b><Rich text={o.why} setz={setz} /></div>}{!o?.ok && plainOpt && <div class="why r"><b>Richtig</b><Rich text={right.t} /></div>}{t.figure?.k === 'tube' && <TubeWay key={t.id} f={t.figure} />}<Rich text={t.explain} setz={setz} />{o && !o.ok && <FilmHint tpl={t.tpl} />}<LexHint task={t} /></div>;
 }

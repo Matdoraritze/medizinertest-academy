@@ -5,27 +5,29 @@ const UNIT = /(\d) (?=(?:%|‰|°C|€|Ω|kg|IE|min|h|bar|mmHg|kcal|mol|[kcdmµn
 const glue = (s: string) => s.replace(UNIT, '$1\u00a0').replace(/([\d)²³]) ([:·=≈+−]) (?=[\d(−])/g, '$1\u00a0$2 ');
 const RE = /\*\*(.+?)\*\*|\*([^*\n]+?)\*|~([^~\n]+?)~|\^([^^\n]+?)\^/;
 /** Auszeichnung im Fließtext: **fett**, *kursiv*, ~tief~, ^hoch^ */
-export function inline(s: string): ComponentChildren[] {
-  const out: ComponentChildren[] = []; let rest = glue(s), k = 0;
+/** Setzt der Fachwort-Teil ein: So bleibt die Textdarstellung ohne Nachschlagewerk nutzbar */
+export type Setz = (s: string) => ComponentChildren[];
+export function inline(s: string, setz?: Setz): ComponentChildren[] {
+  const out: ComponentChildren[] = [], roh = (x: string) => { if (setz) out.push(...setz(x)); else out.push(x); }; let rest = glue(s), k = 0;
   for (;;) {
-    const m = RE.exec(rest); if (!m) { if (rest) out.push(rest); return out; }
-    if (m.index) out.push(rest.slice(0, m.index));
-    out.push(m[1] ? <strong key={k++}>{inline(m[1])}</strong> : m[2] ? <em key={k++}>{inline(m[2])}</em> : m[3] ? <sub key={k++}>{m[3]}</sub> : <sup key={k++}>{m[4]}</sup>);
+    const m = RE.exec(rest); if (!m) { if (rest) roh(rest); return out; }
+    if (m.index) roh(rest.slice(0, m.index));
+    out.push(m[1] ? <strong key={k++}>{inline(m[1], setz)}</strong> : m[2] ? <em key={k++}>{inline(m[2], setz)}</em> : m[3] ? <sub key={k++}>{m[3]}</sub> : <sup key={k++}>{m[4]}</sup>);
     rest = rest.slice(m.index + m[0].length);
   }
 }
-const lines = (s: string) => s.split('\n').flatMap((l, i) => (i ? [<br key={`b${i}`} />, ...inline(l)] : inline(l)));
+const lines = (s: string, setz?: Setz) => s.split('\n').flatMap((l, i) => (i ? [<br key={`b${i}`} />, ...inline(l, setz)] : inline(l, setz)));
 interface Li { d: number; ord: boolean; t: string }
-function list(items: Li[]): ComponentChildren {
+function list(items: Li[], setz?: Setz): ComponentChildren {
   const d = items[0].d, groups: { t: string; sub: Li[] }[] = [];
   items.forEach(i => { if (i.d <= d || !groups.length) groups.push({ t: i.t, sub: [] }); else groups[groups.length - 1].sub.push(i); });
-  const inner = groups.map((g, i) => <li key={i}>{inline(g.t)}{g.sub.length ? list(g.sub) : null}</li>);
+  const inner = groups.map((g, i) => <li key={i}>{inline(g.t, setz)}{g.sub.length ? list(g.sub, setz) : null}</li>);
   return items[0].ord ? <ol>{inner}</ol> : <ul>{inner}</ul>;
 }
-export function Rich({ text, cls }: { text: string; cls?: string }) {
+export function Rich({ text, cls, setz }: { text: string; cls?: string; setz?: Setz }) {
   const blocks = text.split(/\n{2,}/).map((b, i) => {
     const ls = b.split('\n'), parts: ComponentChildren[] = []; let buf: string[] = [], li: Li[] = [];
-    const flush = () => { if (buf.length) parts.push(<p>{lines(buf.join('\n'))}</p>); if (li.length) parts.push(list(li)); buf = []; li = []; };
+    const flush = () => { if (buf.length) parts.push(<p>{lines(buf.join('\n'), setz)}</p>); if (li.length) parts.push(list(li, setz)); buf = []; li = []; };
     ls.forEach(l => { const m = /^(\s*)(-|\d+\.)\s+(.*)$/.exec(l); if (m) { if (buf.length) flush(); li.push({ d: m[1].length, ord: m[2] !== '-', t: m[3] }); } else { if (li.length) flush(); buf.push(l); } });
     flush();
     return <div class="blk" key={i}>{parts}</div>;

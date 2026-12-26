@@ -1,0 +1,36 @@
+/* Sammlung: Pokale, Vitrine, Album */
+.kb{display:flex;flex-direction:column;width:100%;overflow:hidden;border-radius:var(--r2);background:var(--card);box-shadow:0 0 0 1px var(--line);text-align:center}
+.kb-b{display:grid;place-items:center;aspect-ratio:4/3;background:linear-gradient(#bfe9ee,#4aa3ad)}.kb.r2 .kb-b{background:linear-gradient(#8f86d8,#2c2566)}.kb.r3 .kb-b{background:linear-gradient(#ffe9a3,#e29a12)}
+.kb-b .tier{width:88%;height:auto}.kb b{padding:8px 6px 0;font-family:var(--hd);font-weight:650;font-size:.95rem;line-height:1.2;hyphens:auto}.kb small{padding:2px 6px 10px;color:var(--ink2)}
+.kb.zu .kb-b .tier{filter:brightness(0);opacity:.24}
+.album{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin:0;padding:0;list-style:none}
+.album li{display:flex}.album button{display:flex;flex-direction:column;gap:8px;width:100%;padding:0;text-align:center}.album .bar{height:6px;margin:0 12px;flex:none}
+.kd{display:grid;justify-items:center;gap:8px;text-align:center}.kd .kb{max-width:260px}.kd i{color:var(--ink2)}.kd p{margin:0}
+/* Karten, die aus der Muschel kommen */
+.neuk{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:12px 0 0;padding:0;list-style:none}.neuk li{width:112px}.neuk .kb{color:var(--ink);animation:karte .7s var(--spring) both;animation-delay:inherit}.neuk li:nth-child(2) .kb{animation-delay:.18s}.neuk li:nth-child(3) .kb{animation-delay:.36s}
+@keyframes karte{from{transform:translateY(-40px) rotateY(160deg) scale(.4);opacity:0}}
+.toast .tier{flex:none;border-radius:var(--r1);background:linear-gradient(#bfe9ee,#4aa3ad)}
+.neuk-h{margin:14px 0 0;font-family:var(--hd);font-weight:650}
+.sammlung>.seg{margin-bottom:24px}
+/* Pokalregal */
+.cup{position:relative;display:block;width:84px;height:84px}.cup img{display:block}.cup.nope img{opacity:.55}
+.cup-i{position:absolute;right:2px;bottom:0;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--card);color:var(--ink2);box-shadow:0 0 0 1px var(--line),0 3px 8px -3px #04161c66}
+.got .cup-i{color:var(--ink)}
+.pokal3d{display:block;width:220px;height:220px;margin:0 auto;touch-action:none;cursor:grab}.pokal3d:active{cursor:grabbing}
+/* Vitrine: Figuren auf Sockeln */
+.vitrine{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:16px 12px;margin:0;padding:0;list-style:none}
+.vitrine button{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;text-align:center}
+.vi-f{display:grid;place-items:end center;width:100%;height:136px;padding-bottom:10px;border-radius:var(--r2);background:linear-gradient(#2a3f55,#152332);position:relative;overflow:hidden}
+.vi-f::after{content:'';position:absolute;left:18%;right:18%;bottom:8px;height:10px;border-radius:50%;background:linear-gradient(#93a4bd,#5c6c84);z-index:0}
+.vi-f>*{position:relative;z-index:1}.got .vi-f::after{background:linear-gradient(#c9d4e4,#7b8ca6)}.alb .vi-f::after{background:linear-gradient(#ffdf80,#b57f12)}
+.vi-q{align-self:center;color:#ffffff52;font:750 2.5rem var(--hd)}
+.vitrine b{font-family:var(--hd);font-weight:560;font-size:.95rem;line-height:1.2;color:var(--ink2);hyphens:auto}.vitrine .got b{color:var(--ink)}
+.vi-g{display:grid;place-items:center;padding:12px 0}
+/* Meeresbewohner aus dem Album im Becken */
+.gast{position:absolute;z-index:0;line-height:0;pointer-events:none;animation:gast 30s linear infinite}
+.gast>span{display:block}.gast .g-um{transform:scaleX(-1)}.gast .g-dreh{transform:rotate(90deg)}
+@keyframes gast{0%,100%{translate:-30px 0;scale:1 1}45%{translate:60px -6px;scale:1 1}50%{translate:60px -6px;scale:-1 1}95%{translate:-30px 0;scale:-1 1}}
+.gast.schwebt{animation-name:schwebt}@keyframes schwebt{0%,100%{translate:0 -10px}50%{translate:14px 12px}}
+.gast.rein>span{animation:herein 2.4s cubic-bezier(.2,.7,.3,1) both}@keyframes herein{from{opacity:0;translate:-60vw 0}}
+.thing[data-neu] .drift>*{animation:herein 2.4s .3s cubic-bezier(.2,.7,.3,1) both}.thing.z-floor[data-neu] .drift>*{animation:sinkt 1.6s .3s cubic-bezier(.3,.6,.4,1) both}
+@keyframes sinkt{from{opacity:0;translate:0 -240px}}

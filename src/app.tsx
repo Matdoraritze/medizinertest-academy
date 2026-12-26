@@ -29,7 +29,8 @@ import { Labor } from './screens/labor';
 import { Modelle, ModellScreen } from './screens/modelle';
 import { Bridges, MemoHub } from './screens/merken';
 import { Onboarding } from './screens/onboarding';
-import { Profile, Shop, Trophies } from './screens/profile';
+import { Profile, Shop } from './screens/profile';
+import { Sammlung } from './screens/sammlung';
 import { RoundScreen } from './screens/round';
 import { Reef } from './screens/reef';
 import { Settings } from './screens/settings';
@@ -53,7 +54,7 @@ function route(p: string): [preact.ComponentChildren, boolean, string] {
     case 'exam': return s[1] === 'run' ? [<ExamRun key={s[2]} id={s[2]} />, false, 'Simulation'] : s[1] === 'result' ? [<ExamResult key={s[2]} id={s[2]} />, true, 'Auswertung'] : [<ExamHub />, true, 'Prüfung'];
     case 'pruefungstag': return [<ExamDay />, true, 'Prüfungstag'];
     case 'profil': return [<Profile />, true, 'Profil'];
-    case 'trophaeen': return [<Trophies />, true, 'Trophäen'];
+    case 'trophaeen': return [<Sammlung />, true, 'Sammlung'];
     case 'aquarium': return [<Aquarium />, true, 'Lottes Aquarium'];
     case 'shop': return [<Shop />, true, 'Shop'];
     case 'analyse': return [<Analysis />, true, 'Analyse'];

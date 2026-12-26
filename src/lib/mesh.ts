@@ -104,3 +104,15 @@ export function net(f: Sdf, lo: V3, hi: V3, h: number): Geo {
   }
   return g;
 }
+
+/** Drehkörper: Profil aus [Radius, Höhe], von der Mitte unten außen hoch und innen wieder herunter. Kanten bleiben scharf, Rundungen weich. */
+export function lathe(prof: [number, number][], seg = 40): Geo {
+  const g = empty(), nor = prof.slice(1).map((b, i) => { const dr = b[0] - prof[i][0], dy = b[1] - prof[i][1], l = Math.hypot(dr, dy) || 1; return [dy / l, -dr / l] as const; });
+  const ring = (p: [number, number], n: readonly [number, number]) => { const at = g.pos.length / 3; for (let j = 0; j <= seg; j++) { const a = 2 * Math.PI * j / seg, c = Math.cos(a), s = Math.sin(a); g.pos.push(p[0] * c, p[1], p[0] * s); g.nor.push(n[0] * c, n[1], n[0] * s); } return at; };
+  const weich = (a: readonly [number, number], b: readonly [number, number]) => { if (a[0] * b[0] + a[1] * b[1] < .75) return null; const x = a[0] + b[0], y = a[1] + b[1], l = Math.hypot(x, y); return [x / l, y / l] as const; };
+  nor.forEach((n, i) => {
+    const u = ring(prof[i], (i ? weich(nor[i - 1], n) : null) ?? n), o = ring(prof[i + 1], (i < nor.length - 1 ? weich(n, nor[i + 1]) : null) ?? n);
+    for (let j = 0; j < seg; j++) g.idx.push(u + j, o + j, u + j + 1, u + j + 1, o + j, o + j + 1);
+  });
+  return g;
+}

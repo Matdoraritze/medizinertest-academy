@@ -9,7 +9,9 @@ import { fly } from '../lib/fx';
 import { play } from '../lib/sound';
 import { feierStufe, reduced } from '../state/settings';
 import { Muschel, REAKTION, reaktion, Zaehlen } from './feier';
-import { hold, state } from '../state/store';
+import { hold, state, takeCards, useStore } from '../state/store';
+import { KARTE } from '../core/album';
+import { KartenBild } from './karten';
 import type { WorldId } from './world';
 import { Icon, Pearl, Star } from './icons';
 import type { Outcome, Res } from './player';
@@ -49,6 +51,9 @@ export function ResultView({ o, title, sub, stars, passed, need, xp, pearls, chi
   // Die Muschel wartet auf den Tipp; wer ruhig feiert, sieht den Inhalt sofort
   const stufe = feierStufe(), [auf, setAuf] = useState(stufe < 2 || !(xp || pearls)), getippt = useRef(false);
   const selten = good && perfect && o.results.length >= 5, art_ = reaktion(o.share, passed), [wahl] = useState(() => Math.floor(Math.random() * 3)), R = REAKTION[art_];
+  // Neue Karten liegen mit in der Muschel
+  const S = useStore(), [karten, setKarten] = useState<string[]>([]);
+  useEffect(() => { if (!auf) return; const ids = takeCards(); if (!ids.length) return; setKarten(k => [...k, ...ids]); play(`card${Math.max(...ids.map(i => KARTE[i].s))}` as 'card1'); }, [auf, S.party]);
   // Erst die Muschel, dann die großen Feiern
   useEffect(() => { if (auf) return; hold(true); return () => hold(false); }, [auf]);
   useEffect(() => { if (!selten || !stufe) return; const t = setTimeout(() => play('perfect'), 1500); return () => clearTimeout(t); }, []);
@@ -61,6 +66,7 @@ export function ResultView({ o, title, sub, stars, passed, need, xp, pearls, chi
           {auf ? <><div><b class="big r-xp">{getippt.current ? <Zaehlen to={xp} pre="+" ton /> : <Count to={xp} pre="+" />}</b><small>XP</small></div>{!!pearls && <div><b class="big r-pe"><Pearl s={24} /> {getippt.current ? <Zaehlen to={pearls} ab={12} ton /> : <Count to={pearls} />}</b><small>Perlen</small></div>}</>
             : <Muschel onOpen={() => { getippt.current = true; setAuf(true); }} />}
           {o.used !== undefined && <div><b class="big">{duration(o.used)}</b><small>gebraucht</small></div>}</div>
+        {auf && karten.length > 0 && <><p class="neuk-h" role="status">{karten.length === 1 ? 'Neue Karte im Album' : `${karten.length} neue Karten im Album`}</p><ul class="neuk">{karten.slice(0, 3).map(id => <li key={id}><KartenBild id={id} /></li>)}</ul></>}
         {record && <span class="tag gold">Neuer persönlicher Rekord</span>}{o.timeout && <p class="tag">Die Zeit war um. Offene Aufgaben zählen als falsch.</p>}
       </div></div>
       <div class="res-body">

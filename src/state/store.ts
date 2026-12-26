@@ -1,10 +1,11 @@
 import { albKey, albSterne, ALB_PASS } from '../core/alb';
 import { useEffect, useState } from 'preact/hooks';
 import { lessonsOf } from '../content';
+import { gaeste, neueKarten } from '../core/album';
 import { AREA } from '../core/areas';
 import { getTask, hasTask } from '../core/tasks';
 import { areaProgress, detectTrap, INTERVALS, levelOf, scheduleSkill, updateSkill } from '../core/engine';
-import { DEKO_BY, dekoLock, MEAL_PEARLS, owns, slotsFree } from '../core/tank';
+import { DEKO_BY, dekoLock, guests, MEAL_PEARLS, owns, placed, slotsFree } from '../core/tank';
 import { buildDay, buildEvening, stepAt, viewOf, withOpen, type DayInput, type PlanView } from '../core/day';
 import { answerXp, BONUS, itemLock, itemOf, MAX_DEFIS, newTrophies, PEARLS, rollFind, type Find, type Trophy } from '../core/game';
 import { dayNum } from '../core/bilder';
@@ -21,7 +22,7 @@ import { newSeed } from '../lib/rng';
 import { path } from '../lib/router';
 import { applySettings } from './settings';
 
-export type Celebration = { k: 'level'; level: number } | { k: 'trophy'; t: Trophy } | { k: 'streak'; n: number } | { k: 'goal' } | { k: 'find'; find: Find } | { k: 'grow'; step: number } | { k: 'welt'; area: AreaId } | { k: 'figur'; area: AreaId };
+export type Celebration = { k: 'level'; level: number } | { k: 'trophy'; t: Trophy } | { k: 'streak'; n: number } | { k: 'goal' } | { k: 'find'; find: Find } | { k: 'grow'; step: number } | { k: 'welt'; area: AreaId } | { k: 'figur'; area: AreaId } | { k: 'karte'; id: string };
 interface State { ready: boolean; error?: string; p: Profile; days: Map<string, Day>; review: Map<string, ReviewItem>; exams: Exam[]; attempts: Attempt[]; party: Celebration[]; hold: boolean }
 const S: State = { ready: false, p: emptyProfile(dayKey()), days: new Map(), review: new Map(), exams: [], attempts: [], party: [], hold: false };
 const subs = new Set<() => void>();
@@ -50,6 +51,9 @@ export async function load() {
   } catch (e) { S.error = `Dein Lernstand konnte nicht geladen werden: ${(e as Error)?.message ?? e}`; }
   // Wer schon mit einer früheren Fassung gelernt hat, sieht Lotte gleich in ihrer richtigen Größe
   if (S.p.rec.lotte === undefined) S.p = { ...S.p, rec: { ...S.p.rec, lotte: growStep(S.p, today()) } };
+  // Schon Verdientes liegt beim ersten Start still im Album
+  if (!S.p.rec.album) { const rec: Record<string, number> = { ...S.p.rec, album: 1 }; for (const k of neueKarten(S.p)) rec[`karte:${k.id}`] = Date.now(); S.p = { ...S.p, rec };
+    for (const key of [...placed(S.p).map(d => d.id), ...guests(S.p).map(a => `boss-${a}`), ...gaeste(S.p).map(k => `karte-${k.id}`)]) rec[`aq:${key}`] = 1; S.p = { ...S.p, rec }; }
   checkStreak(); S.ready = true; applySettings(S.p.theme); emit();
 }
 
@@ -92,11 +96,14 @@ function gain(xp: number, pearls = 0) {
 }
 function trophies() {
   const g = growStep(S.p, today()); if (g > lotteStep(S.p)) { S.p = { ...S.p, rec: { ...S.p.rec, lotte: g } }; S.party.push({ k: 'grow', step: g }); }
+  for (const k of neueKarten(S.p)) { S.p = { ...S.p, rec: { ...S.p.rec, [`karte:${k.id}`]: Date.now() } }; S.party.push({ k: 'karte', id: k.id }); }
   for (const t of newTrophies(S.p, today())) { S.p = { ...S.p, trophies: { ...S.p.trophies, [t.id]: today() }, pearls: S.p.pearls + PEARLS.trophy * t.tier }; S.party.push({ k: 'trophy', t }); }
 }
 const BIG = new Set(['level', 'streak', 'find', 'grow', 'welt', 'figur']);
 /** Große Feiern zuerst – sie gehören zum Ergebnis. Hinweise am Rand folgen danach. */
 export const nextParty = (): Celebration | undefined => S.party.find(c => BIG.has(c.k)) ?? S.party[0];
+/** Neue Karten, die eine offene Muschel selbst zeigt */
+export function takeCards(): string[] { const ids = S.party.flatMap(c => (c.k === 'karte' ? [c.id] : [])); if (ids.length) { S.party = S.party.filter(c => c.k !== 'karte'); emit(); } return ids; }
 export function dropParty() { const c = nextParty(); S.party = S.party.filter(x => x !== c); emit(); }
 
 /* ── Antworten ── */

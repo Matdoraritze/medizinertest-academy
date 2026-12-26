@@ -19,6 +19,7 @@ import './styles/finale.css';
 import './styles/tag.css';
 import './styles/motion.css';
 import './styles/feier.css';
+import './styles/sammlung.css';
 import { App, Guard } from './app';
 import { armAmbient } from './lib/ambient';
 import { startIris } from './lib/iris';

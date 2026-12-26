@@ -14,9 +14,14 @@ import { clampAt, DEKO, dekoLock, GUEST, guests, MEAL_PEARLS, owns, placed, posO
 import type { AreaId } from '../core/types';
 import { fmt, soft } from '../lib/format';
 import { play } from '../lib/sound';
-import { buyDeko, canFeed, dayOf, feed, moveDeko, PULSE_MIN, today, toggleDeko, useStore } from '../state/store';
+import { buyDeko, canFeed, dayOf, feed, moveDeko, patch, PULSE_MIN, state, today, toggleDeko, useStore } from '../state/store';
+import { Tier } from '../components/karten';
+import { gaeste } from '../core/album';
+import { feierStufe } from '../state/settings';
 import { useNext } from './home';
 
+/** Blickrichtung der Zeichnungen: nach links oder von oben gesehen */
+const LINKS = ['kugelfisch', 'kalmar', 'blauwal', 'quastenflosser'], OBEN = ['rochen', 'schildkroete'];
 interface Thing { key: string; name: string; zone: Zone; size: number; at: [number, number]; boss?: AreaId }
 const HEIGHT = [300, 330, 365, 400, 435, 470];
 /** Das Becken. Im Bearbeiten-Modus lassen sich alle Dinge mit Finger, Maus oder Pfeiltasten verschieben. */
@@ -25,6 +30,11 @@ export function Tank({ edit, onTap, meal = 0, mini }: { edit?: boolean; onTap?: 
   const [drag, setDrag] = useState<{ key: string; at: [number, number] } | null>(null), from = useRef<{ x: number; y: number; at: [number, number]; r: DOMRect } | null>(null);
   const all = placed(p), things: Thing[] = [...all.filter(d => d.zone !== 'light').map(d => ({ key: d.id, name: d.name, zone: d.zone, size: d.size, at: d.at })), ...guests(p).map(a => ({ key: `boss-${a}`, name: BOSSES[a].name, boss: a, ...GUEST[a] })), { key: 'lotte', name: 'Lotte', zone: 'swim', size: 118, at: [50, 55] }];
   const lit = (id: string) => all.some(d => d.id === id);
+  // Was neu dazugekommen ist, schwimmt oder sinkt einmal sichtbar herein
+  const tiere = gaeste(p), offen = [...things.filter(t => t.key !== 'lotte').map(t => t.key), ...tiere.map(k => `karte-${k.id}`)].filter(key => p.rec[`aq:${key}`] === undefined), frisch = useRef(new Set<string>());
+  offen.forEach(key => frisch.current.add(key));
+  useEffect(() => { if (mini || !offen.length) return; if (feierStufe() >= 2) play('splash'); patch({ rec: { ...state().p.rec, ...Object.fromEntries(offen.map(key => [`aq:${key}`, 1])) } }); }, [offen.join()]);
+  const rein = (key: string) => (!mini && feierStufe() >= 2 && frisch.current.has(key) ? 'rein' : '');
   const at = (t: Thing) => (drag?.key === t.key ? drag.at : posOf(p, t.key, t.zone, t.at));
   const down = (e: PointerEvent, t: Thing) => { if (!edit) return; const box = (e.currentTarget as Element).closest('.tank')!.getBoundingClientRect(); (e.currentTarget as Element).setPointerCapture(e.pointerId); from.current = { x: e.clientX, y: e.clientY, at: at(t), r: box }; setDrag({ key: t.key, at: at(t) }); };
   const move = (e: PointerEvent, t: Thing) => { const f = from.current; if (!f || drag?.key !== t.key) return; setDrag({ key: t.key, at: clampAt(t.zone, f.at[0] + (e.clientX - f.x) / f.r.width * 100, f.at[1] + (e.clientY - f.y) / f.r.height * 100) }); };
@@ -33,8 +43,9 @@ export function Tank({ edit, onTap, meal = 0, mini }: { edit?: boolean; onTap?: 
   return <div class={`tank s${st} ${edit ? 'edit' : ''} ${mini ? 'mini-t' : ''}`} ref={ref} style={{ height: px(H), '--air': px(air) } as Record<string, string>}>
     <Scene st={st} rays={lit('strahlen')} glow={lit('funkeln')} />{!mini && <Bubbles n={8} />}
     {things.map((t, i) => { const [x, y] = at(t), near = t.zone === 'floor' ? .78 + (y - 74) / 24 * .34 : 1, s = Math.round(t.size * k * near), Tag = mini ? 'span' : 'button';
-      return <Tag key={t.key} {...(mini ? {} : { type: 'button' as const, 'aria-label': edit ? `${t.name} verschieben` : t.name, onClick: () => { if (!edit) onTap?.(t.key); }, onPointerDown: (e: PointerEvent) => down(e, t), onPointerMove: (e: PointerEvent) => move(e, t), onPointerUp: () => up(t), onPointerCancel: () => { from.current = null; setDrag(null); }, onKeyDown: (e: KeyboardEvent) => keys(e, t) })} data-thing={t.key} class={`thing z-${t.zone} ${t.key === 'lotte' ? 'is-l' : ''} ${drag?.key === t.key ? 'drag' : ''}`} style={{ left: `${x}%`, top: t.zone === 'top' ? px(air) : `${y}%`, zIndex: t.key === 'lotte' ? 85 : t.zone === 'floor' ? Math.round(y) : 40, animationDelay: `${-i * 1.3}s` }}>
+      return <Tag key={t.key} data-neu={rein(t.key) || undefined} {...(mini ? {} : { type: 'button' as const, 'aria-label': edit ? `${t.name} verschieben` : t.name, onClick: () => { if (!edit) onTap?.(t.key); }, onPointerDown: (e: PointerEvent) => down(e, t), onPointerMove: (e: PointerEvent) => move(e, t), onPointerUp: () => up(t), onPointerCancel: () => { from.current = null; setDrag(null); }, onKeyDown: (e: KeyboardEvent) => keys(e, t) })} data-thing={t.key} class={`thing z-${t.zone} ${t.key === 'lotte' ? 'is-l' : ''} ${drag?.key === t.key ? 'drag' : ''}`} style={{ left: `${x}%`, top: t.zone === 'top' ? px(air) : `${y}%`, zIndex: t.key === 'lotte' ? 85 : t.zone === 'floor' ? Math.round(y) : 40, animationDelay: `${-i * 1.3}s` }}>
         <span class="drift" style={{ animationDelay: `${-i * 1.7}s` }}>{t.key === 'lotte' ? <Lotte size={s} morph={p.avatar.morph} item={p.avatar.item} mood={meal ? 'wow' : 'happy'} still={mini} /> : t.boss ? <BossArt area={t.boss} mood="calm" t={t.boss === 'quanti' ? .3 : 1} size={s} still={mini} patches={Array(10).fill(true)} /> : <DekoArt id={t.key} size={s} />}</span></Tag>; })}
+    {tiere.map((g, i) => <span key={g.id} class={`gast ${/qualle|unsterblich/.test(g.id) ? 'schwebt' : ''} ${rein(`karte-${g.id}`)}`} aria-hidden="true" style={{ top: `${12 + (i * 23) % 62}%`, left: `${8 + (i * 31) % 70}%`, animationDuration: `${24 + i * 5}s`, animationDelay: `${-i * 7}s` }}><span class={LINKS.includes(g.id) ? 'g-um' : OBEN.includes(g.id) ? 'g-dreh' : ''}><Tier id={g.id} w={Math.round((g.s === 3 ? 58 : 38) * k)} /></span></span>)}
     {meal > 0 && <div class="pellets" key={meal} aria-hidden="true">{Array.from({ length: 9 }, (_, i) => <i key={i} style={{ left: `${36 + (i * 37) % 30}%`, animationDelay: `${(i * 53 % 60) / 100}s` }} />)}</div>}
   </div>;
 }

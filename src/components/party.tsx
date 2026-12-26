@@ -8,22 +8,26 @@ import { dropParty, nextParty, useStore, type Celebration } from '../state/store
 import { Icon, Pearl } from './icons';
 import { Lotte } from './lotte';
 import { Bubbles, Btn } from './ui';
+import { KARTE } from '../core/album';
+import { merkeAlbum } from '../core/sammlung';
+import { Tier } from './karten';
 import { Erwacht, Figur, Jubilaeum, JUBILAEUM, Tauchgang, Zielring } from './szenen';
 
 export const Medal = ({ t, got = true, size = 64 }: { t: Trophy; got?: boolean; size?: number }) => <span class={`medal t${t.tier} ${got ? '' : 'nope'}`} style={{ '--s': `${size}px` } as Record<string, string>}><Icon n={!got && t.secret ? 'lock' : t.icon} s={size * .46} /></span>;
 /** Zeigt Feiern nacheinander: Stufe, Puls, Fundstück als Vollbild – Trophäe und Tagesziel als Hinweis oben */
 export function PartyHost() {
-  const S = useStore(), [calm, setCalm] = useState(true), c = S.hold || calm ? undefined : nextParty(), small = c?.k === 'trophy' || c?.k === 'goal';
+  const S = useStore(), [calm, setCalm] = useState(true), c = S.hold || calm ? undefined : nextParty(), small = c?.k === 'trophy' || c?.k === 'goal' || c?.k === 'karte';
   // Erst das Ergebnis wirken lassen, dann feiern
   useEffect(() => { if (S.hold) { setCalm(true); return; } const id = setTimeout(() => setCalm(false), feierStufe() >= 2 ? 2600 : 1500); return () => clearTimeout(id); }, [S.hold]);
   useEffect(() => {
-    if (!c) return; play(c.k === 'level' ? 'level' : c.k === 'streak' ? (JUBILAEUM(c.n) ? 'jubilee' : 'pass') : c.k === 'grow' ? 'grow' : c.k === 'goal' ? 'goal' : c.k === 'welt' ? 'world' : c.k === 'figur' ? 'tap' : 'trophy');
+    if (!c) return; play(c.k === 'level' ? 'level' : c.k === 'streak' ? (JUBILAEUM(c.n) ? 'jubilee' : 'pass') : c.k === 'grow' ? 'grow' : c.k === 'goal' ? 'goal' : c.k === 'welt' ? 'world' : c.k === 'figur' ? 'tap' : c.k === 'karte' ? `card${KARTE[c.id].s}` as 'card1' : 'trophy');
     if (small) { const id = setTimeout(dropParty, c.k === 'goal' ? 5000 : 4200); return () => clearTimeout(id); }
     const k = (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); dropParty(); } }; addEventListener('keydown', k, true); return () => removeEventListener('keydown', k, true);
   }, [c]);
   if (!c) return null;
   if (c.k === 'trophy') return <div aria-live="polite"><button type="button" class="toast" onClick={dropParty}><Medal t={c.t} size={52} /><span><small>Trophäe freigeschaltet</small><b>{c.t.name}</b></span></button></div>;
   if (c.k === 'goal') return <div aria-live="polite"><button type="button" class="toast" onClick={dropParty}><Zielring /><span><small>Tagesziel erreicht</small><b>Stark! +10 Perlen</b></span></button></div>;
+  if (c.k === 'karte') return <div aria-live="polite"><a class="toast" href="#/trophaeen" onClick={() => { merkeAlbum(); dropParty(); }}><Tier id={c.id} w={60} /><span><small>Neue Karte im Album</small><b>{KARTE[c.id].name}</b></span></a></div>;
   const an = feierStufe() >= 2, szene = c.k === 'level' ? 'tauchen' : c.k === 'streak' && JUBILAEUM(c.n) ? `jubel ${c.n >= 100 ? 'gold' : ''}` : c.k === 'welt' || c.k === 'figur' ? c.k : '';
   return <div class={`party ${szene && `p-${szene}`} ${an ? 'an' : ''}`} role="dialog" aria-modal="true" aria-label="Glückwunsch" key={`${c.k}${S.party.length}`}>{!szene && <Bubbles n={26} burst />}<div class="party-in"><Big c={c} /><Btn full kind="white" onClick={dropParty} autoFocus>Weiter</Btn></div></div>;
 }

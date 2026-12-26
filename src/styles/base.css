@@ -48,3 +48,6 @@ svg{display:block;flex:none}svg text{font-family:var(--tx);fill:var(--ink)}
 .upd{left:auto;right:28px;bottom:28px}}
 html[data-motion=less] *,html[data-motion=less] *::before,html[data-motion=less] *::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* Nichts darf die Seite breiter machen als den Bildschirm, auch nicht für ein einzelnes Bild */
+.view{overflow-x:clip}

@@ -21,6 +21,11 @@ export function Training() {
       <a class={`tcard t-day ${done ? 'calm' : ''}`} href="#/play/daily"><Icon n="calendar" s={30} /><b>{d.name}</b><small>{d.text}</small>{done ? <span class="tag">Heute geschafft</span> : <span class="tag"><Pearl s={14} /> +15</span>}</a>
       <a class="tcard t-blitz" href="#/play/blitz"><Icon n="bolt" s={30} /><b>Blitzrunde</b><small>90 Sekunden, so viele wie möglich</small>{p.best.blitz > 0 && <span class="tag">Rekord {p.best.blitz}</span>}</a>
     </div>
+    <div class="alts drills">
+      <a class="alt" href="#/tempo" style={{ '--h': 350 } as Record<string, number>}><span class="ai"><Icon n="clock" /></span><span><b>Tempotraining</b><small>Zeitfresser erkennen und überspringen</small></span><Icon n="chev" s={18} /></a>
+      <a class="alt" href="#/kopfrechnen" style={{ '--h': 262 } as Record<string, number>}><span class="ai"><Icon n="arith" /></span><span><b>Kopfrechnen</b><small>Überschlagen, Brüche, Prozente, Zehnerpotenzen</small></span><Icon n="chev" s={18} /></a>
+      <a class="alt" href="#/merken" style={{ '--h': 75 } as Record<string, number>}><span class="ai"><Icon n="brain" /></span><span><b>Merktechniken</b><small>Gedächtnispalast, Merk-Sprint, Eselsbrücken</small></span><Icon n="chev" s={18} /></a>
+    </div>
     {all > 0 && <a class="alt" href="#/play/wrong" style={{ '--h': 20 } as Record<string, number>}><span class="ai"><Icon n="loop" /></span><span><b>Alle Fehler wiederholen</b><small>{all} {all === 1 ? 'Aufgabe ist' : 'Aufgaben sind'} noch nicht sicher</small></span><Icon n="chev" s={18} /></a>}
     <section class="card free"><h2>Freies Training</h2>
       <p class="lab">Bereiche</p><div class="chips ar">{AREAS.map(a => <button type="button" key={a.id} aria-pressed={areas.includes(a.id)} class={areas.includes(a.id) ? 'on' : ''} style={{ '--h': a.hue } as Record<string, number>} onClick={() => tog(a.id)}><AreaIcon a={a.id} s={18} />{a.short}</button>)}</div>

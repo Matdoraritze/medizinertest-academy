@@ -18,7 +18,10 @@ import { fromKey } from '../lib/date';
 import { go } from '../lib/router';
 import { play } from '../lib/sound';
 import { dueReviews, hold, record, recentTemplates, roundDone, state, today } from '../state/store';
+import { CalcScreen } from './calc';
 import { Gone } from './lesson';
+import { BridgeQuiz, PalaceScreen, SprintScreen } from './merken';
+import { TempoScreen } from './tempo';
 
 interface Spec { steps: Step[]; mode: Mode; title: string; sub: string; timed?: boolean; back: string; again?: boolean }
 function spec(kind: string, args: string[]): Spec | string {
@@ -33,6 +36,11 @@ function spec(kind: string, args: string[]): Spec | string {
 }
 export function RoundScreen({ kind, args }: { kind: string; args: string[] }) {
   if (kind === 'blitz') return <Blitz />;
+  if (kind === 'calc') return <CalcScreen kind={args[0]} />;
+  if (kind === 'tempo') return <TempoScreen id={args[0]} />;
+  if (kind === 'palast') return <PalaceScreen kind={args[0]} />;
+  if (kind === 'bruecken') return <BridgeQuiz f={args[0]} />;
+  if (kind === 'sprint') return <SprintScreen />;
   return <Play kind={kind} args={args} />;
 }
 function Play({ kind, args }: { kind: string; args: string[] }) {

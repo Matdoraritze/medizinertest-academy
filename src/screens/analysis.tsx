@@ -10,6 +10,7 @@ import { calibration, insights, topTraps, TRAPS } from '../core/coach';
 import { areaMastery, isPassed, masteryNow, readiness, studyPlan } from '../core/engine';
 import { lessonKey, skillKey } from '../core/model';
 import { practisable } from '../core/rounds';
+import { timeUse } from '../core/tempo';
 import type { AreaId } from '../core/types';
 import { addDays, diffDays, longDate, shortDate, weekday, weekStart } from '../lib/date';
 import { duration, fmt, pct, plural } from '../lib/format';
@@ -29,6 +30,7 @@ export function Analysis() {
     <section class="card"><h2>Beherrschung nach Bereich</h2><p class="mut sm">Schwere Aufgaben zählen mehr. Ohne Wiederholung sinkt der Wert langsam, so wie deine Erinnerung.</p><ul class="mast">{AREAS.map(a => { const m = areaMastery(p, a.id, t), op = open === a.id; return m === null && !a.exam ? null : <li key={a.id} style={{ '--h': a.hue } as Record<string, number>}><button type="button" aria-expanded={op} onClick={() => setOpen(op ? null : a.id)} disabled={m === null}><AreaIcon a={a.id} s={22} /><span>{a.short}</span><Bar v={m ?? 0} label={a.name} /><b>{m === null ? '–' : pct(m)}</b><Icon n="down" s={16} /></button>
       {op && <ul>{Object.entries(CONTENT[a.id].skills).map(([k, n]) => { const s = p.skills[skillKey(a.id, k)], v = masteryNow(s, t); return <li key={k}><span>{n}<small>{s?.n ? `${s.n} Aufgaben, ${pct(s.ok / s.n)} richtig${s.secs > 1.15 ? ', oft über der Zeit' : ''}` : 'noch nicht geübt'}</small></span><b>{s?.n ? pct(v) : '–'}</b>{practisable(a.id) && s?.n ? <a class="btn b-soft small" href={`#/play/skill/${a.id}/${k}`}>Üben</a> : null}</li>; })}</ul>}</li>; })}</ul></section>
     <Feeling />
+    <TimeUse />
     {tt.length > 0 && <section class="card"><h2>Deine Denkfehler</h2><p class="mut sm">Letzte drei Wochen</p><ul class="ana">{tt.map(x => <li key={x.trap}><b>{TRAPS[x.trap].name}</b><span class="n">{x.n}×</span><p>{TRAPS[x.trap].what} {inline(TRAPS[x.trap].fix)}</p></li>)}</ul></section>}
   </div>;
 }
@@ -38,6 +40,16 @@ function Feeling() {
   const c = calibration(state().p); if (!c.rows.some(r => r.n)) return null;
   const N = { 3: 'Sicher', 2: 'Unsicher', 1: 'Geraten' };
   return <section class="card"><h2>Wie gut ist dein Gefühl?</h2><p class="mut sm">Anteil richtiger Antworten je nachdem, wie sicher du dir warst</p><ul class="skt feel">{c.rows.map(r => <li key={r.c} class={`f${r.c}`}><span>{N[r.c]}<small>{plural(r.n, 'Antwort', 'Antworten')}</small></span><i><em style={{ width: `${r.n ? r.ok / r.n * 100 : 0}%` }} /></i><b>{r.n ? pct(r.ok / r.n) : '–'}</b></li>)}</ul><p>{inline(c.text)}</p></section>;
+}
+
+/** Wo die Zeit bleibt: Verbrauch gegenüber der vorgesehenen Zeit */
+function TimeUse() {
+  const rows = timeUse(state().attempts, Date.now() - 28 * 864e5); if (!rows.length) return null;
+  const w = rows[0], cell = (v: number | null) => (v === null ? '–' : pct(v)), stuck = rows.find(r => r.wrong !== null && r.wrong > 1.15 && (r.right === null || r.wrong > r.right * 1.2));
+  return <section class="card"><h2>Wo deine Zeit bleibt</h2><p class="mut sm">Verbrauch im Vergleich zur vorgesehenen Zeit (100 %), letzte vier Wochen</p>
+    <table class="use"><thead><tr><th>Bereich</th><th>Richtige</th><th>Falsche</th></tr></thead><tbody>{rows.map(r => <tr key={r.area}><td>{AREA[r.area].short}</td><td class={r.right !== null && r.right > 1.1 ? 'hot' : ''}>{cell(r.right)}</td><td class={r.wrong !== null && r.wrong > 1.1 ? 'hot' : ''}>{cell(r.wrong)}</td></tr>)}</tbody></table>
+    <p>{inline(stuck ? `In **${AREA[stuck.area].short}** kosten dich falsche Aufgaben mehr Zeit als richtige. Dort lohnt sich Überspringen am meisten.` : w.over > .25 ? `In **${AREA[w.area].short}** liegt etwa jede ${w.over > .45 ? 'zweite' : w.over > .3 ? 'dritte' : 'vierte'} Aufgabe deutlich über der Zeit.` : 'Deine Zeiteinteilung passt. So bleibt am Ende noch Luft für markierte Aufgaben.')}</p>
+    <Btn full kind="soft" to="/tempo">Zum Tempotraining</Btn></section>;
 }
 
 /* ── Lernplan ── */

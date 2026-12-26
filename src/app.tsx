@@ -11,17 +11,20 @@ import { Analysis, Plan } from './screens/analysis';
 import { ExamHub, ExamResult, ExamRun } from './screens/exam';
 import { Home } from './screens/home';
 import { AreaPath, Learn } from './screens/learn';
+import { CalcHub } from './screens/calc';
 import { Gone, LessonScreen } from './screens/lesson';
+import { Bridges, MemoHub } from './screens/merken';
 import { Onboarding } from './screens/onboarding';
 import { Profile, Shop, Trophies } from './screens/profile';
 import { RoundScreen } from './screens/round';
 import { Settings } from './screens/settings';
+import { TempoHub } from './screens/tempo';
 import { Lexikon, Topics } from './screens/themen';
 import { Training } from './screens/training';
 import { download } from './state/backup';
 import { dueReviews, useStore } from './state/store';
 
-const TABS: [string, string, string, RegExp][] = [['/', 'home', 'Heute', /^\/$/], ['/lernen', 'learn', 'Lernen', /^\/(lernen|themen|lexikon)/], ['/training', 'training', 'Training', /^\/training/], ['/exam', 'exam', 'Prüfung', /^\/exam/], ['/profil', 'profile', 'Profil', /^\/(profil|shop|trophaeen|analyse|plan|einstellungen)/]];
+const TABS: [string, string, string, RegExp][] = [['/', 'home', 'Heute', /^\/$/], ['/lernen', 'learn', 'Lernen', /^\/(lernen|themen|lexikon)/], ['/training', 'training', 'Training', /^\/(training|kopfrechnen|tempo|merken)/], ['/exam', 'exam', 'Prüfung', /^\/exam/], ['/profil', 'profile', 'Profil', /^\/(profil|shop|trophaeen|analyse|plan|einstellungen)/]];
 function route(p: string): [preact.ComponentChildren, boolean, string] {
   const s = p.split('/').slice(1);
   switch (s[0]) {
@@ -38,6 +41,9 @@ function route(p: string): [preact.ComponentChildren, boolean, string] {
     case 'plan': return [<Plan />, true, 'Lernplan'];
     case 'themen': return [<Topics />, true, 'Themenkarte'];
     case 'lexikon': return [<Lexikon key={s[1]} id={s[1]} />, true, 'Nachschlagen'];
+    case 'kopfrechnen': return [<CalcHub />, true, 'Kopfrechnen'];
+    case 'tempo': return [<TempoHub />, true, 'Tempotraining'];
+    case 'merken': return s[1] === 'bruecken' ? [<Bridges />, true, 'Eselsbrücken'] : [<MemoHub />, true, 'Merktechniken'];
     case 'einstellungen': return [<Settings />, true, 'Einstellungen'];
     default: return [<Gone text="Diese Seite gibt es nicht." to="/" />, true, 'Nicht gefunden'];
   }

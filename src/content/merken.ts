@@ -1,0 +1,58 @@
+/** Merktechniken: Gedächtnispalast und Eselsbrücken */
+export const ROUTES: { id: string; name: string; stops: string[] }[] = [
+  { id: 'wohnung', name: 'Wohnung', stops: ['Haustür', 'Schuhregal', 'Garderobe', 'Küchentisch', 'Herd', 'Kühlschrank', 'Sofa', 'Fernseher', 'Badewanne', 'Bett'] },
+  { id: 'koerper', name: 'Dein Körper', stops: ['Füße', 'Knie', 'Oberschenkel', 'Hosentasche', 'Bauch', 'Brust', 'Schulter', 'Mund', 'Nase', 'Haare'] },
+  { id: 'schule', name: 'Schulweg', stops: ['Bettkante', 'Zahnputzbecher', 'Treppe', 'Gartentor', 'Zebrastreifen', 'Bushaltestelle', 'Bussitz', 'Schultor', 'Spind', 'Tafel'] },
+];
+/** Wort und ein bewegtes, übertriebenes Bild, das an jeden Ort passt */
+export const THINGS: [string, string][] = [
+  ['Skelett', 'Ein Skelett tanzt hier Walzer und klappert dabei mit jedem Knochen.'], ['Spritze', 'Eine Spritze, so groß wie du, schießt hier Himbeersaft an die Decke.'], ['Rollstuhl', 'Ein leerer Rollstuhl dreht hier hupend Pirouetten.'],
+  ['Thermometer', 'Ein riesiges Thermometer glüht hier knallrot und zischt.'], ['Gipsbein', 'Ein Gipsbein hüpft hier allein umher und hinterlässt weiße Abdrücke.'], ['Stethoskop', 'Ein Stethoskop schlängelt sich hier wie eine Kobra und hört dich ab.'],
+  ['Backenzahn', 'Ein Backenzahn jammert hier laut und hält sich die Wange.'], ['Herz', 'Ein Herz trommelt hier so heftig, dass alles wackelt.'], ['Gehirn', 'Ein Gehirn löst hier Kreuzworträtsel und raucht vor Anstrengung.'], ['Lunge', 'Eine Lunge pustet hier Seifenblasen, bis nichts mehr zu sehen ist.'],
+  ['Mikroskop', 'Durch ein Mikroskop starrt dich hier ein riesiges Auge an.'], ['Tablette', 'Eine Tablette rollt hier wie ein Mühlstein vorbei und sprudelt.'], ['Pflaster', 'Ein Pflaster klebt hier alles zu und lässt sich nicht abziehen.'], ['Blutkonserve', 'Ein Vampir schlürft hier mit Strohhalm an einer Blutkonserve.'],
+  ['Handschuh', 'Ein aufgeblasener Gummihandschuh winkt dir hier hektisch zu.'], ['Waage', 'Eine Waage ruft hier laut dein Gewicht durch den Raum.'], ['Brille', 'Eine Brille auf Spinnenbeinen krabbelt hier davon.'], ['Krücke', 'Zwei Krücken fechten hier wie Musketiere.'],
+  ['Eisberg', 'Ein Eisberg schiebt sich hier knirschend herein, alles wird nass.'], ['Kaktus', 'Ein Kaktus umarmt dich hier und will nicht loslassen.'], ['Trompete', 'Eine Trompete schmettert hier so laut, dass dir die Haare wehen.'], ['Pinguin', 'Ein Pinguin im Frack serviert dir hier eiskalte Suppe.'],
+  ['Leiter', 'Eine endlose Leiter wächst hier aus dem Boden bis in die Wolken.'], ['Kerze', 'Eine Kerze tropft hier alles mit buntem Wachs voll.'], ['Anker', 'Ein Anker kracht hier durch die Decke und bleibt stecken.'], ['Ballon', 'Ein Ballon schwillt hier an, bis er dich an die Wand drückt.'],
+  ['Schlüssel', 'Tausend Schlüssel prasseln hier wie Regen herunter.'], ['Zitrone', 'Eine Zitrone spritzt dir hier mitten ins Auge.'], ['Zeitung', 'Eine Zeitung faltet sich hier selbst zum Flieger und stürzt ab.'], ['Glocke', 'Eine Kirchenglocke läutet hier und alles vibriert.'],
+  ['Schnecke', 'Eine Riesenschnecke rutscht hier vorbei, alles ist voller Schleim.'], ['Regenschirm', 'Ein Regenschirm springt hier auf und trägt dich fast davon.'], ['Kuckucksuhr', 'Der Kuckuck schreit hier und wirft mit Zahnrädern.'], ['Teppich', 'Ein Teppich rollt dich hier ein wie eine Frühlingsrolle.'],
+  ['Magnet', 'Ein Magnet reißt hier alle Löffel aus den Schubladen.'], ['Popcorn', 'Popcorn explodiert hier und füllt alles bis zur Decke.'],
+];
+export type BField = 'bio' | 'chemie' | 'physik' | 'mathe';
+export const BFIELD: Record<BField, [string, number]> = { bio: ['Biologie', 150], chemie: ['Chemie', 30], physik: ['Physik', 262], mathe: ['Mathe', 305] };
+export interface Bridge { id: string; f: BField; ask: string; hook: string; body: string }
+export const BRIDGES: Bridge[] = [
+  { id: 'at-gc', f: 'bio', ask: 'Welche Basen paaren sich in der DNA?', hook: 'Eckige zu eckigen, runde zu runden', body: 'Die eckigen Buchstaben **A** und **T** gehören zusammen, die runden **G** und **C** auch. A–T hat 2 Wasserstoffbrücken, G–C hat 3.' },
+  { id: 'purin', f: 'bio', ask: 'Welche Basen sind Purine?', hook: 'AG – pures Silber', body: '**A**denin und **G**uanin sind **Pur**ine. Ag ist das Zeichen für Silber.' },
+  { id: 'pyrimidin', f: 'bio', ask: 'Welche Basen sind Pyrimidine?', hook: 'CUT the PY', body: '**C**ytosin, **U**racil und **T**hymin sind **Py**rimidine.' },
+  { id: 'transkription', f: 'bio', ask: 'Was kommt zuerst: Transkription oder Translation?', hook: 'Wie im Alphabet: k vor l', body: 'Trans**k**ription (DNA → RNA) kommt vor Trans**l**ation (RNA → Protein).' },
+  { id: 'start', f: 'bio', ask: 'Wie heißt das Startcodon?', hook: 'Im AUGust geht es los', body: '**AUG** ist das Startcodon und steht für Methionin.' },
+  { id: 'stopp', f: 'bio', ask: 'Wie heißen die drei Stoppcodons?', hook: 'U Are Away, U Are Gone, U Go Away', body: '**UAA**, **UAG** und **UGA**. Kein tRNA-Molekül passt dazu, die Kette endet.' },
+  { id: 'mitose', f: 'bio', ask: 'In welcher Reihenfolge laufen die Phasen der Mitose ab?', hook: 'Prima machen alle Tests', body: '**Pro**phase, **Meta**phase, **Ana**phase, **Telo**phase. Meta = Mitte, Ana = auseinander, Telo = Ende.' },
+  { id: 'arterie', f: 'bio', ask: 'Woran erkennst du eine Arterie?', hook: 'Arterien führen ab', body: '**A**rterien führen vom Herzen **a**b, Venen zum Herzen hin. Der Sauerstoffgehalt spielt keine Rolle: Die Lungenarterie ist sauerstoffarm.' },
+  { id: 'klappen', f: 'bio', ask: 'Welche Segelklappe durchfließt das Blut zuerst?', hook: 'Erst Tri, dann Bi – wie 3, 2, 1', body: 'Rechts die **Tri**kuspidalklappe (3 Segel), danach links die **Bi**kuspidalklappe, auch Mitralklappe (2 Segel).' },
+  { id: 'sympathikus', f: 'bio', ask: 'Was macht der Sympathikus?', hook: 'S wie Stress, P wie Pause', body: 'Der **S**ympathikus macht dich startklar (Puls hoch, Pupillen weit), der **P**arasympathikus sorgt für Ruhe und Verdauung.' },
+  { id: 'afferent', f: 'bio', ask: 'Afferent oder efferent: Was führt zum Gehirn?', hook: 'A wie Ankunft, E wie Exit', body: '**A**fferente Bahnen kommen im Zentralnervensystem **a**n, **e**fferente gehen hinaus zum Muskel.' },
+  { id: 'insulin', f: 'bio', ask: 'Was macht Insulin, was Glukagon?', hook: 'Insulin schickt Zucker ins Innere. Glukagon: Glukose gone?', body: 'Insulin senkt den Blutzucker, weil Zellen Glukose aufnehmen. Ist die **Gluk**ose fast weg (**gon**e), holt Glukagon Nachschub aus der Leber.' },
+  { id: 'hypoton', f: 'bio', ask: 'Was passiert mit einer Tierzelle in hypotoner Lösung?', hook: 'Hypoton: dick wie ein Hippo', body: 'Die Umgebung enthält weniger gelöste Teilchen, Wasser strömt ein und die Zelle schwillt an. In hypertoner Lösung schrumpft sie.' },
+  { id: 'blut', f: 'bio', ask: 'Welche Blutgruppe ist Universalspender für rote Blutkörperchen?', hook: '0 gibt allen, AB nimmt von allen', body: '**0 negativ** trägt keine Antigene, die stören könnten. **AB positiv** bildet keine passenden Antikörper und verträgt alles.' },
+  { id: 'xchrom', f: 'bio', ask: 'Kann ein Vater ein X-chromosomales Merkmal an seinen Sohn vererben?', hook: 'Söhne bekommen vom Vater nur das Y', body: 'Nein. Sein X geht immer an die Töchter, sein Y immer an die Söhne. Vererbt ein Vater das Merkmal an den Sohn, liegt es nicht auf dem X.' },
+  { id: 'oilrig', f: 'chemie', ask: 'Was passiert bei Oxidation und Reduktion mit den Elektronen?', hook: 'OIL RIG', body: '**O**xidation **i**s **l**oss, **r**eduction **i**s **g**ain: Oxidation gibt Elektronen ab, Reduktion nimmt sie auf.' },
+  { id: 'anode', f: 'chemie', ask: 'An welcher Elektrode findet die Oxidation statt?', hook: 'Vokal zu Vokal', body: '**A**node und **O**xidation beginnen mit einem Vokal, **K**athode und **R**eduktion mit einem Konsonanten. Das gilt für Batterie und Elektrolyse.' },
+  { id: 'kation', f: 'chemie', ask: 'Sind Kationen positiv oder negativ geladen?', hook: 'Das t in Kation ist ein Plus', body: 'Ka**t**ionen sind **+**, A**n**ionen sind **n**egativ.' },
+  { id: 'saeure', f: 'chemie', ask: 'Gibt eine Säure Protonen ab oder nimmt sie welche auf?', hook: 'Säuren spenden, Basen binden', body: '**S**äuren sind Protonen**s**pender (Donatoren), **B**asen **b**inden Protonen (Akzeptoren).' },
+  { id: 'exo', f: 'chemie', ask: 'Was heißt exotherm?', hook: 'Exo wie Exit', body: 'Bei **exo**thermen Reaktionen geht Wärme hinaus, ΔH ist negativ. Bei **endo**thermen muss Energie hinein.' },
+  { id: 'zweier', f: 'chemie', ask: 'Welche Elemente kommen als Zweier-Moleküle vor?', hook: 'HOFBrINCl', body: 'Sprich „Hofbrinkel“: **H**₂, **O**₂, **F**₂, **Br**₂, **I**₂, **N**₂, **Cl**₂.' },
+  { id: 'periode2', f: 'chemie', ask: 'Wie heißen die Elemente der zweiten Periode?', hook: 'Liebe Berta, bitte comm nicht ohne frische Nelken', body: '**Li**, **Be**, **B**, **C**, **N**, **O**, **F**, **Ne** mit den Ordnungszahlen 3 bis 10.' },
+  { id: 'ez', f: 'chemie', ask: 'Was bedeuten E und Z bei Doppelbindungen?', hook: 'Z wie zusammen, E wie entgegen', body: 'Beim **Z**-Isomer liegen die wichtigeren Gruppen auf derselben Seite, beim **E**-Isomer gegenüber.' },
+  { id: 'eneg', f: 'chemie', ask: 'Wo steht das elektronegativste Element?', hook: 'Fluor ist am gierigsten und sitzt oben rechts', body: 'Die Elektronegativität steigt im Periodensystem nach rechts und nach oben. Edelgase zählen nicht mit.' },
+  { id: 'strahlung', f: 'physik', ask: 'Was hält Alpha-, Beta- und Gammastrahlung auf?', hook: 'Papier, Blech, Blei', body: '**α** bleibt im Papier stecken, **β** in dünnem Aluminiumblech, **γ** wird erst durch dickes Blei stark geschwächt.' },
+  { id: 'uri', f: 'physik', ask: 'Wie hängen Spannung, Strom und Widerstand zusammen?', hook: 'Der Kanton URI', body: '**U = R · I**. Halte die gesuchte Größe zu: Übrig bleibt die Rechnung.' },
+  { id: 'reihe', f: 'physik', ask: 'Wie groß ist der Gesamtwiderstand bei Parallelschaltung?', hook: 'Zwei Türen lassen mehr durch als eine', body: 'Parallel ist der Gesamtwiderstand **kleiner als der kleinste** einzelne. In Reihe werden die Widerstände addiert.' },
+  { id: 'linse', f: 'physik', ask: 'Was unterscheidet konvexe und konkave Linsen?', hook: 'Konkav hat eine Kuhle', body: 'Kon**k**ave Linsen sind innen dünner und zerstreuen das Licht. Konvexe sind bauchig und sammeln es.' },
+  { id: 'lot', f: 'physik', ask: 'Wohin wird Licht beim Übergang von Luft in Wasser gebrochen?', hook: 'Dicht zieht zum Lot', body: 'Beim Eintritt ins optisch **dichtere** Medium wird der Strahl **zum Lot hin** gebrochen, beim Austritt vom Lot weg.' },
+  { id: 'vorsilben', f: 'physik', ask: 'Wie geht es nach milli immer kleiner weiter?', hook: 'Mama mag neue Pizza', body: '**M**illi (10^−3^), **M**ikro (10^−6^), **N**ano (10^−9^), **P**iko (10^−12^). Jede Stufe ist ein Faktor 1000.' },
+  { id: 'trig', f: 'mathe', ask: 'Wie sind Sinus, Kosinus und Tangens im rechtwinkligen Dreieck definiert?', hook: 'GAGA HühnerHof AG', body: 'Untereinander schreiben: oben **G A G A**, unten **H H A G**. sin = **G/H**, cos = **A/H**, tan = **G/A** (Gegenkathete, Ankathete, Hypotenuse).' },
+  { id: 'klapopust', f: 'mathe', ask: 'In welcher Reihenfolge wird gerechnet?', hook: 'KlaPoPuStri', body: '**Kla**mmer vor **Po**tenz vor **Pu**nkt vor **Stri**ch.' },
+  { id: 'von', f: 'mathe', ask: 'Was bedeutet „von“ bei Brüchen und Prozenten?', hook: '„Von“ heißt mal', body: '¾ **von** 60 = ¾ · 60 = 45. 20 % **von** 30 % = 0,2 · 0,3 = 6 %.' },
+  { id: 'log', f: 'mathe', ask: 'Was macht der Logarithmus aus Mal und Geteilt?', hook: 'Der Logarithmus macht alles eine Stufe leichter', body: 'Aus **mal** wird **plus**, aus **geteilt** wird **minus**, aus **hoch** wird **mal**: lg(a · b) = lg a + lg b.' },
+];

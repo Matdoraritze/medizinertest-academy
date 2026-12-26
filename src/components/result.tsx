@@ -7,7 +7,7 @@ import { duration, pct } from '../lib/format';
 import { Icon, Pearl, Star } from './icons';
 import type { Outcome, Res } from './player';
 import { Me } from './player';
-import { inline, plain } from './rich';
+import { inline } from './rich';
 import { Solution, TaskView } from './task';
 import { Bubbles, Count, Ring, Sheet } from './ui';
 
@@ -17,7 +17,7 @@ export function TaskList({ rs, title = 'Alle Aufgaben' }: { rs: Res[]; title?: s
   const list = rs.map((r, i) => ({ r, i })).filter(x => x.r.task), wrong = list.filter(x => !x.r.ok), show = only ? wrong : list, o = open === null ? null : rs[open];
   if (!list.length) return null;
   return <section class="card tl"><div class="row"><h2>{title}</h2>{wrong.length > 0 && wrong.length < list.length && <button type="button" class="link" onClick={() => setOnly(!only)}>{only ? `Alle ${list.length} zeigen` : 'Nur Fehler'}</button>}</div>
-    <ul>{show.map(({ r, i }) => <li key={i}><button type="button" onClick={() => set(i)}><span class={`dot ${r.ok ? 'ok' : r.choice === null ? 'open' : 'no'}`}><Icon n={r.ok ? 'check' : r.choice === null ? 'minus' : 'x'} s={14} w={3.5} /></span><span class="tx"><b>{plain(r.task!.figure?.k === 'passage' ? r.task!.stem || r.task!.ask || '' : r.task!.stem || r.task!.ask || '')}</b><small>{skillName(r.area, r.skill)}{r.choice === null ? ' · nicht bearbeitet' : ` · ${duration(r.secs)}`}</small></span><Icon n="chev" s={18} /></button></li>)}</ul>
+    <ul>{show.map(({ r, i }) => <li key={i}><button type="button" onClick={() => set(i)}><span class={`dot ${r.ok ? 'ok' : r.choice === null ? 'open' : 'no'}`}><Icon n={r.ok ? 'check' : r.choice === null ? 'minus' : 'x'} s={14} w={3.5} /></span><span class="tx"><b>{inline((r.task!.stem || r.task!.ask || '').split('\n')[0])}</b><small>{skillName(r.area, r.skill)}{r.choice === null ? ' · nicht bearbeitet' : ` · ${duration(r.secs)}`}</small></span><Icon n="chev" s={18} /></button></li>)}</ul>
     {o && <Sheet label="Lösung" onClose={() => set(null)}><div class="solv"><TaskView task={o.task!} choice={o.choice} solved /><div class={`solv-b ${o.ok ? 'ok' : 'no'}`}><Solution task={o.task!} choice={o.choice} /></div><button type="button" class="btn b-soft full" onClick={() => set(null)}>Schließen</button></div></Sheet>}
   </section>;
 }

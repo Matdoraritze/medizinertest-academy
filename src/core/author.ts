@@ -64,13 +64,13 @@ function bits(b: number) { let c = 0; while (b) { c += b & 1; b >>= 1; } return 
 
 /** Zahlenantworten: Fallen zuerst, dann Füllwerte – sortiert, mit zufälliger Position der Lösung. */
 export function numeric(r: Rng, right: number, traps: [number, string, Trap?][], show: (n: number) => string, fill = [0.5, 0.75, 0.8, 1.2, 1.25, 1.5, 2, 0.6, 1.4, 1.75, 0.4, 2.5, 3]): Pick<Draft, 'a' | 'w' | 'keep'> {
-  const a = show(right), seen = new Set([a]), target = r.int(0, 4);
+  const a = show(right), seen = new Set([a]), nil = (t: string) => /^0(?![,\d])/.test(t), free = (v: number) => { const t = show(v); return !seen.has(t) && !nil(t); }, target = r.int(0, 4);
   // zuerst typische Denkfehler, aber höchstens so viele kleinere/größere Werte, dass die Position der Lösung zufällig bleibt
   let below = target, above = 4 - target;
   const items: [number, string, string?, Trap?][] = [];
   for (const [v, why, trap] of r.shuffle(traps.filter(([v]) => Number.isFinite(v) && v > 0))) {
     const t = show(v);
-    if (seen.has(t) || (v < right ? below : above) <= 0) continue;
+    if (!free(v) || (v < right ? below : above) <= 0) continue;
     if (v < right) below--; else above--;
     seen.add(t); items.push([v, t, why, trap]);
   }
@@ -80,8 +80,8 @@ export function numeric(r: Rng, right: number, traps: [number, string, Trap?][],
   while (items.length < 4) {
     const below = items.filter(x => x[0] < right).length;
     const wantBelow = below < target;
-    let i = pool.findIndex(v => (v < right) === wantBelow && !seen.has(show(v)));
-    if (i < 0) i = pool.findIndex(v => !seen.has(show(v)));
+    let i = pool.findIndex(v => (v < right) === wantBelow && free(v));
+    if (i < 0) i = pool.findIndex(free);
     if (i < 0) { pool.push(whole ? right + r.int(1, 9) : right * r.float(1.1, 4)); if (pool.length > 200) break; continue; }
     const v = pool.splice(i, 1)[0]; seen.add(show(v)); items.push([v, show(v)]);
   }

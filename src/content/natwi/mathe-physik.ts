@@ -27,7 +27,7 @@ export function mathePhysik(x: A): Record<string, Lesson> {
   x.gen('m-prozentkette', 2, r => {
     const up = r.pick([10, 20, 25, 50]), dn = r.pick([10, 20, 25, 50]);
     const res = (1 + up / 100) * (1 - dn / 100) * 100 - 100;
-    const say = (n: number) => n === 0 ? 'unverändert' : `${fmt(Math.abs(n))} % ${n > 0 ? 'höher' : 'niedriger'}`;
+    const say = (n: number) => Math.abs(n) < .005 ? 'unverändert' : `${fmt(Math.abs(n))} % ${n > 0 ? 'höher' : 'niedriger'}`;
     const naive = up - dn;
     const c = [say(naive), say(-res), say(res + 5), say(res - 5), say(res + 10), say(res - 10), say(15)].filter((t, i, z) => t !== say(res) && z.indexOf(t) === i).slice(0, 4);
     return { q: `Ein Messwert steigt zuerst um ${up} % und fällt danach um ${dn} %. Wie liegt er am Ende im Vergleich zum Ausgangswert?`, a: say(res),

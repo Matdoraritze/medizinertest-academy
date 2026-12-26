@@ -1,0 +1,48 @@
+# Medizinertest Academy
+
+Spielerische Vorbereitung auf den TMSnat, den Nachfolger des TMS ab Mai 2027. Die App läuft vollständig im Browser: ohne Konto, ohne Server, ohne Tracking, nach dem ersten Laden auch offline.
+
+**Website:** https://matdoraritze.github.io/medizinertest-academy/
+
+## Was drin ist
+
+- Lernpfade für alle sieben Bereiche des TMSnat und vier „Klassik“-Bereiche aus dem früheren TMS
+- Jede Lektion in drei Phasen: Lernen, Üben mit Erklärung zu jeder Antwort, Abschlusstest auf Zeit. Erst das Bestehen öffnet die nächste Lektion.
+- Simulationen nach der veröffentlichten TMSnat-Planung (Stand 26.06.2026), einzelne Untertests, Auswertung und Vergleich
+- Wiederholung mit wachsenden Abständen, Fehleranalyse, regelbasierter Coach, Lernplan bis zum Testtag
+- XP, Stufen, Puls (Serie), Trophäen, Perlen, Shop, Tages-Challenge, Blitzrunde
+- Sicherung als Datei: exportieren, prüfen, wiederherstellen
+
+Alle Aufgaben sind selbst erstellt. Das Projekt gehört nicht zur ITB Consulting GmbH oder zu den Hochschulen.
+
+## Entwicklung
+
+Node 22 oder neuer.
+
+```sh
+npm install
+npm run dev      # Entwicklungsserver
+npm test         # Aufgabenprüfung, Kernlogik, Speicher
+npm run build    # Typprüfung und Build nach dist/
+npm run e2e      # Browser-Durchlauf gegen dist/, braucht Playwright mit Chromium
+npm run gallery  # Übersicht aller Widgets und Aufgabentypen
+```
+
+Einzelne Browser-Szenarien: `npm run e2e -- simulation offline`
+
+## Aufbau
+
+| Ordner | Inhalt |
+| --- | --- |
+| `src/content` | Lektionen und Aufgabenvorlagen je Bereich |
+| `src/core` | Lernmodell, Rundenbau, Simulation, Coach, Belohnungen (ohne Oberfläche, getestet) |
+| `src/state` | Lernstand, Einstellungen, Sicherung |
+| `src/components`, `src/screens` | Oberfläche |
+| `src/lib` | Datenbank, Zufall, Router, Figuren |
+| `scripts/sw.js` | Vorlage des Service Workers; `vite.config.ts` trägt Dateiliste und Version ein |
+
+Neue Aufgabe: im passenden Bereich `x.gen(id, schwierigkeit, r => …)` ergänzen. Aus derselben Kennung entsteht immer dieselbe Aufgabe, deshalb sollten veröffentlichte Kennungen bestehen bleiben. `npm test` prüft jede Vorlage mit 160 Zufallswerten.
+
+## Veröffentlichen
+
+Jeder Push auf `main` prüft, baut und veröffentlicht über GitHub Pages (`.github/workflows/pages.yml`). Einmalig nötig: **Settings → Pages → Source: GitHub Actions**.

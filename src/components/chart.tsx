@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import type { Axis, Figure } from '../core/types';
 import { fmt } from '../lib/format';
-import { plain, SvgT } from './rich';
+import { inline, plain, SvgT } from './rich';
 import { useWidth } from './ui';
 
 export const COLORS = ['var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c4)', 'var(--c5)', 'var(--c6)', 'var(--c7)', 'var(--c8)'];
@@ -21,7 +21,7 @@ const scale = (a: Axis, lo: number, hi: number, p0: number, p1: number) => a.log
 const wid = (s: string) => plain(s).length * 6.700;
 
 const Legend = ({ names, kind }: { names: string[]; kind: 'line' | 'bar' | 'dot' }) => names.length < 2 ? null : <div class="legend">{names.map((n, i) => <span key={n}><svg width="26" height="12" aria-hidden="true">{kind === 'line' ? <line x1="1" x2="25" y1="6" y2="6" stroke={COLORS[i]} stroke-width="2.500" stroke-dasharray={DASH[i]} /> : kind === 'bar' ? <rect x="6" y="0" width="12" height="12" rx="3" fill={COLORS[i]} /> : <Mark x={13} y={6} i={i} />}</svg><Txt s={n} /></span>)}</div>;
-const Txt = ({ s }: { s: string }) => <span>{plain(s)}</span>;
+const Txt = ({ s }: { s: string }) => <span>{inline(s)}</span>;
 function Mark({ x, y, i }: { x: number; y: number; i: number }) {
   const c = COLORS[i], st = { fill: c, stroke: 'var(--card)', 'stroke-width': 1.500 };
   return i % 3 === 0 ? <circle cx={x} cy={y} r="5" {...st} /> : i % 3 === 1 ? <rect x={x - 4.500} y={y - 4.500} width="9" height="9" rx="1.500" {...st} /> : <path d={`M${x} ${y - 6}l5.500 10h-11z`} {...st} />;
@@ -45,7 +45,7 @@ export function Chart({ f, h = 250, hover }: { f: Extract<Figure, { k: 'line' | 
   const idx = hover && hi !== null ? hi : null;
   return (
     <figure class="chart">
-      {f.title && <figcaption>{plain(f.title)}</figcaption>}
+      {f.title && <figcaption>{inline(f.title)}</figcaption>}
       <div class="ylab"><svg width="100%" height="20" aria-hidden="true"><text x="0" y="14"><SvgT t={f.y.label} /></text></svg></div>
       <div ref={ref} class="plot">
         <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={desc} onPointerMove={hover ? e => { const r = (e.currentTarget as SVGElement).getBoundingClientRect(), mx = e.clientX - r.left; if (bar) setHi(Math.max(0, Math.min(f.cats.length - 1, Math.floor((mx - L) / bw)))); else { const ps = f.series[0].pts; let b = 0; ps.forEach((p, i) => { if (Math.abs(x(p[0]) - mx) < Math.abs(x(ps[b][0]) - mx)) b = i; }); setHi(b); } } : undefined} onPointerLeave={hover ? () => setHi(null) : undefined}>

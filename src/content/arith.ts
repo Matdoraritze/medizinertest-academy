@@ -5,7 +5,8 @@ import type { AreaContent } from '../core/types';
 const x = author('arith');
 type W = [number, string, any?];
 const none = undefined as unknown as string;
-const n0 = (u: string) => (n: number) => `${fmt(n, 1)}${u ? ' ' + u : ''}`;
+const ONE: Record<string, string> = { Stunden: 'Stunde', Tage: 'Tag', Minuten: 'Minute', Jahre: 'Jahr', Tabletten: 'Tablette', Personen: 'Person' };
+const n0 = (u: string) => (n: number) => { const s = fmt(n, 1); return `${s}${u ? ' ' + (s === '1' ? ONE[u] ?? u : u) : ''}`; };
 
 /* ── Raten, Zeit, Vorrat ── */
 x.skill('rate');
@@ -175,7 +176,7 @@ x.gen('zimmer', 2, r => {
     ex: `Annahme: alle Zimmer hätten 2 Betten → ${2 * z}. Es fehlen ${B} − ${2 * z} = ${e} Betten, also ${e} Zimmer mit je einem Bett mehr.` };
 });
 x.gen('zahl', 1, r => {
-  const a = r.pick([2, 3, 4, 5]), b = r.int(5, 15), n = r.int(6, 20);
+  const a = r.pick([2, 3, 4, 5]), n = r.int(10, 30), b = r.int(4, Math.min(16, Math.floor(n * .8)));
   return { q: `An Tag 2 wurden ${a}-mal so viele Proben untersucht wie an Tag 1. ${b} davon waren fehlerhaft, brauchbar blieben ${a * n - b}. Wie viele Proben wurden an Tag 1 untersucht?`,
     ...numeric(r, n, [[(a * n - b) / a, 'Die fehlerhaften Proben müssen zuerst wieder addiert werden.', 'uebersehen'], [a * n, 'Das ist die Zahl an Tag 2.', 'teilschritt'], [(a * n - 2 * b) / a, 'Vorzeichenfehler beim Umkehren.', 'richtung'], [n + b, none]] as W[], v => fmt(v, 1)),
     ex: `Rückwärts rechnen: ${a * n - b} + ${b} = ${a * n} Proben an Tag 2. ${a * n} : ${a} = ${n}.` };

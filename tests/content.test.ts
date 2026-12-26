@@ -9,6 +9,10 @@ import { SUBJECT } from '../src/content/natwi';
 
 const BAD = /undefined|NaN|Infinity|\[object|,,|\.\.(?!\.)|  \S/;
 const N = 160;
+/** Zahlen wie im Deutschen üblich: Minus als „−“, Tausenderpunkt, Dezimalkomma */
+const FORM: [RegExp, string][] = [[/(^|[\s(=:·^])-\d/, 'Bindestrich statt Minus'], [/(?<![\d,.])\d{5,}(?![\d]*,)/, 'Tausenderpunkt fehlt'], [/\d\.\d{1,2}(?!\d|\.)/, 'Punkt statt Komma'], [/[+−·] [+−] ?\d/, 'zwei Rechenzeichen hintereinander'], [/(?<![\d,.])1 (Stunden|Tage|Minuten|Tabletten|Personen|Zellen)\b/, 'Einzahl mit Mehrzahl']];
+/** Zahlenwert einer Antwort samt Einheit, damit „0,5 l“ und „1/2 l“ nicht gemeinsam auftauchen */
+const value = (t: string) => { const m = /^([−-]?[\d.]+(?:,\d+)?)(?:\s*\/\s*(\d+))?(?:\s*·\s*10\^([−-]?\d+)\^)?\s*([^\d]*)$/.exec(t.trim()); if (!m) return null; const n = (x: string) => +x.replace(/\./g, '').replace(',', '.').replace('−', '-'); return `${(n(m[1]) / (m[2] ? +m[2] : 1) * (m[3] ? 10 ** n(m[3]) : 1)).toPrecision(9)}|${m[4].trim()}`; };
 const seedsFor = (id: string) => Array.from({ length: N }, (_, i) => (id.startsWith('fakten') ? (i + 1) * 100 + i % 12 : i * 7919 + 1));
 
 describe('Aufgaben', () => {
@@ -24,6 +28,9 @@ describe('Aufgaben', () => {
       if (q.options.filter(o => o.ok).length !== 1 || q.answer < 0) say('nicht genau eine richtige Antwort');
       const all = [q.stem, q.ask ?? '', q.explain, ...(q.statements ?? []), ...ts, ...q.options.map(o => o.why ?? '')];
       for (const x of all) if (BAD.test(x)) say(`verdächtiger Text: ${x.match(BAD)![0]} in „${x.slice(0, 160)}“`);
+      for (const x of all) for (const [re, why] of FORM) { const m = re.exec(x); if (m) say(`${why}: „${x.slice(Math.max(0, m.index - 40), m.index + 50)}“`); }
+      if (ts.some(t => /^0 (g|mg|µg|ml|l|%|km|m|€|Tropfen|µg\/min)\b/.test(t)) && !/^0 /.test(ts[q.answer]) && !/%/.test(q.stem) && t.id.startsWith('quanti')) say(`Null als Antwort: ${ts.join(' | ')}`);
+      const vs = ts.map(value).filter(v => v !== null); if (new Set(vs).size !== vs.length) say(`gleicher Zahlenwert: ${ts.join(' | ')}`);
       if (!q.explain.trim()) say('keine Erklärung');
       if (q.explain.length < 12) say(`sehr kurze Erklärung: ${q.explain}`);
       if (!q.stem.trim() && !q.ask) say('keine Frage');

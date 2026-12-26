@@ -41,4 +41,7 @@ export function SvgT({ t }: { t: string }) {
   for (;;) { const m = RE.exec(rest); if (!m) { if (rest) put(rest, 0, false); break; } if (m.index) put(rest.slice(0, m.index), 0, false); if (m[1] || m[2]) put(m[1] ?? m[2], 0, false, !!m[1]); else if (m[3]) put(m[3], .3, true); else put(m[4], -.42, true); rest = rest.slice(m.index + m[0].length); }
   return <>{out}</>;
 }
-export const plain = (s: string) => s.replace(/\*\*|\*|~|\^/g, '');
+const UP: Record<string, string> = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹', '+': '⁺', '-': '⁻', '−': '⁻', '–': '⁻', n: 'ⁿ' }, LOW: Record<string, string> = { 0: '₀', 1: '₁', 2: '₂', 3: '₃', 4: '₄', 5: '₅', 6: '₆', 7: '₇', 8: '₈', 9: '₉', '+': '₊', '-': '₋', '−': '₋' };
+const map = (t: string, m: Record<string, string>) => ([...t].every(c => m[c]) ? [...t].map(c => m[c]).join('') : t);
+/** Reiner Text ohne Auszeichnung; Hoch- und Tiefstellungen bleiben als Unicode-Zeichen lesbar. */
+export const plain = (s: string) => s.replace(/\^([^^\n]+?)\^/g, (_, t: string) => map(t, UP)).replace(/~([^~\n]+?)~/g, (_, t: string) => map(t, LOW)).replace(/\*/g, '');

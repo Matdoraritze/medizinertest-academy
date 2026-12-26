@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef } from 'preact/hooks';
 import type { Figure as Fig } from '../core/types';
-import { makeBlob, polyPath } from '../lib/blob';
+import { blobFill, makeBlob, polyPath } from '../lib/blob';
 import { alter, CROP, drawScene, makeScene } from '../lib/pattern';
 import { drawTubes, makeTubes, project, type TubeColors, type V3 } from '../lib/tube';
 import { Chart } from './chart';
 import { inline, Rich, T } from './rich';
 import { px, useWidth } from './ui';
 
-export const TUBE: TubeColors = { body: ['#E8587C', '#3E8FD0'], edge: '#2B1B33', shine: 'rgba(255,255,255,.55)', frame: '#7F8CA3', frameBack: '#B7C1D1' };
+export const TUBE: TubeColors = { body: ['#E8587C', '#3E8FD0'], edge: '#2B1B33', shine: 'rgba(255,255,255,.42)', frame: '#7F8CA3', frameBack: '#B7C1D1' };
 const dpr = () => Math.min(3, window.devicePixelRatio || 1);
 /** Leinwand in Gerätepixeln */
 export function Canvas({ size, draw, deps, cls, label }: { size: number; draw: (c: CanvasRenderingContext2D, size: number) => void; deps: unknown[]; cls?: string; label: string }) {
@@ -30,7 +30,7 @@ function Pattern({ f, solved, spots }: { f: Extract<Fig, { k: 'pattern' }>; solv
 }
 export function BlobFig({ seed, fill, letters, size = 180 }: { seed: number; fill?: number; letters?: boolean; size?: number }) {
   const b = useMemo(() => makeBlob(seed), [seed]);
-  return <svg class="blob" width={size} height={size} viewBox="-56 -56 112 112" role="img" aria-label="Figur aus fünf Flächen">{b.cells.map((c, i) => <path key={i} d={polyPath(c)} class={i === fill ? 'f' : ''} />)}<path d={polyPath(b.outline)} class="o" />{letters && b.labels.map((l, i) => <g key={i}><circle cx={l[0]} cy={l[1]} r="6.500" class="lb" /><text x={l[0]} y={l[1] + 3} text-anchor="middle">{'ABCDE'[i]}</text></g>)}</svg>;
+  return <svg class="blob" width={size} height={size} viewBox="-56 -56 112 112" role="img" aria-label="Figur aus fünf Flächen">{b.cells.map((c, i) => <path key={i} d={polyPath(c)} class={i === fill ? 'f' : ''} />)}<path d={polyPath(b.outline)} class="o" />{letters && b.labels.map((l, i) => <g key={i}><circle cx={l[0]} cy={l[1]} r="5.500" class="lb" /><text x={l[0]} y={l[1] + 3} text-anchor="middle">{'ABCDE'[i]}</text></g>)}</svg>;
 }
 /** Zwei parallele Widerstände, s > 0: dritter Widerstand in Reihe */
 function Circuit({ a, b, s }: { a: number; b: number; s: number }) {
@@ -67,7 +67,7 @@ export function Figure({ f, solved, spots, small }: { f: Fig; solved?: boolean; 
     case 'passage': return <Passage f={f} />;
     case 'pattern': return <Pattern f={f} solved={solved} spots={spots} />;
     case 'tube': return <Tube f={f} />;
-    case 'blob': return <div class="blob-w"><BlobFig seed={f.seed} fill={f.fill} letters={f.letters} size={small ? 150 : 210} /></div>;
+    case 'blob': return <div class="blob-w"><BlobFig seed={f.seed} fill={solved && f.letters ? blobFill(f.seed) : f.fill} letters={f.letters} size={small ? 150 : 210} /></div>;
     case 'draw': return f.name === 'circuit' ? <Circuit {...(f.p as unknown as { a: number; b: number; s: number })} /> : f.name === 'lens' ? <LensFig {...(f.p as unknown as { g: number; f: number; b: number })} hide={!solved} /> : <Pedigree />;
   }
 }

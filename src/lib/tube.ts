@@ -49,7 +49,7 @@ export function makeTubes(seed: number, level: Diff): V3[][] {
       const len = level === 1 ? 5 : level === 2 ? 7 : 5, pts: V3[] = [];
       let guard = 0;
       while (pts.length < len && guard++ < 400) {
-        const p: V3 = [r.float(-.86, .86), r.float(-.86, .86), r.float(-.86, .86)];
+        const p: V3 = [r.float(-.8, .8), r.float(-.8, .8), r.float(-.8, .8)];
         const last = pts[pts.length - 1];
         if (last) {
           const d = Math.hypot(p[0] - last[0], p[1] - last[1], p[2] - last[2]);
@@ -65,7 +65,7 @@ export function makeTubes(seed: number, level: Diff): V3[][] {
         }
         pts.push(p);
       }
-      tubes.push(spline(pts, 26).map(p => p.map(c => Math.max(-.97, Math.min(.97, c))) as V3));
+      tubes.push(spline(pts, 26).map(p => p.map(c => Math.max(-.87, Math.min(.87, c))) as V3));
     }
     const all: TubeView[] = ['vorne', ...VIEWS]; let min = 1;
     for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) min = Math.min(min, differ(tubes, all[i], all[j]));
@@ -78,32 +78,34 @@ export function makeTubes(seed: number, level: Diff): V3[][] {
 
 export interface TubeColors { body: string[]; edge: string; shine: string; frame: string; frameBack: string }
 /** Zeichnet Würfel und Schlauch. rot: beliebige Drehung für die Demo, sonst feste Ansicht. */
-export function drawTubes(ctx: CanvasRenderingContext2D, size: number, tubes: V3[][], map: (p: V3) => V3, c: TubeColors) {
-  const s = size * .36, m = size / 2, dist = 5.2;
+export function drawTubes(ctx: CanvasRenderingContext2D, size: number, tubes: V3[][], map: (p: V3) => V3, c: TubeColors, zoom = .36) {
+  const s = size * zoom, m = size / 2, dist = 5.2;
   const scr = (p: V3): V3 => { const [x, y, z] = map(p), f = dist / (dist - z); return [m + x * s * f, m - y * s * f, z]; };
   ctx.clearRect(0, 0, size, size);
   const corners: V3[] = []; for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) corners.push([x, y, z]);
   const edges: [V3, V3][] = [];
   corners.forEach((a, i) => corners.forEach((b, j) => { if (j > i && a.filter((v, k) => v !== b[k]).length === 1) edges.push([a, b]); }));
-  const line = (a: V3, b: V3, col: string, w: number) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); };
-  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  const depth = (e: [V3, V3]) => (map(e[0])[2] + map(e[1])[2]) / 2;
-  edges.filter(e => depth(e) < 0).forEach(e => line(scr(e[0]), scr(e[1]), c.frameBack, size * .006));
-  const segs: { a: V3; b: V3; z: number; k: number; pre: V3; post: V3 }[] = [];
-  tubes.forEach((t, k) => { const q = t.map(scr); for (let i = 0; i < q.length - 1; i++) segs.push({ a: q[i], b: q[i + 1], z: (q[i][2] + q[i + 1][2]) / 2, k, pre: q[Math.max(0, i - 1)], post: q[Math.min(q.length - 1, i + 2)] }); });
+  const line = (pts: V3[], col: string, w: number, cap: CanvasLineCap) => { ctx.lineCap = cap; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.stroke(); };
+  const dot = (p: V3, r: number, col: string) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 7); ctx.fill(); };
+  ctx.lineJoin = 'round';
+  const depth = (e: [V3, V3]) => (map(e[0])[2] + map(e[1])[2]) / 2, w = s * .236, rim = Math.max(1, size * .007);
+  edges.filter(e => depth(e) < 0).forEach(e => line([scr(e[0]), scr(e[1])], c.frameBack, size * .006, 'round'));
+  const segs: { k: number; i: number; z: number }[] = [], Q = tubes.map(t => t.map(scr));
+  // Glanzlicht: Linie parallel zur Achse, immer zur Lichtquelle links oben versetzt
+  const G = Q.map(q => q.map((p, i) => { const a = q[Math.max(0, i - 2)], b = q[Math.min(q.length - 1, i + 2)], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, d = (-dy / L) * -.6 + (dx / L) * -.8, o = w * dist / (dist - p[2]) * .24 * d; return [p[0] - dy / L * o, p[1] + dx / L * o, p[2]] as V3; }));
+  Q.forEach((q, k) => { for (let i = 0; i < q.length - 1; i++) segs.push({ k, i, z: (q[i][2] + q[i + 1][2]) / 2 }); });
   segs.sort((p, q) => p.z - q.z);
-  const w = size * .085;
-  for (const g of segs) {
-    const f = dist / (dist - g.z), W = w * f;
-    ctx.lineCap = 'butt';
-    line(g.a, g.b, c.edge, W + size * .012);
-    ctx.lineCap = 'round';
-    line(g.a, g.b, c.body[g.k % c.body.length], W);
-    const dx = g.b[0] - g.a[0], dy = g.b[1] - g.a[1], L = Math.hypot(dx, dy) || 1;
-    // Glanzlicht immer links oben
-    const n: [number, number] = [-dy / L, dx / L], sgn = n[0] * -.6 + n[1] * -.8 > 0 ? 1 : -1, o = W * .2 * Math.abs(n[0] * -.6 + n[1] * -.8) * sgn;
-    ctx.lineCap = 'round';
-    line([g.a[0] + n[0] * o, g.a[1] + n[1] * o, 0], [g.b[0] + n[0] * o, g.b[1] + n[1] * o, 0], c.shine, W * .24);
+  // Von hinten nach vorn: erst der dunkle Rand, dann der Körper samt Nachbarstücken – so bleibt die Kontur durchgehend.
+  for (const { k, i, z } of segs) {
+    const q = Q[k], n = q.length - 1, W = w * dist / (dist - z), need = W / 2 + rim * 2; let lo = i, hi = i + 1, d = 0;
+    while (lo > 0 && d < need) { d += Math.hypot(q[lo][0] - q[lo - 1][0], q[lo][1] - q[lo - 1][1]); lo--; }
+    d = 0; while (hi < n && d < need) { d += Math.hypot(q[hi][0] - q[hi + 1][0], q[hi][1] - q[hi + 1][1]); hi++; }
+    const col = c.body[k % c.body.length], span = q.slice(lo, hi + 1);
+    line([q[i], q[i + 1]], c.edge, W + rim * 2, 'round');
+    line(span, col, W, 'butt');
+    if (lo === 0) dot(q[0], W / 2, col);
+    if (hi === n) dot(q[n], W / 2, col);
+    line(G[k].slice(lo, hi + 1), c.shine, W * .2, 'butt');
   }
-  edges.filter(e => depth(e) >= 0).forEach(e => line(scr(e[0]), scr(e[1]), c.frame, size * .008));
+  edges.filter(e => depth(e) >= 0).forEach(e => line([scr(e[0]), scr(e[1])], c.frame, size * .008, 'round'));
 }

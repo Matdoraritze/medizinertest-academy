@@ -8,6 +8,7 @@ export function setSettings(c: Partial<Settings>) { cur = { ...cur, ...c }; try 
 export const onSettings = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 export const reduced = () => cur.motion === 'less' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 export function applySettings(theme?: string) {
+  if (typeof document === 'undefined') return;
   const d = document.documentElement, dark = cur.mode === 'dark' || (cur.mode === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
   d.dataset.mode = dark ? 'dark' : 'light'; d.dataset.motion = cur.motion; d.dataset.size = cur.size;
   if (theme) { d.dataset.theme = theme; try { localStorage.setItem('mta.theme', theme); } catch { /* egal */ } }

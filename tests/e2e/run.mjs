@@ -1,0 +1,80 @@
+// End-to-End-Prüfung gegen den fertigen Build: npm run build && npm run e2e [Szenario …]
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { answer, boot, DESKTOP, IPHONE, learn, nav, open, party, practice, test } from './lib.mjs';
+import { serve } from './server.mjs';
+
+const E = await boot(), T0 = Date.now(), fails = []; let checks = 0;
+const ok = (c, m) => { checks++; if (!c) fails.push(m); };
+const { emptyProfile } = await E.load('/src/core/model.ts'), { lessonsOf } = await E.load('/src/content/index.ts'), { AREAS } = await E.load('/src/core/areas.ts');
+const day = new Date().toISOString().slice(0, 10), json = o => ({ name: 'sicherung.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(o)) });
+/** Profil, in dem alle Lektionen bestanden sind */
+const full = () => { const p = emptyProfile(day); Object.assign(p, { onboarded: true, name: 'Test', xp: 5000, pearls: 900, exam: '2027-05-08' }); AREAS.forEach(a => lessonsOf(a.id).forEach(l => { p.lessons[`${a.id}/${l.id}`] = { learn: true, practice: 1, best: .8, stars: 1, passed: true, tries: 1 }; })); return { app: 'medizinertest-academy', format: 1, created: new Date().toISOString(), settings: { mode: 'auto', sound: false, motion: 'less', size: 'normal', timer: true, vibrate: false }, kv: { profile: p }, attempts: [], exams: [], review: [], days: [] }; };
+const importIt = async (p, data) => { await nav(p, '#/einstellungen'); await p.locator('input[type=file]').setInputFiles(json(data)); await p.locator('.sheet .btn', { hasText: 'Ersetzen' }).click(); await p.locator('.okmsg').waitFor(); };
+const wide = p => p.evaluate(() => { const w = Math.min(document.documentElement.clientWidth, screen.width); if (document.documentElement.scrollWidth <= w) return ''; const e = [...document.querySelectorAll('body *')].find(x => { const r = x.getBoundingClientRect(); return r.right > w + 1 && r.width && getComputedStyle(x).position !== 'fixed' && !x.closest('.tabbar,.strip,.tbl-s,.bubbles,.dive-hero,.water,svg'); }); return e ? `${e.tagName}.${e.className}` : 'unbekannt'; });
+const ROUTES = ['/', '/lernen', ...AREAS.map(a => `/lernen/${a.id}`), '/training', '/exam', '/profil', '/shop', '/trophaeen', '/analyse', '/plan', '/einstellungen', '/lernen/gibtsnicht', '/quatsch', '/lesson/natwi/gibtsnicht', '/exam/run/x', '/exam/result/x'];
+const routes = async (name, opts, prep) => { const errs = [], p = await open(E, opts, { errs }); if (prep) await prep(p); for (const r of ROUTES) { await nav(p, `#${r}`); await p.waitForTimeout(60); const n = (await p.locator('.view').innerText()).length, o = await wide(p); ok(n > 30, `${name} ${r}: leere Seite`); ok(!o, `${name} ${r}: läuft über (${o})`); } report(name, errs); await p.context().close(); };
+const report = (name, errs) => { const e = [...new Set(errs)].filter(x => !/Service Worker registration blocked/.test(x)); ok(!e.length, `${name} Konsole: ${e.join(' | ').slice(0, 600)}`); };
+
+const S = {
+  async 'seiten-iphone'() { await routes('iPhone', IPHONE); },
+  async 'seiten-klein'() { await routes('320 px groß', { ...IPHONE, viewport: { width: 320, height: 568 }, colorScheme: 'dark' }, async p => { await importIt(p, { ...full(), settings: { mode: 'dark', motion: 'less', size: 'gross', sound: false, timer: true, vibrate: false } }); }); },
+  async 'seiten-desktop'() { await routes('Desktop', DESKTOP, p => importIt(p, full())); await routes('Tablet', { viewport: { width: 820, height: 1180 }, hasTouch: true }); },
+  async lektion() {
+    const errs = [], p = await open(E, IPHONE, { errs });
+    await nav(p, '#/lesson/quanti/' + lessonsOf('quanti')[1].id); ok(await p.getByText('Bestehe zuerst').count(), 'Lektion 2 ist nicht gesperrt');
+    await nav(p, '#/'); await p.locator('.dive-hero .btn').click(); await learn(p); await practice(E, p, 2); ok(await p.getByText('Übung geschafft').count(), 'Übungsergebnis fehlt');
+    await p.locator('.acts .btn').first().click(); await p.locator('.intro .btn').click(); let n = await test(E, p, 4); await p.locator('.dock .btn').last().click(); await p.waitForSelector('.result.again');
+    ok(/Noch nicht ganz/.test(await p.locator('h1').innerText()), 'Durchgefallen wird nicht gemeldet'); await party(p);
+    await p.locator('.tl li button').first().click(); ok(await p.locator('.sheet .opt.ok').count(), 'Lösungsansicht zeigt nichts Richtiges'); await p.locator('.sheet .btn').last().click();
+    await p.locator('.acts .btn', { hasText: 'nacharbeiten' }).click(); await practice(E, p); await p.locator('.acts .btn').first().click(); await p.locator('.intro .btn').click(); n = await test(E, p, 0); await p.locator('.dock .btn').last().click(); await p.waitForSelector('.result.good');
+    ok(n >= 6, 'Test zu kurz'); ok(await p.getByText('ist jetzt offen').count(), 'Freischaltung fehlt'); await p.waitForTimeout(1600); await party(p);
+    const xp = async () => (await p.locator('.lv').innerText()).replace(/\s+/g, ' '); await nav(p, '#/'); const a = await xp(); await p.reload(); await p.waitForSelector('.home'); ok(a === await xp() && !/ 0 XP/.test(a), `Fortschritt nach Neuladen: ${a} / ${await xp()}`);
+    await nav(p, '#/lernen/natwi'); await p.waitForTimeout(200); ok(await p.locator('.nodew.passed').count() === 1 && await p.locator('.nodew.open, .nodew.cur').count() >= 1, 'Pfad zeigt Fortschritt nicht'); report('Lektion', errs); await p.context().close();
+  },
+  async simulation() {
+    const errs = [], p = await open(E, IPHONE, { errs }), run = async right => { for (let k = 0; k < 9; k++) { await p.waitForTimeout(120); if (await p.locator('.exres').count()) return; const b = p.locator('.intro .btn'); if (await b.count()) await b.first().click(); await p.waitForSelector('.strip'); const n = await p.locator('.strip button').count(); for (let i = 0; i < n; i++) { await p.locator('.strip button').nth(i).click(); await answer(E, p, right || i % 2 === 0); } await p.locator('.dock .btn').last().click(); await p.locator('.sheet .btn', { hasText: /abgeben/ }).click(); } };
+    const start = async () => { await nav(p, '#/exam'); await p.locator('.ex', { hasText: 'Standortcheck' }).click(); await p.locator('.sheet .btn').first().click(); };
+    await start(); await p.locator('.intro .btn').click(); await answer(E, p, true); ok(!await p.locator('.fb,.opt.ok,.opt.no').count(), 'Simulation verrät Lösungen'); await p.waitForTimeout(1300); const id = p.url();
+    await p.reload(); await p.waitForSelector('.strip, .intro'); ok(p.url() === id, 'Simulation nach Neuladen verloren'); ok(await p.locator('.opt.sel').count() === 1, 'Antwort nach Neuladen verloren'); ok(/8:5\d/.test(await p.locator('.clock').innerText()), `Uhr läuft nicht weiter: ${await p.locator('.clock').innerText()}`);
+    await nav(p, '#/'); await p.waitForTimeout(100); ok(await p.locator('.dive-hero', { hasText: 'Simulation fortsetzen' }).count(), 'Startseite bietet Fortsetzen nicht an'); await p.locator('.dive-hero .btn').click();
+    await run(false); await p.waitForTimeout(1600); await party(p); ok(await p.getByText('Typische Denkfehler').count() + await p.getByText('Stärken').count() > 0, 'Auswertung unvollständig');
+    await start(); await run(true); await p.waitForSelector('.exres'); await p.waitForTimeout(1600); await party(p); ok(/100/.test(await p.locator('.sum .ring').innerText()), 'Volle Punktzahl nicht erkannt'); ok(await p.locator('.cmp em').count() > 0, 'Vergleich zur vorigen Simulation fehlt');
+    await nav(p, '#/exam'); ok(await p.locator('.hist li').count() === 2, 'Verlauf unvollständig'); await p.waitForTimeout(100); ok(await p.locator('.chart').count() === 1, 'Entwicklungskurve fehlt'); report('Simulation', errs); await p.context().close();
+  },
+  async sicherung() {
+    const errs = [], p = await open(E, DESKTOP, { errs }); await nav(p, '#/play/free/quanti/1/5/0'); await practice(E, p, 1); await nav(p, '#/profil'); await p.waitForTimeout(100); const before = await p.locator('.tiles').first().innerText();
+    await nav(p, '#/einstellungen'); const [d] = await Promise.all([p.waitForEvent('download'), p.locator('.btn', { hasText: 'Sicherung speichern' }).click()]); const file = await d.path(), data = JSON.parse(readFileSync(file, 'utf8')); ok(data.attempts.length >= 5 && data.kv.profile.name === 'Mia', 'Sicherungsdatei unvollständig');
+    await p.locator('input[type=file]').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"app":"fremd"}') }); ok(await p.locator('.warn', { hasText: 'keine Sicherung' }).count() || (await p.locator('.warn').first().waitFor(), true), 'Falsche Datei wird nicht gemeldet');
+    await p.locator('.link.red').click(); ok(await p.locator('.sheet .b-bad').isDisabled(), 'Löschen ohne Bestätigung möglich'); await p.locator('.sheet input').fill('löschen'); await p.locator('.sheet .b-bad').click(); await p.waitForSelector('.onb'); ok(true, '');
+    for (let i = 0; i < 4; i++) await p.locator('.onb .btn').click(); await importIt(p, data); await nav(p, '#/profil'); await p.waitForTimeout(150); const after = await p.locator('.tiles').first().innerText(); ok(before === after, `Import stellt nicht alles her: ${before} / ${after}`); ok(await p.locator('h1', { hasText: 'Mia' }).count(), 'Name fehlt nach Import'); report('Sicherung', errs); await p.context().close();
+  },
+  async offline() {
+    const dir = mkdtempSync(join(tmpdir(), 'mta-')); cpSync('dist', dir, { recursive: true }); const srv = await serve(0, dir), errs = [], p = await open({ ...E, srv }, IPHONE, { sw: 'allow', errs });
+    await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForFunction(async () => (await caches.keys()).length === 1 && !!navigator.serviceWorker.controller);
+    // neue Version: Hinweis erscheint, wird erst auf Wunsch aktiv
+    writeFileSync(join(dir, 'sw.js'), readFileSync(join(dir, 'sw.js'), 'utf8').replace(/mta-[0-9a-f]{12}/, 'mta-neueversion')); await p.evaluate(async () => { await (await navigator.serviceWorker.getRegistration()).update(); }); await p.waitForSelector('.upd'); await p.locator('.upd .btn').click(); await p.waitForFunction(async () => (await caches.keys()).join() === 'mta-neueversion'); await p.waitForSelector('.home');
+    await srv.close(); await p.context().setOffline(true); await p.reload(); await p.waitForSelector('.home'); await nav(p, '#/lesson/natwi/mathe'); await learn(p); await answer(E, p, true); await p.locator('.dock .btn').click(); ok(await p.locator('.fb.ok').count(), 'Offline-Aufgabe geht nicht');
+    await p.waitForTimeout(300); const fonts = await p.evaluate(async () => { await document.fonts.ready; return [...document.fonts].filter(f => f.status !== 'unloaded').map(f => `${f.family} ${f.status}`); }); ok(fonts.length >= 2 && fonts.every(f => / loaded$/.test(f)), `Schrift offline: ${fonts.join()}`); const q = await p.context().newPage(); await q.goto(srv.url + '#/exam'); await q.waitForSelector('.ex'); ok(true, ''); report('Offline', errs.filter(e => !/Failed to load|ERR_INTERNET|net::/.test(e))); await p.context().close(); rmSync(dir, { recursive: true });
+  },
+  async runden() {
+    const errs = [], p = await open(E, IPHONE, { errs }); await importIt(p, full());
+    for (const h of ['#/play/free/natwi,mednat,arith/3/5/0', '#/play/free/text/0/5/0', '#/play/free/muster/2/5/0', '#/play/free/schlauch/3/5/1', '#/play/skill/diagramme/' + Object.keys((await E.load('/src/content/index.ts')).CONTENT.diagramme.skills)[0], '#/play/daily']) { await nav(p, h); await p.waitForTimeout(80); if (await p.locator('.intro .btn').count()) await p.locator('.intro .btn').first().click(); await practice(E, p, 1); ok(await p.locator('.result').count(), `${h} ohne Ergebnis`); ok(!await wide(p), `${h} läuft über`); await p.waitForTimeout(1600); await party(p); }
+    for (const a of ['fakten', 'figuren']) { await nav(p, `#/play/free/${a}/1/5/0`); await p.waitForSelector('.memo .dock .btn'); await p.locator('.memo .dock .btn').click(); await practice(E, p, 1); ok(await p.locator('.result').count(), `${a} ohne Ergebnis`); await p.waitForTimeout(1600); await party(p); }
+    await nav(p, '#/play/blitz'); await p.locator('.intro .btn').click(); for (let i = 0; i < 6; i++) { await answer(E, p, i !== 2); await p.waitForTimeout(i === 2 ? 1300 : 550); } const sc = await p.locator('.score').innerText(); ok(sc === '5', `Blitzrunde zählt falsch: ${sc} statt 5`);
+    await nav(p, '#/shop'); await p.locator('.item', { hasText: 'Wildtyp' }).locator('.btn').click(); ok(await p.locator('.item.sel', { hasText: 'Wildtyp' }).count(), 'Kauf nicht ausgerüstet'); await p.locator('.item', { hasText: 'OP-Grün' }).locator('.btn').click(); ok(await p.evaluate(() => document.documentElement.dataset.theme === 'op'), 'Design nicht aktiv'); await p.reload(); await p.waitForSelector('.shop'); ok(await p.evaluate(() => document.documentElement.dataset.theme === 'op'), 'Design nach Neuladen weg'); report('Runden', errs); await p.context().close();
+  },
+};
+// Jede Lektion jedes Bereichs: alle Lernkarten durchklicken, Übung und Test öffnen
+for (const a of AREAS) S[`lektionen-${a.id}`] = async () => {
+  const errs = [], p = await open(E, IPHONE, { errs }); await importIt(p, full());
+  for (const l of lessonsOf(a.id)) { const n = `${a.id}/${l.id}`;
+    if (l.id !== 'boss') { await nav(p, `#/lesson/${n}/learn`); await learn(p, async k => { const o = await wide(p); ok(!o, `${n} Karte ${k + 1} läuft über (${o})`); }); await p.waitForSelector('.play:not(.learn)'); ok(await p.locator('.play-main').innerText().then(t => t.length > 15), `${n}: Übung leer`); ok(!await wide(p), `${n}: Übung läuft über`); }
+    await nav(p, `#/lesson/${n}/test`); await p.locator('.intro .btn').click(); await p.waitForSelector('.play.test'); ok(await p.locator('.play-main').innerText().then(t => t.length > 15), `${n}: Test leer`); ok(!await wide(p), `${n}: Test läuft über`); }
+  report(`Lektionen ${a.id}`, errs); await p.context().close();
+};
+const want = process.argv.slice(2), todo = Object.entries(S).filter(([k]) => !want.length || want.some(w => k.startsWith(w))), out = [];
+const worker = async () => { for (let j; (j = todo.shift());) { const t = Date.now(); let m = 'ok'; const b = fails.length; try { await j[1](); } catch (e) { fails.push(`${j[0]}: ${String(e.message).split('\n').slice(0, 5).join(' ').slice(0, 400)}`); } if (fails.length > b) m = 'FEHLER'; out.push(`${m.padEnd(7)}${j[0]} (${((Date.now() - t) / 1000).toFixed(1)} s)`); } };
+await Promise.all([1, 2, 3, 4].map(worker)); await E.end();
+console.log(out.join('\n')); console.log(`\n${checks} Prüfungen in ${((Date.now() - T0) / 1000).toFixed(0)} s, ${fails.length} Fehler`); fails.forEach(f => console.log(' –', f)); process.exit(fails.length ? 1 : 0);

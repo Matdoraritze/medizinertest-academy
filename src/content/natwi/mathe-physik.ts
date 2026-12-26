@@ -9,13 +9,13 @@ export function mathePhysik(x: A): Record<string, Lesson> {
   /* ───────────── MATHE ───────────── */
   x.skill('mathe');
   x.gen('m-pot', 1, r => {
-    const a = r.int(-6, 7), b = r.int(-5, 6), div = r.chance(.5);
+    const a = r.int(-6, 7) || 8, b = r.int(-5, 6) || 7, div = r.chance(.5);
     const e = div ? a - b : a + b;
     const s = (n: number) => `10^${n < 0 ? '−' + -n : n}^`;
     const alt = [...new Set([div ? a + b : a - b, e + 1, e - 1, a * b, -e, b - a, e + 2, e - 2])].filter(v => v !== e).slice(0, 4);
     return { q: `Vereinfache: ${s(a)} ${div ? ':' : '·'} ${s(b)}`, a: s(e),
       w: alt.map((v, i) => i === 0 ? [s(v), `Hier wurden die Exponenten ${div ? 'addiert' : 'subtrahiert'} statt ${div ? 'subtrahiert' : 'addiert'}.`, 'formel'] as [string, string, 'formel'] : s(v)),
-      ex: `Bei gleicher Basis werden beim ${div ? 'Dividieren die Exponenten subtrahiert' : 'Multiplizieren die Exponenten addiert'}: ${a} ${div ? '−' : '+'} (${b}) = ${e}.` };
+      ex: `Bei gleicher Basis werden beim ${div ? 'Dividieren die Exponenten subtrahiert' : 'Multiplizieren die Exponenten addiert'}: ${fmt(a)} ${div ? '−' : '+'} ${b < 0 ? `(${fmt(b)})` : b} = ${fmt(e)}.` };
   }, 45);
   x.gen('m-log', 1, r => {
     const k = r.int(2, 6), neg = r.chance(.4);
@@ -164,12 +164,13 @@ export function mathePhysik(x: A): Record<string, Lesson> {
       ...numeric(r, lam, [[lam * 10, undefined as unknown as string, 'einheit'], [lam / 10, undefined as unknown as string, 'einheit'], [f / 1.5, 'Frequenz und Geschwindigkeit wurden vertauscht.', 'kehrwert']], n => `${fmt(n, 4)} mm`),
       ex: `λ = c : f = 1.500 m/s : ${fmt(f * M)} Hz = ${fmt(lam, 4)} · 10^−3^ m = ${fmt(lam, 4)} mm. Je höher die Frequenz, desto kleiner die Wellenlänge – und desto feiner die Auflösung.` };
   });
+  const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
   x.gen('w-linse', 3, r => {
     const [g, f, b] = r.pick([[30, 10, 15], [20, 10, 20], [60, 20, 30], [15, 10, 30], [12, 4, 6], [40, 8, 10]] as const);
     return { q: `Ein Gegenstand steht ${g} cm vor einer Sammellinse mit der Brennweite ${f} cm. In welchem Abstand hinter der Linse entsteht das scharfe Bild?`,
       fig: { k: 'draw', name: 'lens', p: { g, f, b } },
       ...numeric(r, b, [[g - f, 'Brenn- und Gegenstandsweite dürfen nicht einfach subtrahiert werden – es sind Kehrwerte.', 'formel'], [g * f / (g + f), 'Vorzeichenfehler: 1/b = 1/f − 1/g.', 'richtung'], [f, 'Im Brennpunkt läge das Bild nur bei unendlich fernem Gegenstand.', 'begriff']], n => `${fmt(n, 1)} cm`),
-      ex: `Linsengleichung: 1/f = 1/g + 1/b → 1/b = 1/${f} − 1/${g} = ${fmt((g - f) / (g * f), 4)} → b = ${b} cm.` };
+      ex: `Linsengleichung: 1/f = 1/g + 1/b → 1/b = 1/${f} − 1/${g} = ${(g - f) / gcd(g - f, g * f)}/${g * f / gcd(g - f, g * f)} → b = ${b} cm.` };
   });
   x.gen('w-db', 2, r => {
     const k = r.int(2, 4), d = k * 10;

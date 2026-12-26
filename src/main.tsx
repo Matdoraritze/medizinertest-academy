@@ -5,7 +5,7 @@ import './styles/base.css';
 import './styles/ui.css';
 import './styles/play.css';
 import './styles/screens.css';
-import { App } from './app';
+import { App, Guard } from './app';
 import { registerSW } from './pwa';
 import { applySettings } from './state/settings';
 import { load } from './state/store';
@@ -13,6 +13,6 @@ import { load } from './state/store';
 let theme = 'standard'; try { theme = localStorage.getItem('mta.theme') ?? theme; } catch { /* gesperrt */ }
 applySettings(theme);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applySettings());
-render(<App />, document.getElementById('app')!);
+render(<Guard><App /></Guard>, document.getElementById('app')!);
 void load();
 registerSW();

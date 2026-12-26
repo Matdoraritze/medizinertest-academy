@@ -1,4 +1,5 @@
 import { AREA } from '../core/areas';
+import { hasTask } from '../core/tasks';
 import { upgrade, type Attempt, type Day, type Profile, type ReviewItem } from '../core/model';
 import type { Exam } from '../core/exam';
 import { dayKey } from '../lib/date';
@@ -25,7 +26,7 @@ export function checkBackup(text: string): { ok: true; data: Backup } | { ok: fa
   for (const k of ['attempts', 'exams', 'review', 'days'] as const) if (!Array.isArray(d[k])) return { ok: false, why: `In der Datei fehlt der Teil „${k}“.` };
   return { ok: true, data: { ...d,
     attempts: d.attempts.filter(a => a && AREA[a.area] && isDay(a.day) && num(a.at) && typeof a.task === 'string'),
-    exams: d.exams.filter(e => e && typeof e.id === 'string' && Array.isArray(e.sections)),
+    exams: d.exams.filter(e => e && typeof e.id === 'string' && Array.isArray(e.sections) && e.sections.every(s => s && (s.kind !== 'tasks' || (Array.isArray(s.ids) && s.ids.every(i => typeof i === 'string' && (hasTask(i) || !!e.finished)))))),
     review: d.review.filter(r => r && typeof r.id === 'string' && isDay(r.due) && AREA[r.area]),
     days: d.days.filter(x => x && isDay(x.day) && num(x.xp)) } };
 }

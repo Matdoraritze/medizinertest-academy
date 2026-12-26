@@ -1,8 +1,8 @@
-import { useEffect } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { SHOP, type Trophy } from '../core/game';
 import { levelOf, nextTitle, titleOf } from '../core/engine';
 import { play } from '../lib/sound';
-import { dropParty, useStore, type Celebration } from '../state/store';
+import { dropParty, nextParty, useStore, type Celebration } from '../state/store';
 import { Icon, Pearl } from './icons';
 import { Lotte } from './lotte';
 import { Bubbles, Btn } from './ui';
@@ -10,7 +10,9 @@ import { Bubbles, Btn } from './ui';
 export const Medal = ({ t, got = true, size = 64 }: { t: Trophy; got?: boolean; size?: number }) => <span class={`medal t${t.tier} ${got ? '' : 'nope'}`} style={{ '--s': `${size}px` } as Record<string, string>}><Icon n={!got && t.secret ? 'lock' : t.icon} s={size * .46} /></span>;
 /** Zeigt Feiern nacheinander: Stufe, Puls, Fundstück als Vollbild – Trophäe und Tagesziel als Hinweis oben */
 export function PartyHost() {
-  const S = useStore(), c = S.hold ? undefined : S.party[0], small = c?.k === 'trophy' || c?.k === 'goal';
+  const S = useStore(), [calm, setCalm] = useState(true), c = S.hold || calm ? undefined : nextParty(), small = c?.k === 'trophy' || c?.k === 'goal';
+  // Erst das Ergebnis wirken lassen, dann feiern
+  useEffect(() => { if (S.hold) { setCalm(true); return; } const id = setTimeout(() => setCalm(false), 1500); return () => clearTimeout(id); }, [S.hold]);
   useEffect(() => {
     if (!c) return; play(c.k === 'level' ? 'level' : c.k === 'streak' ? 'pass' : 'trophy');
     if (small) { const id = setTimeout(dropParty, 4200); return () => clearTimeout(id); }

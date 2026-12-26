@@ -1,0 +1,54 @@
+// Gemeinsame Helfer: App starten, Aufgaben anhand ihrer Kennung richtig oder falsch beantworten
+import { createRequire } from 'node:module';
+import { createServer } from 'vite';
+import { serve } from './server.mjs';
+const { chromium, devices } = createRequire(import.meta.url)('playwright');
+export async function boot() {
+  const v = await createServer({ server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } });
+  await v.ssrLoadModule('/src/content/index.ts');
+  const { getTask } = await v.ssrLoadModule('/src/core/tasks.ts'), srv = await serve(), browser = await chromium.launch();
+  return { getTask, load: f => v.ssrLoadModule(f), srv, browser, end: async () => { await browser.close(); await srv.close(); await v.close(); } };
+}
+const { defaultBrowserType: _, ...iphone } = devices['iPhone 13'];
+export const IPHONE = { ...iphone, deviceScaleFactor: 1 }, DESKTOP = { viewport: { width: 1360, height: 860 } };
+export async function open(E, opts, { sw = 'block', fresh = false, errs = [] } = {}) {
+  const c = await E.browser.newContext({ ...opts, locale: 'de-DE', serviceWorkers: sw, acceptDownloads: true }), p = await c.newPage(); p.setDefaultTimeout(6000);
+  p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errs.push(`${p.url().split('#')[1]}: ${m.text()}`); }); p.on('pageerror', e => errs.push(`${p.url().split('#')[1]}: ${e.message}`));
+  p.on('request', r => { if (!r.url().startsWith(E.srv.url) && !/^(data|blob):/.test(r.url())) errs.push(`Fremde Anfrage: ${r.url()}`); });
+  await p.goto(E.srv.url); if (!fresh) await onboard(p); p.errs = errs; return p;
+}
+export async function onboard(p, name = 'Mia') { await p.getByPlaceholder('Wie heißt du?').fill(name); for (let i = 0; i < 4; i++) await p.locator('.onb .btn').click(); await p.waitForSelector('.home'); }
+export const nav = async (p, h) => { await p.evaluate(x => { location.hash = x; }, h); await p.waitForTimeout(120); };
+/** Beantwortet die sichtbare Aufgabe */
+export async function answer(E, p, right = true) {
+  const id = await p.locator('.play-main [data-task]').first().getAttribute('data-task'), t = E.getTask(id), i = right ? t.answer : t.options.findIndex(o => !o.ok);
+  if (await p.locator('.task.two').count()) { const s = p.locator('.paneseg button', { hasText: 'Frage' }); if (await s.isVisible()) await s.click(); }
+  await p.locator('.play-main .opt').nth(i).click(); return t;
+}
+/** Klickt sich durch Phase A */
+export async function learn(p, shot) {
+  await p.waitForSelector('.play.learn .dock .btn');
+  for (let k = 0; k < 60; k++) {
+    if (!await p.locator('.play.learn').count()) break;
+    if (shot) await shot(k);
+    const opt = p.locator('.lc .opt'); const btn = p.locator('.dock .btn');
+    for (const more = p.locator('.lc>.b-soft'); await more.count();) await more.click();
+    if (await btn.isDisabled()) { const n = await opt.count(); if (n) { for (let i = 0; i < n && await btn.isDisabled(); i++) if (await opt.nth(i).isEnabled()) await opt.nth(i).click(); } }
+    await btn.click(); await p.waitForTimeout(60);
+  }
+}
+/** Übungsrunde: wrong = Anzahl absichtlich falscher Antworten zu Beginn */
+export async function practice(E, p, wrong = 0, shot) {
+  for (let k = 0; k < 60; k++) {
+    await p.waitForSelector('.play-main [data-task], .result');
+    if (await p.locator('.result').count()) return k;
+    const ok = k >= wrong; await answer(E, p, ok); if (shot && k === 0) await shot('wahl'); await p.locator('.dock .btn').click(); await p.waitForSelector('.fb'); if (shot) await shot(`fb${k}`); await p.locator('.fb .btn').click(); await p.waitForTimeout(30);
+  }
+}
+/** Test mit Aufgabenleiste */
+export async function test(E, p, wrong = 0, shot) {
+  await p.waitForSelector('.strip'); const n = await p.locator('.strip button').count();
+  for (let k = 0; k < n; k++) { await p.locator('.strip button').nth(k).click(); await answer(E, p, k >= wrong); if (shot && k < 2) await shot(`t${k}`); }
+  return n;
+}
+export async function party(p, shot) { for (let i = 0; i < 12 && await p.locator('.party').count(); i++) { await p.waitForTimeout(shot ? 1300 : 60); if (shot) await shot(i); await p.locator('.party .btn').click(); await p.waitForTimeout(80); } }

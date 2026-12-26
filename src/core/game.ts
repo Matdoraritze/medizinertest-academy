@@ -1,6 +1,6 @@
 import { lessonsOf } from '../content';
 import { AREAS, EXAM_AREAS } from './areas';
-import { areaProgress, isPassed, levelOf, skillViews, strengths } from './engine';
+import { areaProgress, isPassed, levelOf, skillViews, strengths, xpFor } from './engine';
 import type { Profile } from './model';
 import type { Diff } from './types';
 
@@ -48,8 +48,8 @@ export const TROPHIES: Trophy[] = [
   T('daily7', 1, 'calendar', 'Tagesgeschäft', 'Schließe 7 Tages-Challenges ab.', p => [p.count.daily, 7]),
   T('stark', 2, 'chart', 'Breit aufgestellt', 'Habe 15 Themen auf über 72 %.', (p, d) => [strengths(skillViews(p, d)).length, 15]),
   T('fakten15', 2, 'brain', 'Personengedächtnis', 'Beantworte nach einer vollen Liste 90 % richtig.', p => [Math.round(p.best.fakten * 100), 90]),
-  T('stufe10', 1, 'spark', 'Vorklinik geschafft', 'Erreiche Stufe 10.', p => [levelOf(p.xp).level, 10]),
-  T('stufe30', 3, 'spark', 'Approbiert', 'Erreiche Stufe 30.', p => [levelOf(p.xp).level, 30]),
+  T('stufe10', 1, 'spark', 'Vorklinik geschafft', 'Erreiche Stufe 10.', p => [p.xp, xpFor(10)]),
+  T('stufe30', 3, 'spark', 'Approbiert', 'Erreiche Stufe 30.', p => [p.xp, xpFor(30)]),
   T('frueh', 1, 'sun', 'Frühvisite', 'Lerne vor 7 Uhr morgens.', p => [p.count.early, 1], true),
   T('spaet', 1, 'moon', 'Nachtdienst', 'Lerne nach 23 Uhr.', p => [p.count.late, 1], true),
   T('sicher', 1, 'shield', 'Doppelt gesichert', 'Lege eine Sicherung deines Lernstands an.', p => [p.backupAt ? 1 : 0, 1], true),

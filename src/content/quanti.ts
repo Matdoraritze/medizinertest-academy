@@ -226,7 +226,7 @@ x.gen('system', 3, r => {
   const s1 = a * p + b * q, s2 = p + q;
   return { q: `Es gibt zwei Tablettensorten P und Q. ${a} Tabletten P und ${b} Tablette${b > 1 ? 'n' : ''} Q enthalten zusammen ${s1} mg Eisen. Eine Tablette P und eine Tablette Q enthalten zusammen ${s2} mg.\n\nWie viel Eisen enthält eine Tablette Q?`,
     ...(a === b ? { a: '', w: [] } : numeric(r, q, [[p, 'Das ist der Gehalt von P – gefragt war Q.', 'umkehr'], [s2, none, 'teilschritt'], [s2 / 2, 'Die Sorten enthalten nicht gleich viel.', 'linear'], [q - p, none, 'teilschritt'], [q + 2, none]] as W[], n => `${fmt(n, 1)} mg`)),
-    ex: `P + Q = ${s2} → P = ${s2} − Q. Einsetzen: ${a} · (${s2} − Q) + ${b} · Q = ${s1} → ${a * s2} − ${a - b} · Q = ${s1} → Q = ${fmt(q)} mg.` };
+    ex: `P + Q = ${s2} → P = ${s2} − Q. Einsetzen: ${a} · (${s2} − Q) + ${b} · Q = ${s1} → ${a * s2} ${a > b ? '−' : '+'} ${Math.abs(a - b) > 1 ? `${Math.abs(a - b)} · ` : ''}Q = ${s1} → Q = ${fmt(q)} mg.` };
 });
 
 /* ── Wachstum und Zerfall ── */

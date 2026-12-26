@@ -1,9 +1,12 @@
 import type { ComponentChildren } from 'preact';
 
+/** Zahl und Einheit sowie Rechenzeichen bleiben in einer Zeile. */
+const UNIT = /(\d) (?=(?:%|‰|°C|€|Ω|kg|IE|min|h|bar|mmHg|kcal|mol|[kcdmµnM]?(?:g|m|l|s|Pa|J|W|V|A|N|Hz|K)[²³]?)(?:\/[a-zA-Z²³]+)?(?![A-Za-zäöüß]))/g;
+const glue = (s: string) => s.replace(UNIT, '$1\u00a0').replace(/([\d)²³]) ([:·=≈+−]) (?=[\d(−])/g, '$1\u00a0$2 ');
 const RE = /\*\*(.+?)\*\*|\*([^*\n]+?)\*|~([^~\n]+?)~|\^([^^\n]+?)\^/;
 /** Auszeichnung im Fließtext: **fett**, *kursiv*, ~tief~, ^hoch^ */
 export function inline(s: string): ComponentChildren[] {
-  const out: ComponentChildren[] = []; let rest = s, k = 0;
+  const out: ComponentChildren[] = []; let rest = glue(s), k = 0;
   for (;;) {
     const m = RE.exec(rest); if (!m) { if (rest) out.push(rest); return out; }
     if (m.index) out.push(rest.slice(0, m.index));

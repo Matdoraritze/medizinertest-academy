@@ -25,7 +25,8 @@ export const dayOf = (k: string): Day => S.days.get(k) ?? { day: k, xp: 0, n: 0,
 
 /** Schreibvorgänge laufen strikt nacheinander. */
 let chain: Promise<unknown> = Promise.resolve();
-const save = (ops: db.Write[]) => (chain = chain.then(() => db.write(ops)).catch(e => { S.error = `Speichern fehlgeschlagen: ${(e as Error)?.message ?? e}`; emit(); }));
+const tabs = typeof document !== 'undefined' && 'BroadcastChannel' in window ? new BroadcastChannel('mta') : null;
+const save = (ops: db.Write[]) => (chain = chain.then(() => db.write(ops)).then(() => tabs?.postMessage(1)).catch(e => { S.error = `Speichern fehlgeschlagen: ${(e as Error)?.message ?? e}`; emit(); }));
 export const flushed = () => chain;
 const pOp = (): db.Write => ({ s: 'kv', k: 'profile', v: S.p });
 const dOp = (d: string): db.Write => ({ s: 'days', v: dayOf(d) });
@@ -35,9 +36,17 @@ export async function load() {
     const [p, days, review, exams, attempts] = await Promise.all([db.get<Profile>('kv', 'profile'), db.all<Day>('days'), db.all<ReviewItem>('review'), db.all<Exam>('exams'), db.all<Attempt>('attempts')]);
     S.p = p ? upgrade(p, today()) : emptyProfile(today());
     S.days = new Map(days.map(d => [d.day, d])); S.review = new Map(review.filter(r => hasTask(r.id)).map(r => [r.id, r]));
-    S.exams = exams.sort((a, b) => a.started - b.started); S.attempts = attempts.filter(a => AREA[a.area]);
+    S.exams = exams.filter(e => e.finished || e.sections.every(s => s.kind !== 'tasks' || s.ids.every(hasTask))).sort((a, b) => a.started - b.started); S.attempts = attempts.filter(a => AREA[a.area]);
   } catch (e) { S.error = `Dein Lernstand konnte nicht geladen werden: ${(e as Error)?.message ?? e}`; }
   checkStreak(); S.ready = true; applySettings(S.p.theme); emit();
+}
+
+/** Andere Tabs und Tageswechsel: beim Zurückkehren auf den neuesten Stand bringen */
+if (tabs) {
+  let stale = 0, day = today();
+  const sync = () => { if (S.hold || !S.ready) return; if (stale) { stale = 0; void load(); } else if (day !== today()) { checkStreak(); emit(); } day = today(); };
+  tabs.onmessage = () => { stale = 1; setTimeout(sync, 250); };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
 }
 
 /* ── Puls (Serie) ── */
@@ -66,8 +75,10 @@ function gain(xp: number, pearls = 0) {
 function trophies() {
   for (const t of newTrophies(S.p, today())) { S.p = { ...S.p, trophies: { ...S.p.trophies, [t.id]: today() }, pearls: S.p.pearls + PEARLS.trophy * t.tier }; S.party.push({ k: 'trophy', t }); }
 }
-export function nextParty(): Celebration | undefined { return S.party[0]; }
-export function dropParty() { S.party.shift(); emit(); }
+const BIG = new Set(['level', 'streak', 'find']);
+/** Große Feiern zuerst – sie gehören zum Ergebnis. Hinweise am Rand folgen danach. */
+export const nextParty = (): Celebration | undefined => S.party.find(c => BIG.has(c.k)) ?? S.party[0];
+export function dropParty() { const c = nextParty(); S.party = S.party.filter(x => x !== c); emit(); }
 
 /* ── Antworten ── */
 const MEMO: AreaId[] = ['fakten', 'figuren'];
@@ -86,7 +97,7 @@ function recordOne(a: Answer, ops: db.Write[], quiet = false): Recorded {
   if (!MEMO.includes(t.area)) {
     const r = S.review.get(t.id);
     if (!ok) { const n: ReviewItem = { id: t.id, area: t.area, skill: t.skill, box: 0, due: addDays(d, 1), wrong: (r?.wrong ?? 0) + 1, last: d }; S.review.set(t.id, n); ops.push({ s: 'review', v: n }); }
-    else if (r) {
+    else if (r && r.last < d) { // erst am nächsten Tag zählt eine richtige Antwort als behalten
       repaired = 1;
       if (r.box >= 2) { S.review.delete(t.id); ops.push({ s: 'review', del: t.id }); }
       else { const n = { ...r, box: r.box + 1, due: addDays(d, INTERVALS[r.box + 1]), last: d }; S.review.set(t.id, n); ops.push({ s: 'review', v: n }); }

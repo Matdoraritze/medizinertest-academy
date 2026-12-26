@@ -41,7 +41,7 @@ x.gen('schnitt', 3, r => {
   const [a, b, m] = r.pick([[60, 40, 48], [30, 60, 40], [120, 60, 80], [90, 45, 60], [20, 30, 24], [12, 6, 8]] as const);
   return { q: `Eine Person fährt eine Strecke mit ${a} km/h hin und dieselbe Strecke mit ${b} km/h zurück. Wie hoch ist die Durchschnittsgeschwindigkeit für die gesamte Fahrt?`,
     ...numeric(r, m, [[(a + b) / 2, 'Das arithmetische Mittel stimmt nicht: Für den langsamen Teil braucht man länger.', 'formel'], [Math.abs(a - b), none, 'formel'], [a, none], [Math.sqrt(a * b), none, 'formel'], [b, none]] as W[], n0('km/h')),
-    ex: `Nimm eine passende Strecke, z. B. ${a * b / 10} km. Hin: ${fmt(b / 10)} h, zurück: ${fmt(a / 10)} h. Gesamt: ${fmt(a * b / 5)} km : ${fmt((a + b) / 10)} h = ${m} km/h.` };
+    ex: `Nimm eine passende Strecke, z. B. ${fmt(a * b / 10)} km. Hin: ${fmt(b / 10)} h, zurück: ${fmt(a / 10)} h. Gesamt: ${fmt(a * b / 5)} km : ${fmt((a + b) / 10)} h = ${m} km/h.` };
 });
 x.gen('einhol', 3, r => {
   const [v1, v2, vor] = r.pick([[4, 6, 1], [5, 20, .75], [60, 80, .5], [15, 20, 1], [12, 18, .5]] as const);

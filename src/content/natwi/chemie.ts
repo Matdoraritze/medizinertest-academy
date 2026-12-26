@@ -102,7 +102,7 @@ export function chemie(x: A): Record<string, Lesson> {
     const right = s(pk + k), w = [...new Set(cand.map(s))].filter(t => t !== right).slice(0, 4);
     return { q: `Ein Puffer hat den pK~S~-Wert ${s(pk)}. Das Verhältnis von konjugierter Base zu Säure, c(A^−^) : c(HA), beträgt ${ratio}. Wie groß ist der pH-Wert?`, a: right,
       w: w.map(t => t === s(pk - k) && k ? [t, 'Vorzeichen: Überwiegt die Base, liegt der pH **über** dem pK~S~.', 'richtung'] as [string, string, 'richtung'] : t), keep: [right, ...w].sort((a, b) => parseFloat(a.replace(',', '.')) - parseFloat(b.replace(',', '.'))),
-      ex: `Henderson-Hasselbalch: pH = pK~S~ + log(c(A^−^)/c(HA)) = ${s(pk)} + (${k}) = ${right}. Bei 1 : 1 gilt pH = pK~S~ – dort puffert das System am besten.` };
+      ex: `Henderson-Hasselbalch: pH = pK~S~ + log(c(A^−^)/c(HA)) = ${s(pk)} ${k < 0 ? '−' : '+'} ${Math.abs(k)} = ${right}. Bei 1 : 1 gilt pH = pK~S~ – dort puffert das System am besten.` };
   });
   x.gen('s-ox', 2, r => {
     const [f, el, o, why] = r.pick([['KMnO~4~', 'Mangan', 7, 'K: +1, 4 · O: −8 → Mn: +7'], ['H~2~SO~4~', 'Schwefel', 6, '2 · H: +2, 4 · O: −8 → S: +6'], ['NO~3~^−^', 'Stickstoff', 5, '3 · O: −6, Gesamtladung −1 → N: +5'], ['NH~4~^+^', 'Stickstoff', -3, '4 · H: +4, Gesamtladung +1 → N: −3'], ['Cr~2~O~7~^2−^', 'Chrom', 6, '7 · O: −14, Gesamtladung −2 → 2 Cr: +12 → je +6'], ['CO~2~', 'Kohlenstoff', 4, '2 · O: −4 → C: +4'], ['H~2~O~2~', 'Sauerstoff', -1, 'Peroxid: 2 · H: +2 → 2 O: −2 → je −1'], ['CH~4~', 'Kohlenstoff', -4, '4 · H: +4 → C: −4']] as const);

@@ -25,6 +25,17 @@ function centroid(poly: P[]): P {
   for (let i = 0; i < poly.length; i++) { const p = poly[i], q = poly[(i + 1) % poly.length], c = p[0] * q[1] - q[0] * p[1]; s += c; x += (p[0] + q[0]) * c; y += (p[1] + q[1]) * c; }
   return s ? [x / (3 * s), y / (3 * s)] : poly[0];
 }
+/** Punkt mit dem größten Abstand zum Rand – dort sitzt der Buchstabe */
+function core(poly: P[]): P {
+  const xs = poly.map(p => p[0]), ys = poly.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const m = centroid(poly); let best: P = m, top = -1;
+  for (let i = 0; i <= 14; i++) for (let j = 0; j <= 14; j++) {
+    const x = x0 + (x1 - x0) * i / 14, y = y0 + (y1 - y0) * j / 14; let inside = false, d = 1e9;
+    for (let k = 0, l = poly.length - 1; k < poly.length; l = k++) { const a = poly[k], b = poly[l]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside; d = Math.min(d, Math.hypot(a[0] - x, a[1] - y)); }
+    const q = d - Math.hypot(x - m[0], y - m[1]) * .15; if (inside && q > top) { top = q; best = [x, y]; }
+  }
+  return best;
+}
 function subdivide(poly: P[], step: number): P[] {
   const out: P[] = [];
   poly.forEach((p, i) => {
@@ -60,7 +71,7 @@ export function makeBlob(seed: number): Blob {
       return [+(x + dx).toFixed(2), +(y + dy).toFixed(2)];
     };
     const wc = cells.map(c => subdivide(c, 2.2).map(warp));
-    return { cells: wc, labels: wc.map(centroid), outline: subdivide(outline, 2.2).map(warp) };
+    return { cells: wc, labels: wc.map(core), outline: subdivide(outline, 2.2).map(warp) };
   }
   return makeBlob(seed + 100003);
 }

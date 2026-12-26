@@ -70,7 +70,7 @@ export function topTraps(p: Profile, now: number): { trap: Trap; n: number }[] {
 export function insights(p: Profile, day: string, att: Attempt[], now: number): CoachMsg[] {
   const out: CoachMsg[] = [], v = skillViews(p, day), w = weaknesses(v), s = strengths(v), tt = topTraps(p, now);
   if (p.count.answers < 12) return [{ mood: 'happy', text: 'Nach den ersten Aufgaben erkenne ich Muster in deinen Fehlern und sage dir, was dagegen hilft.' }];
-  if (tt[0] && tt[0].n >= 3) out.push({ mood: 'think', text: `In den letzten Wochen war **${TRAPS[tt[0].trap].name}** dein häufigster Stolperstein (${tt[0].n}-mal). ${TRAPS[tt[0].trap].fix}` });
+  if (tt[0] && tt[0].n >= 3) out.push({ mood: 'think', text: `In den letzten Wochen war **${TRAPS[tt[0].trap].name}** dein häufigster Stolperstein (${tt[0].n}×). ${TRAPS[tt[0].trap].fix}` });
   if (w[0]) out.push({ mood: 'focus', text: `**${CONTENT[w[0].area].skills[w[0].skill]}** (${AREA[w[0].area].short}) steht bei ${Math.round(w[0].m * 100)} %. Eine gezielte Runde lohnt sich.`, ...(CONTENT[w[0].area].templates.length && !['fakten', 'figuren'].includes(w[0].area) ? { to: `/play/skill/${w[0].area}/${w[0].skill}`, cta: 'Gezielt üben' } : {}) });
   const slow = v.filter(x => x.slow && x.m > .6)[0];
   if (slow) out.push({ mood: 'think', text: `Bei **${CONTENT[slow.area].skills[slow.skill]}** stimmt der Inhalt, aber du brauchst länger als vorgesehen. Übe es im freien Training mit Uhr.`, to: '/training', cta: 'Zum Training' });

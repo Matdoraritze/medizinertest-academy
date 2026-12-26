@@ -1,3 +1,4 @@
+import { Component } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { Icon } from './components/icons';
 import { Lotte } from './components/lotte';
@@ -16,6 +17,7 @@ import { Profile, Shop, Trophies } from './screens/profile';
 import { RoundScreen } from './screens/round';
 import { Settings } from './screens/settings';
 import { Training } from './screens/training';
+import { download } from './state/backup';
 import { dueReviews, useStore } from './state/store';
 
 const TABS: [string, string, string, RegExp][] = [['/', 'home', 'Heute', /^\/$/], ['/lernen', 'learn', 'Lernen', /^\/lernen/], ['/training', 'training', 'Training', /^\/training/], ['/exam', 'exam', 'Prüfung', /^\/exam/], ['/profil', 'profile', 'Profil', /^\/(profil|shop|trophaeen|analyse|plan|einstellungen)/]];
@@ -35,6 +37,14 @@ function route(p: string): [preact.ComponentChildren, boolean, string] {
     case 'plan': return [<Plan />, true, 'Lernplan'];
     case 'einstellungen': return [<Settings />, true, 'Einstellungen'];
     default: return [<Gone text="Diese Seite gibt es nicht." to="/" />, true, 'Nicht gefunden'];
+  }
+}
+/** Fängt unerwartete Fehler ab, damit niemand vor einer leeren Seite sitzt und der Lernstand sicher bleibt. */
+export class Guard extends Component<{ children: preact.ComponentChildren }, { e?: Error }> {
+  static getDerivedStateFromError(e: Error) { return { e }; }
+  render() {
+    if (!this.state.e) return this.props.children;
+    return <div class="gone"><Lotte mood="sad" size={140} /><h1>Da ist etwas schiefgelaufen</h1><p>Dein Lernstand ist gespeichert. Lade die Seite neu, um weiterzumachen.</p><button type="button" class="btn b-main" onClick={() => { location.hash = '#/'; location.reload(); }}>Neu laden</button><button type="button" class="link" onClick={() => void download()}>Lernstand sichern</button><small>{this.state.e.message}</small></div>;
   }
 }
 export function App() {

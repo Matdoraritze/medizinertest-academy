@@ -47,7 +47,7 @@ export function AreaPath({ id }: { id: AreaId }) {
             <span class={`nl ${boss ? 'b' : side}`}><b>{l.title}</b>{id === 'natwi' && SUBJECT[l.id] && <small>{SUBJECT[l.id]}</small>}</span>
           </div>;
         })}
-        {cur >= 0 && <div class="diver" style={{ left: `${X(cur) + (X(cur) > W / 2 ? 44 : -118)}px`, top: `${Y(cur) - 92}px` }}><Lotte size={74} morph={p.avatar.morph} item={p.avatar.item} mood="happy" /></div>}
+        {cur >= 0 && <div class="diver" style={{ left: `${Math.max(4, Math.min(W - 78, X(cur) + (X(cur) > W / 2 ? 40 : -114)))}px`, top: `${Y(cur) - 104}px` }}><Lotte size={74} morph={p.avatar.morph} item={p.avatar.item} mood="happy" /></div>}
       </div>
       {open !== null && <LessonSheet id={id} i={open} close={() => set(null)} />}
     </div>

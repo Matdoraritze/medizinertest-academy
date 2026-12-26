@@ -6,6 +6,8 @@ import type { AreaId, Lesson, Trap } from './types';
 
 /* ── Level ── */
 export const need = (lvl: number) => 80 + 40 * (lvl - 1);
+/** XP, ab denen eine Stufe erreicht ist */
+export const xpFor = (lvl: number) => Array.from({ length: lvl - 1 }, (_, i) => need(i + 1)).reduce((a, b) => a + b, 0);
 export function levelOf(xp: number): { level: number; into: number; need: number } {
   let l = 1, x = xp; while (x >= need(l)) { x -= need(l); l++; }
   return { level: l, into: x, need: need(l) };
@@ -114,7 +116,7 @@ export function studyPlan(p: Profile, day: string): PlanWeek[] {
   }
   const learnWeeks = Math.max(1, Math.round(weeks * .7)), per = Math.ceil(list.length / learnWeeks);
   return Array.from({ length: weeks }, (_, w) => {
-    const share = (w + 1) / weeks, from = addDays(day, w * 7), to = addDays(day, Math.min(w * 7 + 6, diffDays(day, end)));
+    const share = (w + 1) / weeks, from = addDays(day, w * 7), to = w === weeks - 1 ? end : addDays(day, w * 7 + 6);
     const phase = w === weeks - 1 && weeks > 2 ? 'Endspurt' : share > .7 ? 'Prüfungsmodus' : share > .4 ? 'Vertiefung' : 'Aufbau';
     return { from, to, phase, lessons: list.slice(w * per, (w + 1) * per), exams: phase === 'Prüfungsmodus' ? 1 : phase === 'Vertiefung' && w % 2 ? 1 : phase === 'Endspurt' ? 0 : w > 0 && w % 3 === 0 ? 1 : 0, reviewDays: phase === 'Aufbau' ? 3 : 5 };
   });

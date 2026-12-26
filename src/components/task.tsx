@@ -9,10 +9,12 @@ import { Seg } from './ui';
 const L = ['A', 'B', 'C', 'D', 'E', 'F'], ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 /** Darstellung einer Aufgabe. solved: Lösung einblenden */
 export function TaskView({ task: t, choice, choose, solved }: { task: Task; choice: number | null; choose?: (i: number) => void; solved?: boolean }) {
-  const [pane, setPane] = useState<'text' | 'frage'>('text'), passage = t.figure?.k === 'passage' ? t.figure : null, pid = passage?.id;
+  const [pane, show] = useState<'text' | 'frage'>('text'), at = useRef(0), passage = t.figure?.k === 'passage' ? t.figure : null, pid = passage?.id;
   const qref = useRef<HTMLDivElement>(null);
   const last = useRef(pid);
-  useEffect(() => { if (last.current !== pid) { last.current = pid; setPane('text'); } }, [pid]);
+  // Beim Zurückwechseln landet man wieder an der Stelle, an der man gelesen hat
+  const setPane = (v: 'text' | 'frage') => { if (v === pane) return; if (v === 'frage') at.current = scrollY; show(v); requestAnimationFrame(() => scrollTo(0, v === 'text' ? at.current : 0)); };
+  useEffect(() => { if (last.current !== pid) { last.current = pid; at.current = 0; show('text'); } }, [pid]);
   useEffect(() => {
     if (!choose || solved) return;
     const k = (e: KeyboardEvent) => { if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement).tagName)) return; const i = /^[1-5]$/.test(e.key) ? +e.key - 1 : L.indexOf(e.key.toUpperCase()); if (i >= 0 && i < t.options.length) { play('tap'); choose(i); } };
@@ -37,8 +39,8 @@ export function TaskView({ task: t, choice, choose, solved }: { task: Task; choi
       </div>
     </div>
   );
-  if (!passage) return <div class="task">{q}</div>;
-  return <div class={`task two p-${pane}`}><div class="paneseg"><Seg label="Ansicht" opts={[['text', 'Text'], ['frage', 'Frage']]} v={pane} set={setPane} /></div><div class="pane-t"><Passage f={passage} /><button type="button" class="toq" onClick={() => setPane('frage')}>Zur Frage <Icon n="right" s={18} /></button></div><div class="pane-q">{q}</div></div>;
+  if (!passage) return <div class="task" data-task={t.id}>{q}</div>;
+  return <div class={`task two p-${pane}`} data-task={t.id}><div class="paneseg"><Seg label="Ansicht" opts={[['text', 'Text'], ['frage', 'Frage']]} v={pane} set={setPane} /></div><div class="pane-t"><Passage f={passage} /><button type="button" class="toq" onClick={() => setPane('frage')}>Zur Frage <Icon n="right" s={18} /></button></div><div class="pane-q">{q}</div></div>;
 }
 /** Lösungsteil einer Aufgabe: warum falsch, warum richtig */
 export function Solution({ task: t, choice }: { task: Task; choice: number | null }) {

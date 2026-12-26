@@ -10,7 +10,7 @@ import { AREA, EXAM_AREAS } from '../core/areas';
 import { TRAPS } from '../core/coach';
 import { detectTrap } from '../core/engine';
 import { EXAMS, sectionTitle, singleInfo, type Exam, type ExamInfo } from '../core/exam';
-import { getTask } from '../core/tasks';
+import { getTask, hasTask } from '../core/tasks';
 import type { AreaId, Trap } from '../core/types';
 import { longDate, shortDate } from '../lib/date';
 import { clock, duration, pct } from '../lib/format';
@@ -34,8 +34,8 @@ export function ExamHub() {
     {ask && <Sheet label={ask.title} onClose={() => setAsk(null)}><span class="tag">{dur(ask.mins)} · {ask.n} Aufgaben</span><h2>{ask.title}</h2><p>{ask.sub}</p><ul class="facts"><li><Icon n="clock" /><span>Jeder Untertest hat seine eigene Uhr.</span></li><li><Icon n="lock" /><span>Keine Hilfe und kein Taschenrechner. Papier und Stift sind erlaubt.</span></li><li><Icon n="check" /><span>Es gibt keine Minuspunkte: im Zweifel raten.</span></li><li><Icon n="loop" /><span>Du kannst die App schließen und später weitermachen. Die Uhr hält dann an.</span></li></ul>{oe && <p class="warn">Deine laufende Simulation „{oe.title}“ wird dabei verworfen.</p>}<Btn full onClick={() => start(ask)}>Starten</Btn></Sheet>}</div>;
 }
 function History({ list }: { list: Exam[] }) {
-  const cmp = list.filter(e => e.kind !== 'single' && e.kind !== 'check').slice(0, 12).reverse(), [all, set] = useState(false);
-  return <><h2 class="sec">Deine Ergebnisse</h2>{cmp.length >= 2 && <section class="card"><Chart hover h={210} f={{ k: 'line', title: 'Entwicklung deiner Simulationen', x: { label: 'Simulation', min: 1, max: cmp.length, ticks: cmp.map((_, i) => i + 1), fmt: i => cmp[i - 1] ? shortDate(cmp[i - 1].day) : '' }, y: { label: 'Richtige Antworten (%)', min: 0, max: 100, ticks: [0, 25, 50, 75, 100] }, series: [{ name: 'Ergebnis', dots: true, pts: cmp.map((e, i) => [i + 1, Math.round(e.score!.share * 100)]) }] }} /></section>}
+  const real = list.filter(e => e.kind !== 'single' && e.kind !== 'check'), chk = real.length < 2, cmp = (chk ? list.filter(e => e.kind === 'check') : real).slice(0, 12).reverse(), [all, set] = useState(false);
+  return <><h2 class="sec">Deine Ergebnisse</h2>{cmp.length >= 2 && <section class="card"><Chart hover h={210} f={{ k: 'line', title: chk ? 'Entwicklung deiner Standortchecks' : 'Entwicklung deiner Simulationen', x: { label: chk ? 'Standortcheck' : 'Simulation', min: 1, max: cmp.length, ticks: cmp.map((_, i) => i + 1), fmt: i => cmp[i - 1] ? shortDate(cmp[i - 1].day) : '' }, y: { label: 'Richtige Antworten (%)', min: 0, max: 100, ticks: [0, 25, 50, 75, 100] }, series: [{ name: 'Ergebnis', dots: true, pts: cmp.map((e, i) => [i + 1, Math.round(e.score!.share * 100)]) }] }} /></section>}
     <ul class="hist">{(all ? list : list.slice(0, 5)).map(e => <li key={e.id}><a href={`#/exam/result/${e.id}`}><Ring v={e.score!.share} size={48} w={5}><b>{Math.round(e.score!.share * 100)}</b></Ring><span><b>{e.title}</b><small>{longDate(e.day)} · {e.score!.ok} von {e.score!.n}</small></span><Icon n="chev" s={18} /></a></li>)}</ul>{list.length > 5 && !all && <button type="button" class="link c" onClick={() => set(true)}>Alle {list.length} anzeigen</button>}</>;
 }
 
@@ -53,7 +53,7 @@ function Running({ e0 }: { e0: Exam }) {
   const next = () => { setAsk(false); setQuit(false); e.used[e.cur] = Math.round(s.secs - Math.max(0, e.left)); if (e.cur + 1 >= e.sections.length) { over.current = true; const d = finishExam(e); play('pass'); go(`/exam/result/${d.id}`, true); return; } e.cur++; e.left = e.sections[e.cur].secs; e.intro = e.sections[e.cur].kind !== 'break'; setJ(0); save(); re(); scrollTo(0, 0); };
   useEffect(() => {
     if (e.intro) return; let last = Date.now(), n = 0;
-    const iv = setInterval(() => { const t = Date.now(), d = Math.min((t - last) / 1000, s.secs); last = t; e.left -= d; if (s.kind === 'tasks') e.time[jr.current] = (e.time[jr.current] ?? 0) + d; if (e.left <= 0) { clearInterval(iv); play('beep'); next(); return; } if (++n % 16 === 0) save(); re(); }, 250);
+    const iv = setInterval(() => { const t = Date.now(), d = Math.min((t - last) / 1000, s.secs); last = t; e.left -= d; if (s.kind === 'tasks') e.time[jr.current] = (e.time[jr.current] ?? 0) + d; if (e.left <= 0) { clearInterval(iv); play('beep'); next(); return; } if (++n % 4 === 0) save(); re(); }, 250);
     return () => clearInterval(iv);
   }, [e.cur, e.intro]);
   const nr = e.sections.slice(0, e.cur + 1).filter(x => x.kind !== 'break').length, of = e.sections.filter(x => x.kind !== 'break').length;
@@ -62,7 +62,7 @@ function Running({ e0 }: { e0: Exam }) {
   if (s.kind === 'break') return <div class="intro"><button type="button" class="round plain" aria-label="Unterbrechen" onClick={() => setQuit(true)}><Icon n="x" /></button><Me mood="sleep" size={170} /><h1>Mittagspause</h1><p>Iss etwas, trink etwas, geh kurz raus. Am Testtag sind es 60 Minuten.</p><Clock left={e.left} /><Btn full kind="soft" onClick={next}>Pause beenden</Btn>{q}</div>;
   if (s.kind === 'persons') return <div class="play test"><PlayBar v={(e.cur + 1 - e.left / s.secs) / e.sections.length} onQuit={() => setQuit(true)} /><main class="play-main"><Persons exam seed={s.seed} n={s.n} secs={s.secs} left={e.left} onDone={() => { }} /></main>{q}</div>;
   const tasks = s.ids.map(getTask), open = tasks.filter((_, i) => e.ans[`${e.cur}:${i}`] === undefined).length, label = e.cur + 1 >= e.sections.length ? 'Simulation abgeben' : 'Teil abgeben';
-  return <div class="play test exam"><PlayBar v={(tasks.length - open) / tasks.length} onQuit={() => setQuit(true)}><Clock left={e.left} /></PlayBar>
+  return <div class="play test exam" style={{ '--h': AREA[s.area].hue } as Record<string, number>}><PlayBar v={(tasks.length - open) / tasks.length} onQuit={() => setQuit(true)}><Clock left={e.left} /></PlayBar>
     <Pager tasks={tasks} cur={j} setCur={setJ} ans={tasks.map((_, i) => e.ans[`${e.cur}:${i}`])} choose={i => { e.ans[key] = i; save(); re(); }} mark={tasks.map((_, i) => !!e.mark[`${e.cur}:${i}`])} toggle={() => { e.mark[key] = !e.mark[key]; save(); re(); }} end={() => setAsk(true)} endLabel={label} />
     {ask && <Sheet label={label} onClose={() => setAsk(false)}><h2>{open ? `${open} ${open === 1 ? 'Aufgabe' : 'Aufgaben'} noch offen` : 'Alles beantwortet'}</h2><p class="mut">Noch {clock(e.left)} auf der Uhr. {open ? 'Raten kostet nichts – fülle die Lücken.' : 'Nutze die Zeit für markierte Aufgaben. Zurück geht es nach dem Abgeben nicht.'}</p><div class="stack"><Btn full onClick={() => { setAsk(false); const i = tasks.findIndex((_, k) => (open ? e.ans[`${e.cur}:${k}`] === undefined : e.mark[`${e.cur}:${k}`])); if (i >= 0) setJ(i); }}>{open ? 'Zur offenen Aufgabe' : 'Noch einmal ansehen'}</Btn><Btn full kind="ghost" onClick={next}>{label}</Btn></div></Sheet>}{q}</div>;
 }
@@ -71,7 +71,7 @@ function Running({ e0 }: { e0: Exam }) {
 export function ExamResult({ id }: { id: string }) {
   useStore(); const e = examOf(id); if (!e?.finished || !e.score) return <Gone text="Zu dieser Simulation gibt es kein Ergebnis." to="/exam" />;
   const sc = e.score, before = doneExams().filter(x => x.kind === e.kind && x.area === e.area && x.started < e.started), prev = before[before.length - 1], diff = prev?.score ? Math.round((sc.share - prev.score.share) * 100) : null;
-  const rs: Res[] = e.sections.flatMap((s, i) => (s.kind === 'tasks' && (e.kind !== 'single' || s.area === e.area) ? s.ids.map((tid, j) => { const t = getTask(tid), c = e.ans[`${i}:${j}`] ?? null, secs = e.time[`${i}:${j}`] ?? 0, ok = c === t.answer; return { task: t, choice: c, ok, secs, budget: t.secs, area: t.area, skill: t.skill, diff: t.diff, trap: c === null || ok ? undefined : detectTrap(t.options[c], secs, t.secs), points: ok ? 1 : 0, of: 1 }; }) : []));
+  const rs: Res[] = e.sections.flatMap((s, i) => (s.kind === 'tasks' && (e.kind !== 'single' || s.area === e.area) ? s.ids.filter(hasTask).map((tid, j) => { const t = getTask(tid), c = e.ans[`${i}:${j}`] ?? null, secs = e.time[`${i}:${j}`] ?? 0, ok = c === t.answer; return { task: t, choice: c, ok, secs, budget: t.secs, area: t.area, skill: t.skill, diff: t.diff, trap: c === null || ok ? undefined : detectTrap(t.options[c], secs, t.secs), points: ok ? 1 : 0, of: 1 }; }) : []));
   const by = [...sc.areas].sort((a, b) => b.ok / b.n - a.ok / a.n), top = by.filter(a => a.ok / a.n >= .6).slice(0, 2), low = by.filter(a => a.ok / a.n < .6).slice(-2).reverse(), traps = new Map<Trap, number>(); rs.forEach(r => r.trap && traps.set(r.trap, (traps.get(r.trap) ?? 0) + 1));
   const tl = [...traps].sort((a, b) => b[1] - a[1]).slice(0, 4), open = rs.filter(r => r.choice === null).length, used = sc.areas.reduce((s, a) => s + a.secs, 0), bud = sc.areas.reduce((s, a) => s + a.budget, 0);
   const pv = (a: AreaId) => { const x = prev?.score?.areas.find(z => z.area === a); return x ? x.ok / x.n : null; };

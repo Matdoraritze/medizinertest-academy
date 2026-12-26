@@ -74,7 +74,7 @@ for (const a of AREAS) S[`lektionen-${a.id}`] = async () => {
     await nav(p, `#/lesson/${n}/test`); await p.locator('.intro .btn').click(); await p.waitForSelector('.play.test'); ok(await p.locator('.play-main').innerText().then(t => t.length > 15), `${n}: Test leer`); ok(!await wide(p), `${n}: Test läuft über`); }
   report(`Lektionen ${a.id}`, errs); await p.context().close();
 };
-const want = process.argv.slice(2), todo = Object.entries(S).filter(([k]) => !want.length || want.some(w => k.startsWith(w))), out = [];
+const want = process.argv.slice(2), todo = Object.entries(S).filter(([k]) => !want.length || want.some(w => k === w || k.startsWith(`${w}-`))), out = [];
 const worker = async () => { for (let j; (j = todo.shift());) { const t = Date.now(); let m = 'ok'; const b = fails.length; try { await j[1](); } catch (e) { fails.push(`${j[0]}: ${String(e.message).split('\n').slice(0, 5).join(' ').slice(0, 400)}`); } if (fails.length > b) m = 'FEHLER'; out.push(`${m.padEnd(7)}${j[0]} (${((Date.now() - t) / 1000).toFixed(1)} s)`); } };
 await Promise.all([1, 2, 3, 4].map(worker)); await E.end();
 console.log(out.join('\n')); console.log(`\n${checks} Prüfungen in ${((Date.now() - T0) / 1000).toFixed(0)} s, ${fails.length} Fehler`); fails.forEach(f => console.log(' –', f)); process.exit(fails.length ? 1 : 0);

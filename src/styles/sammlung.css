@@ -35,3 +35,20 @@
 .thing[data-neu] .drift>*{animation:herein 2.4s .3s cubic-bezier(.2,.7,.3,1) both}.thing.z-floor[data-neu] .drift>*{animation:sinkt 1.6s .3s cubic-bezier(.3,.6,.4,1) both}
 @keyframes sinkt{from{opacity:0;translate:0 -240px}}
 .erfolg{display:block;width:100%;max-width:300px;height:auto;margin:0 auto;border-radius:var(--r2);box-shadow:0 10px 30px -12px #04161c80}
+/* Große Zahlen: Stand auf einen Blick */
+.zahl{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 6px;margin:0;color:var(--ink2);font-size:.92rem}
+.zahl b{color:var(--ink);font-family:var(--hd);font-weight:750;font-size:2rem;line-height:1;font-variant-numeric:tabular-nums}
+.zahl small{margin-left:auto;font-size:.92rem}
+/* Ruhigere Startseite: mehr Luft, größere Lotte */
+@media(max-width:719px){.sea{padding-top:50px;padding-bottom:28px}}
+.dive-hero .poke .lotte{width:clamp(108px,23svh,172px);height:auto}
+@media(max-width:719px) and (max-height:690px){.sea{padding-top:36px;padding-bottom:20px}.dive-hero .poke{bottom:92px}.dive-hero .poke .lotte{width:clamp(88px,17svh,128px)}}
+@media(min-width:720px){.dive-hero .poke .lotte{width:232px;height:232px}}
+/* Eine Art von Liste: Zeilen liegen überall auf einer Karte */
+.page .alts:not(.sheet *):not(.card *){border-radius:var(--r2);background:var(--card);overflow:hidden}
+.page .alts:not(.sheet *):not(.card *) .alt{padding:14px 18px;border-radius:0}
+.page .alts .alt.dayl{margin:0}
+.placel{padding:14px 18px;border-radius:var(--r2);background:var(--card)}
+.wo-next .alts .alt{padding-inline:4px}
+.port-l .zn{margin-right:3px;color:var(--ink);font-family:var(--hd);font-style:normal;font-weight:750;font-size:1.4rem;font-variant-numeric:tabular-nums}
+.exs-l .ex:not(.full){padding:14px 18px;border-radius:0;background:var(--card)}.exs-l .ex:not(.full):nth-child(2){border-top:0;border-radius:var(--r2) var(--r2) 0 0}.exs-l .ex:last-child{border-radius:0 0 var(--r2) var(--r2)}

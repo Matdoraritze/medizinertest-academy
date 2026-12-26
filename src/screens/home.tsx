@@ -47,13 +47,13 @@ export function Home() {
       <section class="dive-hero" data-w={w}>
         <div class="air"><TopStats /><p class="hi">{hello(new Date().getHours())}{p.name ? `, ${p.name}` : ''}{left > 0 && <small>Noch {left} {left === 1 ? 'Tag' : 'Tage'} bis zum Test</small>}</p></div>
         <div class="sea"><Scene w={w} rays={!eve} wide>{eve ? <span class="moon" /> : <Bubbles n={5} />}</Scene><Waterline />
-          {s ? <div class="dh-l"><h1>{s.title}</h1><p class="sub">{s.sub}</p><p class="why">{s.why}</p></div> : <div class="dh-l"><h1>{eve ? 'Feierabend' : 'Für heute geschafft'}</h1><p class="sub">{plural(d.n, 'Aufgabe', 'Aufgaben')}, {fmt(d.xp)} XP</p><p class="why">{eve ? 'Schlaf festigt, was du heute gelernt hast.' : 'Morgen wartet ein neuer Plan. Pausen gehören zum Lernen.'}</p></div>}
-          <LiveLotte mood={eve ? 'sleep' : !s ? 'joy' : s.k === 'review' || s.k === 'fallen' ? 'think' : s.k === 'exam' || s.k === 'resume' ? 'focus' : 'happy'} size={138} morph={p.avatar.morph} item={p.avatar.item} />
+          {s ? <div class="dh-l"><h1>{s.title}</h1><p class="sub">{s.sub}</p></div> : <div class="dh-l"><h1>{eve ? 'Feierabend' : 'Für heute geschafft'}</h1><p class="sub">{eve ? 'Schlaf festigt, was du heute gelernt hast.' : `${plural(d.n, 'Aufgabe', 'Aufgaben')}, ${fmt(d.xp)} XP`}</p></div>}
+          <LiveLotte mood={eve ? 'sleep' : !s ? 'joy' : s.k === 'review' || s.k === 'fallen' ? 'think' : s.k === 'exam' || s.k === 'resume' ? 'focus' : 'happy'} size={172} morph={p.avatar.morph} item={p.avatar.item} />
           {s ? <Btn id="next" full to={s.to}>{fresh && v.cur === 0 ? 'Los geht’s' : s.k === 'resume' ? 'Fortsetzen' : 'Weiterlernen'} <span class="mins">{s.mins} min</span></Btn> : <Btn id="next" full kind="white" to={eve ? '/atmen' : '/play/zeit/10'}>{eve ? 'Eine Minute durchatmen' : 'Noch eine Runde'}</Btn>}</div>
       </section>
-      <section class="card tag-c"><div class="row"><h2>{eve ? 'Dein Abend' : 'Dein Tag'}</h2><small>{v.cur < 0 ? 'alles geschafft' : `noch etwa ${v.left} min`}</small></div>
+      <section class="card tag-c"><div class="row"><h2>{eve ? 'Dein Abend' : 'Dein Tag'}</h2>{v.cur < 0 ? <small>alles geschafft</small> : <p class="zahl"><b>{v.left}</b> min übrig</p>}</div>
         <DayList v={v} />
-        {!eve && <div class="tag-z"><Bar v={d.xp / p.goal} label="Tagesziel" /><small>{d.xp >= p.goal ? 'Tagesziel erreicht' : 'Tagesziel'}: <b>{fmt(d.xp)}</b> von {fmt(p.goal)} XP</small></div>}</section>
+        {!eve && <div class="tag-z"><p class="zahl"><b>{fmt(d.xp)}</b> von {fmt(p.goal)} XP <small>{d.xp >= p.goal ? 'Tagesziel erreicht' : 'Tagesziel'}</small></p><Bar v={d.xp / p.goal} label="Tagesziel" /></div>}</section>
       {eve ? <button type="button" class="link c" onClick={() => { play('tap'); skipEvening(); }}>Heute normal weiterlernen</button> : !fresh && v.cur >= 0 && <a class="link c" href="#/play/zeit/10">Nur zehn Minuten Zeit?</a>}
       <Notice eve={eve} left={left} />
     </div>

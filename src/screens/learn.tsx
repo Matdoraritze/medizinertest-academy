@@ -25,7 +25,7 @@ import { useNext } from './home';
 /** Bullauge eines Bereichs: der Rand zeigt, wie viel vom Pfad geschafft ist */
 function AreaPort({ a }: { a: Area }) {
   const { p } = useStore(), pr = areaProgress(p, a.id), ls = lessonsOf(a.id).length, done = Math.round(pr * ls), m = areaMastery(p, a.id, today());
-  return <a class="acard port-l" href={`#/lernen/${a.id}`} data-w={a.id} data-grow={a.id} aria-label={`${a.name}: ${done} von ${ls} Lektionen${m === null ? '' : `, Beherrschung ${pct(m)}`}`}><Port w={a.id} size={136} v={pr} /><b>{a.short.replace(/(wissen|Grund|Text|Schlauch)(?=[a-zä])/, '$1\u00ad')}</b><small>{pr === 1 ? 'Pfad geschafft' : done ? `${done} von ${ls}` : `${ls} Lektionen`}</small></a>;
+  return <a class="acard port-l" href={`#/lernen/${a.id}`} data-w={a.id} data-grow={a.id} aria-label={`${a.name}: ${done} von ${ls} Lektionen${m === null ? '' : `, Beherrschung ${pct(m)}`}`}><Port w={a.id} size={136} v={pr} /><b>{a.short.replace(/(wissen|Grund|Text|Schlauch)(?=[a-zä])/, '$1\u00ad')}</b><small>{pr === 1 ? 'Pfad geschafft' : done ? <><em class="zn">{done}</em> von {ls}</> : `${ls} Lektionen`}</small></a>;
 }
 /** Zwei Türen auf der Lernseite: der Weg durch den Stoff und alles zum Nachschlagen */
 export const LearnTabs = ({ on }: { on: 'pfade' | 'bib' }) => <nav class="seg ltabs" aria-label="Lernen">{([['pfade', '/lernen', 'Bereiche'], ['bib', '/bibliothek', 'Bibliothek']] as const).map(([k, to, l]) => <a key={k} href={`#${to}`} class={on === k ? 'on' : ''} aria-current={on === k ? 'page' : undefined}>{l}</a>)}</nav>;

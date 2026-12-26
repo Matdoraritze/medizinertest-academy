@@ -65,13 +65,13 @@ export const newTrophies = (p: Profile, day: string) => TROPHIES.filter(t => { i
 /* ── Shop ── */
 export interface Item { id: string; kind: 'morph' | 'item' | 'theme' | 'defi'; name: string; text: string; cost: number; level?: number; trophy?: string }
 export const SHOP: Item[] = [
-  { id: 'morph:rosa', kind: 'morph', name: 'Leuzistisch', text: 'Hell mit rosa Kiemen – so kennt man Axolotl', cost: 0 },
+  { id: 'morph:rosa', kind: 'morph', name: 'Leuzistisch', text: 'Hell mit rosa Kiemen, so kennt man Axolotl', cost: 0 },
   { id: 'morph:wild', kind: 'morph', name: 'Wildtyp', text: 'Olivbraun getupft wie im See Xochimilco', cost: 60 },
   { id: 'morph:gold', kind: 'morph', name: 'Gold-Albino', text: 'Goldgelb mit schimmernden Punkten', cost: 120 },
   { id: 'morph:melanoid', kind: 'morph', name: 'Melanoid', text: 'Fast schwarz und sehr elegant', cost: 160 },
   { id: 'morph:kupfer', kind: 'morph', name: 'Kupfer', text: 'Warmes Rotbraun, selten', cost: 200, level: 6 },
-  { id: 'morph:gfp', kind: 'morph', name: 'GFP', text: 'Leuchtet grün – dank Quallenprotein aus der Forschung', cost: 300, level: 10 },
-  { id: 'morph:chimaere', kind: 'morph', name: 'Chimäre', text: 'Links hell, rechts dunkel – eine echte Laune der Natur', cost: 0, trophy: 'boss7' },
+  { id: 'morph:gfp', kind: 'morph', name: 'GFP', text: 'Leuchtet grün, dank Quallenprotein aus der Forschung', cost: 300, level: 10 },
+  { id: 'morph:chimaere', kind: 'morph', name: 'Chimäre', text: 'Links hell, rechts dunkel: eine echte Laune der Natur', cost: 0, trophy: 'boss7' },
   { id: 'item:ohne', kind: 'item', name: 'Natürlich', text: 'Ganz ohne Accessoire', cost: 0 },
   { id: 'item:brille', kind: 'item', name: 'Lesebrille', text: 'Für das Textverständnis', cost: 40 },
   { id: 'item:stetho', kind: 'item', name: 'Stethoskop', text: 'Der Klassiker', cost: 80 },
@@ -82,6 +82,9 @@ export const SHOP: Item[] = [
   { id: 'theme:op', kind: 'theme', name: 'OP-Grün', text: 'Ruhig und konzentriert', cost: 120 },
   { id: 'theme:roentgen', kind: 'theme', name: 'Röntgen', text: 'Kühles Blau wie am Leuchtkasten', cost: 160 },
   { id: 'theme:bernstein', kind: 'theme', name: 'Bernstein', text: 'Warm wie ein Präparat im Harz', cost: 160, level: 7 },
+  { id: 'theme:riff', kind: 'theme', name: 'Korallenriff', text: 'Türkises Wasser, leuchtendes Rot', cost: 200 },
+  { id: 'theme:polar', kind: 'theme', name: 'Polarmeer', text: 'Klar, hell und eisig blau', cost: 240 },
+  { id: 'theme:tiefsee', kind: 'theme', name: 'Tiefsee', text: 'Am schönsten im Dunkelmodus', cost: 280 },
   { id: 'defi', kind: 'defi', name: 'Defi', text: 'Rettet deinen Puls, wenn du einen Tag auslässt', cost: 50 },
 ];
 export const itemOf = (id: string) => SHOP.find(s => s.id === id)!;

@@ -1,8 +1,10 @@
+import { useEffect, useState } from 'preact/hooks';
 import { AreaIcon, Icon, Pearl } from '../components/icons';
-import { Lotte } from '../components/lotte';
+import { LiveLotte, Lotte } from '../components/lotte';
 import { Pulse } from '../components/pulse';
 import { inline } from '../components/rich';
-import { Bar, Btn, Bubbles, Ring } from '../components/ui';
+import { Bar, Btn, Bubbles, Count, Grow, Ring } from '../components/ui';
+import { Scene, Waterline } from '../components/world';
 import { CONTENT, lessonsOf } from '../content';
 import { AREA, EXAM_AREAS } from '../core/areas';
 import { insights } from '../core/coach';
@@ -11,6 +13,7 @@ import { DAILY } from '../core/game';
 import { NEWS } from '../core/model';
 import { diffDays, fromKey, longDate } from '../lib/date';
 import { pct } from '../lib/format';
+import { play } from '../lib/sound';
 import { canFeed, dayOf, doneExams, dueReviews, openExam, patch, PULSE_MIN, recentAreas, today, useStore } from '../state/store';
 
 const hello = (h: number) => (h < 5 ? 'Noch wach' : h < 11 ? 'Guten Morgen' : h < 17 ? 'Hallo' : 'Guten Abend');
@@ -35,47 +38,61 @@ function News() {
   return <section class="card news"><h2>Neu in der Academy</h2><ul>{FRESH.map(([n, t, s, to]) => <li key={to}><a href={`#${to}`}><Icon n={n} /><span><b>{t}</b><small>{s}</small></span><Icon n="chev" s={18} /></a></li>)}</ul>
     <p class="mut sm">Die Naturwissenschaften haben jetzt {lessonsOf('natwi').length} Lektionen. Deshalb steht dein Fortschritt dort vielleicht etwas tiefer. Verloren ist nichts.</p><Btn full kind="soft" onClick={close}>Alles klar</Btn></section>;
 }
+/** Auf breiten Bildschirmen ist Platz für alles, auf dem Telefon bleibt der Rest hinter „Mehr“ */
+function useWide() {
+  const q = '(min-width:960px)', [w, set] = useState(() => matchMedia(q).matches);
+  useEffect(() => { const m = matchMedia(q), f = () => set(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, []);
+  return w;
+}
+let opened = false;
 export function Home() {
-  const S = useStore(), { p } = S, day = today(), acts = useNext(), a = acts[0], more = acts.slice(1, 4), d = dayOf(day), v = skillViews(p, day), st = strengths(v).slice(0, 3), wk = weaknesses(v).slice(0, 3), hue = a.area ? AREA[a.area].hue : 215;
-  const tips = insights(p, day, S.attempts, Date.now()), left = p.exam ? diffDays(day, p.exam) : -1, fresh = p.count.answers === 0, active = d.n >= PULSE_MIN;
+  const S = useStore(), { p } = S, day = today(), acts = useNext(), a = acts[0], more = acts.slice(1, 4), d = dayOf(day), v = skillViews(p, day), st = strengths(v).slice(0, 3), wk = weaknesses(v).slice(0, 3);
+  const tips = insights(p, day, S.attempts, Date.now()), left = p.exam ? diffDays(day, p.exam) : -1, fresh = p.count.answers === 0, active = d.n >= PULSE_MIN, due = dueReviews().length;
   const daily = DAILY[fromKey(day).getDay()], prog = totalProgress(p), cur = a.kind === 'lesson' ? a.area : recentAreas().find(x => AREA[x].exam);
-  const nl = cur ? nextLesson(p, cur) : null;
+  const nl = cur ? nextLesson(p, cur) : null, wide = useWide(), [open, setOpen] = useState(opened), all = wide || open;
+  const toggle = () => { play('tap'); opened = !open; setOpen(opened); };
   return (
     <div class="home">
-      <TopStats />
-      <div class="hl"><section class={`dive-hero k-${a.kind}`} style={{ '--h': hue } as Record<string, number>}>
-        <Bubbles n={9} />
-        <div class="dh-l"><p class="hi">{hello(new Date().getHours())}{p.name ? `, ${p.name}` : ''}!</p><h1>{a.title}</h1><p class="sub">{a.area && <AreaIcon a={a.area} s={18} />}{a.sub}</p><p class="why">{a.why}</p></div>
-        <div class="dh-r"><Lotte mood={a.kind === 'review' ? 'think' : a.kind.startsWith('exam') ? 'focus' : 'happy'} size={150} morph={p.avatar.morph} item={p.avatar.item} /></div>
-        <Btn id="next" full kind="white" to={a.to}>{fresh ? 'Los geht’s' : a.kind === 'exam-resume' ? 'Fortsetzen' : 'Weiterlernen'} <span class="mins">{a.mins} min</span></Btn>
+      <section class={`dive-hero k-${a.kind}`} data-w={a.area ?? 'see'}>
+        <div class="air"><TopStats /><p class="hi">{hello(new Date().getHours())}{p.name ? `, ${p.name}` : ''}{left > 0 && <small>Noch {left} {left === 1 ? 'Tag' : 'Tage'} bis zum Test</small>}</p></div>
+        <div class="sea"><Scene w={a.area ?? 'see'} rays wide><Bubbles n={5} /></Scene><Waterline />
+          <div class="dh-l"><h1>{a.title}</h1><p class="sub">{a.sub}</p><p class="why">{a.why}</p></div>
+          <LiveLotte mood={a.kind === 'review' ? 'think' : a.kind.startsWith('exam') ? 'focus' : 'happy'} size={138} morph={p.avatar.morph} item={p.avatar.item} />
+          <Btn id="next" full to={a.to}>{fresh ? 'Los geht’s' : a.kind === 'exam-resume' ? 'Fortsetzen' : 'Weiterlernen'} <span class="mins">{a.mins} min</span></Btn></div>
       </section>
+
+      <nav class="ports3" aria-label="Heute">
+        <a href="#/analyse" class="p3" aria-label={`Tagesziel: ${d.xp} von ${p.goal} XP`}><Ring v={d.xp / p.goal} size={92} w={7}><b>{d.xp}</b><small>/ {p.goal}</small></Ring><span>{d.xp >= p.goal ? 'Ziel erreicht' : 'Tagesziel'}</span></a>
+        {due > 0 ? <a href="#/play/review" class="p3" aria-label={`${due} Aufgaben auffrischen`}><Ring v={0} size={92} w={7}><b>{due}</b><small>fällig</small></Ring><span>Auffrischen</span></a>
+          : <a href="#/play/daily" class="p3" aria-label={`Tages-Challenge: ${daily.name}`}><Ring v={p.dailyDone === day ? 1 : 0} size={92} w={7}><Icon n={p.dailyDone === day ? 'check' : 'calendar'} s={32} /></Ring><span>{daily.name}</span></a>}
+        <a href="#/profil" class="p3" aria-label={`Lernserie: ${p.streak.cur} Tage${active ? '' : ', heute noch offen'}`}><Ring v={Math.min(1, d.n / PULSE_MIN)} size={92} w={7}><b>{p.streak.cur}</b><small>{p.streak.cur === 1 ? 'Tag' : 'Tage'}</small></Ring><span>Puls</span></a>
+      </nav>
 
       {!fresh && !p.rec[NEWS] && <News />}
-      {more.length > 0 && <section class="more"><h2 class="sec">Oder lieber …</h2><ul class="alts">{more.map(m => <li key={m.to}><a class="alt" href={`#${m.to}`} style={{ '--h': m.area ? AREA[m.area].hue : 215 } as Record<string, number>}><span class="ai">{m.area ? <AreaIcon a={m.area} /> : <Icon n={m.kind === 'review' ? 'loop' : m.kind === 'daily' ? 'calendar' : 'clipboard'} />}</span><span><b>{m.title}</b><small>{m.kind === 'daily' ? daily.name : m.sub}</small></span><span class="mins">{m.mins} min</span></a></li>)}</ul></section>}
+      {left >= 0 && left <= 14 && <a class="alt feed" href="#/pruefungstag"><Icon n="flag" s={28} /><span><b>{left === 0 ? 'Heute ist dein Test' : left === 1 ? 'Morgen ist dein Test' : `Noch ${left} Tage: Prüfungstag vorbereiten`}</b><small>Checkliste, Zeitplan und Antwortbogen</small></span><Icon n="chev" s={18} /></a>}
+      {canFeed() && <a class="alt feed" href="#/aquarium"><Icon n="fish" s={28} /><span><b>Futterzeit bei Lotte</b><small>Dein Lernen für heute zählt schon</small></span><Icon n="chev" s={18} /></a>}
 
-      <section class="card depth"><div class="row"><h2>Wie tief bist du?</h2><b>{pct(prog)}</b></div><p class="mut">Jede Säule ist ein Prüfungsbereich, so breit wie sein Anteil am Test.</p>
-        <div class="cols">{EXAM_AREAS.map(x => { const q = areaProgress(p, x.id); return <a key={x.id} href={`#/lernen/${x.id}`} class="col" style={{ '--h': x.hue, flexGrow: Math.sqrt(x.n) } as Record<string, number>} aria-label={`${x.name}: ${pct(q)}`}><i style={{ height: `${Math.max(3, q * 100)}%` }} /><AreaIcon a={x.id} s={20} /></a>; })}</div>
-        {cur && nl && <div class="curpath" style={{ '--h': AREA[cur].hue } as Record<string, number>}><div class="row"><span><b>{AREA[cur].short}</b><small>Als Nächstes: {nl.lesson.title}</small></span><span class="mut">{nl.i} / {lessonsOf(cur).length}</span></div><Bar v={nl.i / lessonsOf(cur).length} /></div>}
-      </section>
+      {!wide && <button type="button" class="moreb" aria-expanded={open} aria-controls="mehr" onClick={toggle}>{open ? 'Weniger zeigen' : 'Mehr zeigen'}<Icon n="down" s={20} /></button>}
+      {all && <div class="rest" id="mehr">
+        {more.length > 0 && <section class="r-alt"><h2 class="sec">Oder lieber</h2><ul class="alts">{more.map(m => <li key={m.to}><a class="alt" href={`#${m.to}`} data-w={m.area ?? 'see'}>{m.area ? <AreaIcon a={m.area} s={28} /> : <Icon n={m.kind === 'review' ? 'loop' : m.kind === 'daily' ? 'calendar' : 'clipboard'} s={28} />}<span><b>{m.title}</b><small>{m.kind === 'daily' ? daily.name : m.sub}</small></span><span class="mins">{m.mins} min</span></a></li>)}</ul></section>}
 
-      </div>
-      <div class="hr"><section class="card pulse-card">
-        <div class="row"><div><h2>{p.streak.cur ? `${p.streak.cur} ${p.streak.cur === 1 ? 'Tag' : 'Tage'} Puls` : 'Dein Puls wartet'}</h2><p class="mut">{active ? 'Heute hast du schon gelernt.' : p.streak.cur ? 'Heute noch 5 Aufgaben, dann schlägt er weiter.' : '5 Aufgaben starten deine Serie.'}</p></div><a class="defis" href="#/shop" aria-label={`${p.streak.defis} Defis`}><Icon n="defi" s={18} /> {p.streak.defis}</a></div>
-        <Pulse p={p} days={S.days} day={day} />
-      </section>
+        <section class="card depth"><div class="row"><h2>Wie tief bist du?</h2><b><Count to={Math.round(prog * 100)} suf=" %" /></b></div><p class="mut">Jede Säule ist ein Prüfungsbereich, so breit wie sein Anteil am Test.</p>
+          <div class="cols">{EXAM_AREAS.map((x, i) => { const q = areaProgress(p, x.id); return <a key={x.id} href={`#/lernen/${x.id}`} class="col" data-w={x.id} style={{ flexGrow: Math.sqrt(x.n) }} aria-label={`${x.name}: ${pct(q)}`}><Grow v={Math.max(.03, q)} i={i} axis="y" /><AreaIcon a={x.id} s={22} /></a>; })}</div>
+          {cur && nl && <div class="curpath" data-w={cur}><div class="row"><span><b>{AREA[cur].short}</b><small>Als Nächstes: {nl.lesson.title}</small></span><span class="mut">{nl.i} / {lessonsOf(cur).length}</span></div><Bar v={nl.i / lessonsOf(cur).length} /></div>}
+        </section>
 
-      {left >= 0 && left <= 14 && <a class="alt feed" href="#/pruefungstag" style={{ '--h': 350 } as Record<string, number>}><span class="ai"><Icon n="flag" /></span><span><b>{left === 0 ? 'Heute ist dein Test' : left === 1 ? 'Morgen ist dein Test' : `Noch ${left} Tage: Prüfungstag vorbereiten`}</b><small>Checkliste, Zeitplan und Antwortbogen</small></span><Icon n="chev" s={18} /></a>}
-      {canFeed() && <a class="alt feed" href="#/aquarium" style={{ '--h': 215 } as Record<string, number>}><span class="ai"><Icon n="fish" /></span><span><b>Futterzeit bei Lotte</b><small>Dein Lernen für heute zählt schon</small></span><Icon n="chev" s={18} /></a>}
-      <div class="duo">
-        <section class="card goal"><Ring v={d.xp / p.goal} size={92} w={10}><b>{d.xp}</b><small>/ {p.goal}</small></Ring><div><h2>Tagesziel</h2><p class="mut">{d.xp >= p.goal ? 'Geschafft! Alles Weitere ist Zugabe.' : `Noch ${p.goal - d.xp} XP`}</p></div></section>
-        <a class="card count" href="#/plan">{left >= 0 ? <><b class="huge2">{left}</b><div><h2>{left === 1 ? 'Tag' : 'Tage'} bis zum Test</h2><p class="mut">{longDate(p.exam)}</p></div></> : <><Icon n="calendar" s={34} /><div><h2>Testtermin eintragen</h2><p class="mut">Dann plane ich deine Wochen.</p></div></>}<Icon n="chev" s={18} /></a>
-      </div>
+        <section class="card pulse-card">
+          <div class="row"><div><h2>{p.streak.cur ? `${p.streak.cur} ${p.streak.cur === 1 ? 'Tag' : 'Tage'} Puls` : 'Dein Puls wartet'}</h2><p class="mut">{active ? 'Heute hast du schon gelernt.' : p.streak.cur ? 'Heute noch 5 Aufgaben, dann schlägt er weiter.' : '5 Aufgaben starten deine Serie.'}</p></div><a class="defis" href="#/shop" aria-label={`${p.streak.defis} Defis`}><Icon n="defi" s={20} /> {p.streak.defis}</a></div>
+          <Pulse p={p} days={S.days} day={day} />
+        </section>
 
-      <section class="coach big"><Lotte mood={tips[0].mood} size={84} morph={p.avatar.morph} item={p.avatar.item} /><div><p>{inline(tips[0].text)}</p>{tips[0].to && <Btn small kind="soft" to={tips[0].to}>{tips[0].cta}</Btn>}</div></section>
+        <a class="count" href="#/plan">{left >= 0 ? <><b class="huge2"><Count to={left} /></b><span><b>{left === 1 ? 'Tag' : 'Tage'} bis zum Test</b><small>{longDate(p.exam)}</small></span></> : <><Icon n="calendar" s={34} /><span><b>Testtermin eintragen</b><small>Dann plane ich deine Wochen.</small></span></>}<Icon n="chev" s={18} /></a>
 
-      {(st.length > 0 || wk.length > 0) && <section class="card sw"><div class="row"><h2>Stärken und Baustellen</h2><a class="link" href="#/analyse">Analyse</a></div>{st.length > 0 && <ul>{st.map(s => <SkillRow key={s.skill} s={s} />)}</ul>}{wk.length > 0 && <ul>{wk.map(s => <SkillRow key={s.skill} s={s} />)}</ul>}</section>}
-      </div>
+        <section class="coach big"><Lotte mood={tips[0].mood} size={92} morph={p.avatar.morph} item={p.avatar.item} /><div><p>{inline(tips[0].text)}</p>{tips[0].to && <Btn small kind="soft" to={tips[0].to}>{tips[0].cta}</Btn>}</div></section>
+
+        {(st.length > 0 || wk.length > 0) && <section class="card sw"><div class="row"><h2>Stärken und Baustellen</h2><a class="link" href="#/analyse">Analyse</a></div>{st.length > 0 && <ul>{st.map(s => <SkillRow key={s.skill} s={s} />)}</ul>}{wk.length > 0 && <ul>{wk.map(s => <SkillRow key={s.skill} s={s} />)}</ul>}</section>}
+      </div>}
     </div>
   );
 }
-export const SkillRow = ({ s }: { s: { area: keyof typeof AREA; skill: string; m: number } }) => <li class="srow" style={{ '--h': AREA[s.area].hue } as Record<string, number>}><AreaIcon a={s.area} s={20} /><span>{CONTENT[s.area].skills[s.skill]}</span><i class="mini"><em style={{ width: `${s.m * 100}%` }} /></i><b>{pct(s.m)}</b></li>;
+export const SkillRow = ({ s }: { s: { area: keyof typeof AREA; skill: string; m: number } }) => <li class="srow" data-w={s.area}><AreaIcon a={s.area} s={20} /><span>{CONTENT[s.area].skills[s.skill]}</span><i class="mini"><Grow v={s.m} /></i><b>{pct(s.m)}</b></li>;

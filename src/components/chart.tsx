@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import type { Axis, Figure } from '../core/types';
 import { fmt } from '../lib/format';
 import { inline, plain, SvgT } from './rich';
-import { useWidth } from './ui';
+import { useSeen, useWidth } from './ui';
 
 export const COLORS = ['var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c4)', 'var(--c5)', 'var(--c6)', 'var(--c7)', 'var(--c8)'];
 const DASH = ['', '7 5', '2 5', '11 4 2 4', '4 3', '14 5'];
@@ -28,7 +28,7 @@ function Mark({ x, y, i }: { x: number; y: number; i: number }) {
 }
 
 export function Chart({ f, h = 250, hover }: { f: Extract<Figure, { k: 'line' | 'bar' | 'scatter' }>; h?: number; hover?: boolean }) {
-  const [ref, W] = useWidth(), [hi, setHi] = useState<number | null>(null);
+  const [ref, W] = useWidth(), [hi, setHi] = useState<number | null>(null), [vis, shown] = useSeen();
   const bar = f.k === 'bar', yv = bar ? (f.stacked ? f.cats.map((_, i) => f.series.reduce((s, q) => s + q.vals[i], 0)) : f.series.flatMap(s => s.vals)) : f.series.flatMap(s => s.pts.map(p => p[1]));
   const Y = domain(f.y, yv), yt = tickF(f.y), L = Math.max(30, ...Y.ticks.map(t => wid(yt(t)))) + 10, labels = !bar && f.k === 'line' && f.series.length > 1 && f.series.length <= 4;
   // Direktbeschriftung nur, wenn die Enden weit genug auseinanderliegen
@@ -44,7 +44,7 @@ export function Chart({ f, h = 250, hover }: { f: Extract<Figure, { k: 'line' | 
   const desc = `${f.title ? `${f.title}. ` : ''}${bar ? 'Säulendiagramm' : f.k === 'line' ? 'Liniendiagramm' : 'Punktdiagramm'}: ${plain(f.y.label)}${bar ? '' : ` in Abhängigkeit von ${plain(f.x.label)}`}. ${f.series.map(s => plain(s.name)).join(', ')}`;
   const idx = hover && hi !== null ? hi : null;
   return (
-    <figure class="chart">
+    <figure ref={vis} class={`chart ${hover ? (shown ? 'live' : 'wait') : ''}`}>
       {f.title && <figcaption>{inline(f.title)}</figcaption>}
       <div class="ylab"><svg width="100%" height="20" aria-hidden="true"><text x="0" y="14"><SvgT t={f.y.label} /></text></svg></div>
       <div ref={ref} class="plot">
@@ -57,12 +57,12 @@ export function Chart({ f, h = 250, hover }: { f: Extract<Figure, { k: 'line' | 
           {bar && f.cats.map((c, i) => {
             const cx = L + bw * (i + .5); let acc = 0;
             return <g key={c} opacity={idx !== null && idx !== i ? .45 : 1}>
-              {f.stacked ? f.series.map((s, k) => { const a = y(acc), b = y(acc + s.vals[i]); acc += s.vals[i]; const hh = Math.max(0, a - b - (k < f.series.length - 1 ? 2 : 0)); return hh <= 0 ? null : k === f.series.length - 1 ? <path key={k} d={topRound(cx - inner / 2, b, inner, hh)} fill={COLORS[k]} /> : <rect key={k} x={cx - inner / 2} y={b + 2} width={inner} height={hh} fill={COLORS[k]} />; })
-                : f.series.map((s, k) => { const v = s.vals[i], px = cx - (inner * f.series.length + 2 * (f.series.length - 1)) / 2 + k * (inner + 2), top = Math.min(y(v), y0), hh = Math.abs(y(v) - y0); return hh < .5 ? <rect key={k} x={px} y={y0 - 1.500} width={inner} height="1.500" fill={COLORS[k]} /> : v >= 0 ? <path key={k} d={topRound(px, top, inner, hh)} fill={COLORS[k]} /> : <rect key={k} x={px} y={top} width={inner} height={hh} rx="3" fill={COLORS[k]} />; })}
+              {f.stacked ? f.series.map((s, k) => { const a = y(acc), b = y(acc + s.vals[i]); acc += s.vals[i]; const hh = Math.max(0, a - b - (k < f.series.length - 1 ? 2 : 0)); return hh <= 0 ? null : k === f.series.length - 1 ? <path key={k} class="mk" style={{ '--i': i }} d={topRound(cx - inner / 2, b, inner, hh)} fill={COLORS[k]} /> : <rect key={k} x={cx - inner / 2} y={b + 2} width={inner} height={hh} fill={COLORS[k]} />; })
+                : f.series.map((s, k) => { const v = s.vals[i], px = cx - (inner * f.series.length + 2 * (f.series.length - 1)) / 2 + k * (inner + 2), top = Math.min(y(v), y0), hh = Math.abs(y(v) - y0); return hh < .5 ? <rect key={k} x={px} y={y0 - 1.500} width={inner} height="1.500" fill={COLORS[k]} /> : v >= 0 ? <path key={k} class="mk" style={{ '--i': i }} d={topRound(px, top, inner, hh)} fill={COLORS[k]} /> : <rect key={k} x={px} y={top} width={inner} height={hh} rx="3" fill={COLORS[k]} />; })}
               {!(i % (words ? 1 : skip)) && (words ? wrapWords(c).map((w, j) => <text class="tk" x={cx} y={H - B + 16 + j * 13} text-anchor="middle" key={j}><SvgT t={w} /></text>) : <text class="tk" x={cx} y={H - B + 18} text-anchor="middle"><SvgT t={c} /></text>)}
             </g>;
           })}
-          {f.k === 'line' && f.series.map((s, k) => { const d = s.pts.map((p, i) => `${i ? s.step ? `H${x(p[0])}V` : 'L' : 'M'}${i && s.step ? y(p[1]) : `${x(p[0])} ${y(p[1])}`}`).join(''); return <g key={k}><path d={d} fill="none" stroke={COLORS[k]} stroke-width="2.250" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray={DASH[k]} />{s.dots && s.pts.map((p, i) => <circle key={i} cx={x(p[0])} cy={y(p[1])} r={idx === i ? 6 : 4} fill={COLORS[k]} stroke="var(--card)" stroke-width="2" />)}{apart && <text class="dl" x={W - RR + 7} y={ends[k] + 4}><SvgT t={s.name} /></text>}</g>; })}
+          {f.k === 'line' && f.series.map((s, k) => { const d = s.pts.map((p, i) => `${i ? s.step ? `H${x(p[0])}V` : 'L' : 'M'}${i && s.step ? y(p[1]) : `${x(p[0])} ${y(p[1])}`}`).join(''); return <g key={k}><path d={d} class={hover && !DASH[k] ? 'ln' : undefined} pathLength={hover && !DASH[k] ? 1 : undefined} fill="none" stroke={COLORS[k]} stroke-width="2.250" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray={DASH[k]} />{s.dots && s.pts.map((p, i) => <circle key={i} style={{ '--i': i }} cx={x(p[0])} cy={y(p[1])} r={idx === i ? 6 : 4} fill={COLORS[k]} stroke="var(--card)" stroke-width="2" />)}{apart && <text class="dl" x={W - RR + 7} y={ends[k] + 4}><SvgT t={s.name} /></text>}</g>; })}
           {f.k === 'scatter' && f.series.map((s, k) => s.pts.map((p, i) => <Mark key={`${k}${i}`} x={x(p[0])} y={y(p[1])} i={k} />))}
         </svg>
         {idx !== null && <div class="tip" style={{ left: `${Math.min(W - 130, Math.max(0, (bar ? L + bw * (idx + .5) : x((f.series[0] as { pts: [number, number][] }).pts[idx][0])) - 60))}px` }}><b>{bar ? plain(f.cats[idx]) : xt((f.series[0] as { pts: [number, number][] }).pts[idx][0])}</b>{f.series.map((s, k) => <span key={k}>{f.series.length > 1 && <i style={{ background: COLORS[k] }} />}{f.series.length > 1 ? `${s.name}: ` : ''}{yt('vals' in s ? s.vals[idx] : s.pts[idx]?.[1] ?? 0)}</span>)}</div>}

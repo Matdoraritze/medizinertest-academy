@@ -14,16 +14,30 @@ export function Btn({ children, kind = 'main', onClick, to, disabled, full, smal
   if (to && !disabled) return <a id={id} class={cls} style={style} href={`#${to}`} aria-label={label} onClick={onClick}>{children}</a>;
   return <button id={id} type="button" class={cls} style={style} disabled={disabled} onClick={onClick} aria-label={label} autofocus={autoFocus}>{children}</button>;
 }
-export function Ring({ v, size = 64, w = 7, children, cls }: { v: number; size?: number; w?: number; children?: ComponentChildren; cls?: string }) {
-  const r = (size - w) / 2, c = 2 * Math.PI * r;
-  return <div class={`ring ${cls ?? ''}`} style={{ width: px(size), height: px(size) }}><svg width={size} height={size} aria-hidden="true"><circle class="ring-bg" cx={size / 2} cy={size / 2} r={r} stroke-width={w} /><circle class="ring-fg" cx={size / 2} cy={size / 2} r={r} stroke-width={w} stroke-dasharray={`${c}`} stroke-dashoffset={c * (1 - Math.min(1, Math.max(0, v)))} style={{ opacity: v > 0 ? 1 : 0 }} transform={`rotate(-90 ${size / 2} ${size / 2})`} /></svg><div class="ring-in">{children}</div></div>;
+/** Meldet, sobald ein Element zum ersten Mal zu sehen ist: Diagramme bauen sich erst vor den Augen auf */
+export function useSeen(): [(e: Element | null) => void, boolean] {
+  const [seen, set] = useState(reduced), io = useRef<IntersectionObserver | undefined>(undefined);
+  const ref = useRef((e: Element | null) => { io.current?.disconnect(); if (!e) return; io.current = new IntersectionObserver(x => { if (x.some(y => y.isIntersecting)) { io.current?.disconnect(); requestAnimationFrame(() => set(true)); } }, { threshold: .15 }); io.current.observe(e); });
+  return [ref.current, seen];
 }
-export const Bar = ({ v, label, cls }: { v: number; label?: string; cls?: string }) => <div class={`bar ${cls ?? ''}`} role="progressbar" aria-valuenow={Math.round(v * 100)} aria-valuemin={0} aria-valuemax={100} aria-label={label ?? 'Fortschritt'}><i style={{ width: `${Math.max(v > 0 ? 3 : 0, Math.min(1, v) * 100)}%` }} /></div>;
+/** Balken, der von null auf seinen Wert wächst; i staffelt mehrere nebeneinander */
+export function Grow({ v, i = 0, axis = 'x', cls }: { v: number; i?: number; axis?: 'x' | 'y'; cls?: string }) {
+  const [ref, seen] = useSeen(), s = `${seen ? Math.max(0, Math.min(1, v)) * 100 : 0}%`;
+  return <em ref={ref} class={`gro ${cls ?? ''}`} style={{ [axis === 'x' ? 'width' : 'height']: s, transitionDelay: `${i * 60}ms` }} />;
+}
+export function Ring({ v, size = 64, w = 7, children, cls }: { v: number; size?: number; w?: number; children?: ComponentChildren; cls?: string }) {
+  const r = (size - w) / 2, c = 2 * Math.PI * r, [ref, seen] = useSeen();
+  return <div ref={ref} class={`ring ${cls ?? ''}`} style={{ width: px(size), height: px(size) }}><svg width={size} height={size} aria-hidden="true"><circle class="ring-bg" cx={size / 2} cy={size / 2} r={r} stroke-width={w} /><circle class="ring-fg" cx={size / 2} cy={size / 2} r={r} stroke-width={w} stroke-dasharray={`${c}`} style={{ opacity: v > 0 ? 1 : 0, strokeDashoffset: px(c * (1 - (seen ? Math.min(1, Math.max(0, v)) : 0))) }} transform={`rotate(-90 ${size / 2} ${size / 2})`} /></svg><div class="ring-in">{children}</div></div>;
+}
+export function Bar({ v, label, cls }: { v: number; label?: string; cls?: string }) {
+  const [ref, seen] = useSeen();
+  return <div ref={ref} class={`bar ${cls ?? ''}`} role="progressbar" aria-valuenow={Math.round(v * 100)} aria-valuemin={0} aria-valuemax={100} aria-label={label ?? 'Fortschritt'}><i style={{ width: `${seen ? Math.max(v > 0 ? 3 : 0, Math.min(1, v) * 100) : 0}%` }} /></div>;
+}
 /** Zahl, die sichtbar hochzählt */
-export function Count({ to, pre = '', suf = '' }: { to: number; pre?: string; suf?: string }) {
-  const [v, set] = useState(reduced() ? to : 0);
-  useEffect(() => { if (reduced()) { set(to); return; } let id = 0; const t0 = performance.now(), f = (t: number) => { const x = Math.min(1, (t - t0) / 700); set(Math.round(to * (1 - (1 - x) ** 3))); if (x < 1) id = requestAnimationFrame(f); }; id = requestAnimationFrame(f); return () => cancelAnimationFrame(id); }, [to]);
-  return <>{pre}{v.toLocaleString('de-DE')}{suf}</>;
+export function Count({ to, from = 0, pre = '', suf = '' }: { to: number; from?: number; pre?: string; suf?: string }) {
+  const [v, set] = useState(reduced() ? to : from), [ref, seen] = useSeen(), at = useRef(from);
+  useEffect(() => { if (reduced()) { set(to); return; } if (!seen) return; const a = at.current; let id = 0; const t0 = performance.now(), f = (t: number) => { const x = Math.min(1, (t - t0) / 900); at.current = Math.round(a + (to - a) * (1 - (1 - x) ** 3)); set(at.current); if (x < 1) id = requestAnimationFrame(f); }; id = requestAnimationFrame(f); return () => cancelAnimationFrame(id); }, [to, seen]);
+  return <span ref={ref} class="cnt">{pre}{v.toLocaleString('de-DE')}{suf}</span>;
 }
 /** Blatt von unten; lässt sich auf dem Telefon nach unten wegziehen */
 export function Sheet({ children, onClose, label }: { children: ComponentChildren; onClose: () => void; label: string }) {

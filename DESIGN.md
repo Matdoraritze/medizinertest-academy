@@ -1,0 +1,59 @@
+# Design der Medizinertest Academy
+
+**Design Read:** Lern-App für junge Leute vor einer wichtigen Prüfung, als gezeichnete Unterwasserwelt.
+Dial: ENERGY 2 / RHYTHM 2 / MOTION 2. Bosskämpfe: ENERGY 3 / RHYTHM 3 / MOTION 3. Aufgaben und Prüfungen: MOTION 1, dort zählt Konzentration.
+
+## Idee: Unter der Oberfläche
+Lotte ist ein Axolotl. Axolotl leben im See. Also ist die App ein See: Oben ist es hell, unten dunkel, und wer lernt, taucht tiefer.
+Zwei Motive kehren überall wieder und gehören nur zu dieser App:
+
+1. **Die Wasserlinie.** Eine ruhige Welle trennt Luft und Wasser: am Start, auf der Startseite, im Lernpfad, beim Ergebnis, im App-Symbol.
+2. **Das Bullauge.** Jeder Lernbereich ist ein runder Blick in seine eigene Welt. Der Rand ist zugleich der Fortschrittsring. Beim Antippen wächst das Bullauge zur Seite.
+
+Belohnung ist immer eine **Perle**. Bestandene Lektionen reihen sich im Pfad zu einer Perlenkette.
+
+## Farbe
+Drei Kernfarben und ein Akzent:
+
+| Rolle | Hell | Dunkel | Wofür |
+|---|---|---|---|
+| Grund | helles Seewasser | Nachtwasser | Fläche hinter allem |
+| Tinte | tiefes Petrol | Schaum | Text und Symbole |
+| Wasser | Verlauf je Welt | Verlauf je Welt | Szenen, eine Welt pro Bildschirm |
+| Akzent | Kiemenrot | Kiemenrot | der eine wichtige Knopf, aktiver Reiter |
+
+- Die Farbe eines Bereichs erscheint nur bei Dingen, die zu ihm gehören. Übersichten bleiben ruhig.
+- Grün, Rot und Gold sind für richtig, falsch und Belohnung reserviert, immer mit Symbol oder Text.
+- Verläufe gibt es nur als Wassertiefe: oben heller, unten dunkler. Weißer Text steht nur auf Stellen, die dunkel genug sind (mindestens 4,5 : 1, große Titel 3 : 1).
+
+## Schrift
+Gabarito für Überschriften und Zahlen: rund wie Lotte, aber fest genug für eine Prüfungs-App. Atkinson Hyperlegible Next für alles, was gelesen wird: Sie wurde für Lesbarkeit entworfen.
+Stufen: 40 / 32 / 24 / 20 / 17 / 15 / 13 px. Nichts darunter. Überschriften eng gesetzt, Lesetext mit 1,55 Zeilenhöhe und höchstens 66 Zeichen.
+
+## Fläche
+- Abstände: 4, 8, 12, 16, 24, 32, 48.
+- Rundungen: 12 (klein), 20 (Knopf, Kachel), 28 (Karte, Blatt). Kreise nur für Bullaugen, Perlen und runde Knöpfe.
+- Karten liegen flach auf dem Grund. Schatten bekommt nur, was wirklich schwebt: Blätter, Hinweise, Knoten im Wasser.
+- Kein Kasten im Kasten. Symbole stehen frei, ohne farbiges Quadrat dahinter.
+
+## Symbole
+Eigener Satz, weich wie Lotte: eine getönte Form, darüber eine runde Linie. Jedes Symbol zeigt die Sache selbst.
+
+## Bewegung
+Jede Bewegung hat einen Zweck:
+
+| Bewegung | Zweck |
+|---|---|
+| Bullauge wächst zur Seite | zeigt, wo man herkommt |
+| Knöpfe federn | bestätigt den Tipp |
+| Perle steigt nach richtiger Antwort zum Balken | verbindet Antwort und Fortschritt |
+| sanftes Wackeln bei falsch | Rückmeldung ohne Strafe |
+| XP und Perlen fliegen in die Anzeige | zeigt, wo die Belohnung landet |
+| Balken und Ringe füllen sich beim Sichtbarwerden | lenkt den Blick auf den Wert |
+| Licht und wenige Blasen im Hintergrund | macht die Szene zum Wasser, sehr langsam, nie hinter Aufgaben |
+| Bosskampf | Höhepunkt eines Pfads, darf laut sein |
+
+„Weniger Bewegung“ und die Systemeinstellung schalten alles davon ab. Nichts blockiert: Jede Szene lässt sich mit einem Tipp überspringen.
+
+## Sprache
+Kurz, freundlich, du. Keine Gedankenstrich-Ketten, keine Emojis, keine Werbewörter, keine Etiketten über Überschriften, die nur wiederholen.

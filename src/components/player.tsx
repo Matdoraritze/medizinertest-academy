@@ -7,6 +7,7 @@ import { stepsOf } from '../core/steps';
 import { getTask, templates } from '../core/tasks';
 import type { AreaId, Step, Task, Trap } from '../core/types';
 import { newSeed } from '../lib/rng';
+import { fly } from '../lib/fx';
 import { play } from '../lib/sound';
 import { useSwipe } from '../lib/swipe';
 import { settings } from '../state/settings';
@@ -59,7 +60,7 @@ export function Practice({ steps: init, mode, onDone, onExit, timed, hue }: { hu
     }
   };
   useEffect(() => { const k = (e: KeyboardEvent) => { if (quit || s.t !== 'task') return; const f = ask && !fb && choice !== null && !e.metaKey && !e.ctrlKey && !e.altKey ? 'gus'.indexOf(e.key.toLowerCase()) : -1; if (f >= 0) { e.preventDefault(); check(f + 1 as Conf); return; } if (e.key !== 'Enter') return; const el = e.target as HTMLElement; if (el.closest('.dock,.fb,.sheet,.tipb')) return; e.preventDefault(); if (fb) next(); else check(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); });
-  useEffect(() => { if (fb) sheet.current?.focus({ preventScroll: true }); }, [fb]);
+  useEffect(() => { if (!fb) return; sheet.current?.focus({ preventScroll: true }); if (fb.ok) fly(document.querySelector('.opt.ok .ol'), document.querySelector('.playbar .bar'), { ms: 820 }); }, [fb]);
   const left = useCountdown(s.t === 'task' ? s.task.secs : 1, !!timed && s.t === 'task' && !fb, () => check(undefined, true), i);
   const solve = s.t === 'task' && !timed && !s.filler ? stepsOf(s.task) : null;
   const tag = s.t === 'task' && (s.again ? <span class="tag">Noch einmal</span> : s.back ? <span class="tag">Rückblick</span> : s.filler ? <span class="tag">Ablenkung</span> : null);
@@ -70,7 +71,7 @@ export function Practice({ steps: init, mode, onDone, onExit, timed, hue }: { hu
         {tag && <div class="tagline">{tag}</div>}
         {s.t === 'task' ? <><TaskView task={s.task} choice={choice} choose={setChoice} solved={!!fb} />{solve && !fb && (tip ? <div class="tipbox"><b>{solve.steps[0].label && !solve.steps[0].text.startsWith(solve.steps[0].label) ? `${solve.steps[0].label}: ` : ''}</b>{inline(solve.steps[0].text)}<small>Jetzt du: Wie geht es weiter?</small></div> : <button type="button" class="tipb" onClick={() => { play('bubble'); setTip(true); }}><Icon n="bulb" s={20} /> Ersten Schritt zeigen</button>)}</> : <Memo s={s} onDone={(r, x) => { if (r) { res.current.push(r); xp.current += x; } next(); }} mode={mode} />}
       </main>
-      {s.t === 'task' && !fb && (ask ? <div class={`dock sure ${choice === null ? 'wait' : ''}`}>{choice === null ? <Btn full disabled>Antwort wählen</Btn> : <div class="surew" role="group" aria-label="Antwort prüfen: Wie sicher bist du?"><small>Prüfen – wie sicher bist du?</small><div>{SURE.map(([c, l, n]) => <button type="button" key={c} class={`btn sb s${c}`} onClick={() => check(c)}><Icon n={n} s={20} w={2.4} />{l}</button>)}</div></div>}</div> : <div class="dock"><Btn full disabled={choice === null} onClick={() => check()}>Prüfen</Btn></div>)}
+      {s.t === 'task' && !fb && (ask ? <div class={`dock sure ${choice === null ? 'wait' : ''}`}>{choice === null ? <Btn full disabled>Antwort wählen</Btn> : <div class="surew" role="group" aria-label="Antwort prüfen: Wie sicher bist du?"><small>Wie sicher bist du?</small><div>{SURE.map(([c, l, n]) => <button type="button" key={c} class={`btn sb s${c}`} onClick={() => check(c)}><Icon n={n} s={20} w={2.4} />{l}</button>)}</div></div>}</div> : <div class="dock"><Btn full disabled={choice === null} onClick={() => check()}>Prüfen</Btn></div>)}
       {fb && s.t === 'task' && <div class={`fb ${fb.ok ? 'ok' : 'no'}`} role="status" tabIndex={-1} ref={sheet}>
         <div class="fb-in"><div class="fb-h"><span class="fb-ic"><Icon n={fb.ok ? 'check' : 'x'} s={22} w={3} /></span><h2>{fb.line}</h2>{fb.xp > 0 && <span class="xp">+{fb.xp} XP</span>}</div>{fb.sub && <p class="fb-sub">{fb.sub}</p>}
           <Solution task={s.task} choice={choice} />

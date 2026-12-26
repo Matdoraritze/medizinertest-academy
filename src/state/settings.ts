@@ -16,5 +16,5 @@ export function applySettings(theme?: string) {
   const d = document.documentElement, dark = cur.mode === 'dark' || (cur.mode === 'auto' && wantsDark());
   d.dataset.mode = dark ? 'dark' : 'light'; d.dataset.motion = cur.motion; d.dataset.size = cur.size;
   if (theme) { d.dataset.skin = theme; try { localStorage.setItem('mta.theme', theme); } catch { /* egal */ } }
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#0f1420' : '#f6f7f9');
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(d).getPropertyValue('--bg').trim() || (dark ? '#06171d' : '#e8f4f2'));
 }

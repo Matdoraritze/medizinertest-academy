@@ -1,5 +1,17 @@
-import { useId } from 'preact/hooks';
-export type Mood = 'happy' | 'think' | 'wow' | 'sad' | 'sleep' | 'focus';
+import { useEffect, useId, useRef, useState } from 'preact/hooks';
+import { play } from '../lib/sound';
+import { reduced } from '../state/settings';
+export type Mood = 'happy' | 'think' | 'wow' | 'sad' | 'sleep' | 'focus' | 'joy';
+
+/* Blick: Lottes Pupillen folgen dem Finger oder der Maus und kehren nach kurzer Zeit zurück */
+const eyes = new Set<SVGSVGElement>(); let home = 0, raf = 0, last = { x: 0, y: 0 };
+const look = () => { raf = 0; for (const e of eyes) { const r = e.getBoundingClientRect(); if (!r.width || r.bottom < 0 || r.top > innerHeight) continue; const dx = last.x - (r.left + r.width / 2), dy = last.y - (r.top + r.height * .44), l = Math.hypot(dx, dy) || 1, k = Math.min(1, l / 120) * 4; e.style.setProperty('--gx', `${(dx / l * k).toFixed(2)}px`); e.style.setProperty('--gy', `${(dy / l * k * .8).toFixed(2)}px`); } };
+const follow = (e: PointerEvent) => { if (reduced()) return; last = { x: e.clientX, y: e.clientY }; raf ||= requestAnimationFrame(look); clearTimeout(home); home = window.setTimeout(() => { for (const s of eyes) { s.style.setProperty('--gx', '0px'); s.style.setProperty('--gy', '0px'); } }, 1800); };
+function useGaze(still?: boolean) {
+  const ref = useRef<SVGSVGElement>(null);
+  useEffect(() => { const e = ref.current; if (still || !e) return; if (!eyes.size) { addEventListener('pointermove', follow, { passive: true }); addEventListener('pointerdown', follow, { passive: true }); } eyes.add(e); return () => { eyes.delete(e); if (!eyes.size) { removeEventListener('pointermove', follow); removeEventListener('pointerdown', follow); } }; }, [still]);
+  return ref;
+}
 interface Pal { body: string; shade: string; belly: string; gill: string; barb: string; cheek: string; eye: string; spots?: string; line: string }
 /** Farbschläge, wie es sie bei echten Axolotln gibt */
 export const MORPHS: Record<string, Pal> = {
@@ -19,23 +31,24 @@ const Gill = ({ x, y, a, len, p, i }: { x: number; y: number; a: number; len: nu
 );
 /** Lotte, das Axolotl: wächst nach, was verloren geht – auch Wissen. */
 export function Lotte({ mood = 'happy', morph = 'rosa', item = 'ohne', size = 120, still }: { mood?: Mood; morph?: string; item?: string; size?: number; still?: boolean }) {
-  const p = MORPHS[morph] ?? MORPHS.rosa, id = useId().replace(/\W/g, ''), split = p.body === 'split', body = split ? `url(#s${id})` : p.body;
-  const up = mood === 'wow', think = mood === 'think', eyeY = 88, ex = 33;
+  const p = MORPHS[morph] ?? MORPHS.rosa, id = useId().replace(/\W/g, ''), split = p.body === 'split', body = split ? `url(#s${id})` : p.body, ref = useGaze(still);
+  const up = mood === 'wow' || mood === 'joy', think = mood === 'think', eyeY = 88, ex = 33;
   const eye = (s: 1 | -1) => {
     const x = 100 + s * ex;
     if (mood === 'sleep') return <path d={`M${x - 9} ${eyeY}q9 8 18 0`} stroke={p.eye} stroke-width="4.500" fill="none" stroke-linecap="round" />;
+    if (mood === 'joy') return <path d={`M${x - 11} ${eyeY + 4}q11 -15 22 0`} stroke={p.eye} stroke-width="5.500" fill="none" stroke-linecap="round" />;
     const r = up ? 10.500 : mood === 'focus' ? 8 : 8.800, dx = think ? 2.500 : 0, dy = think ? -2.500 : 0;
-    return <g class="eye" style={{ transformOrigin: `${x}px ${eyeY}px` }}><circle cx={x + dx} cy={eyeY + dy} r={r} fill={p.eye} /><circle cx={x + dx + 3} cy={eyeY + dy - 3.500} r={r * .33} fill="#fff" /><circle cx={x + dx - 3} cy={eyeY + dy + 3.500} r={r * .17} fill="#fff" opacity=".7" /></g>;
+    return <g class="eye" style={{ transformOrigin: `${x}px ${eyeY}px` }}><g class="pup"><circle cx={x + dx} cy={eyeY + dy} r={r} fill={p.eye} /><circle cx={x + dx + 3} cy={eyeY + dy - 3.500} r={r * .33} fill="#fff" /><circle cx={x + dx - 3} cy={eyeY + dy + 3.500} r={r * .17} fill="#fff" opacity=".7" /></g></g>;
   };
-  const mouth = { happy: <path d="M83 101q17 15 34 0" />, think: <path d="M91 106q9-5 18 1" />, wow: <path d="M88 101q12-3 24 0c1 17-25 17-24 0Z" fill="#8A2B45" />, sad: <path d="M88 110q12-10 24 0" />, sleep: <path d="M93 104q7 5 14 0" />, focus: <path d="M88 105q12 5 24-1" /> }[mood];
+  const mouth = { happy: <path d="M83 101q17 15 34 0" />, think: <path d="M91 106q9-5 18 1" />, wow: <path d="M91 104q9-6 18 0c3 14-21 14-18 0Z" fill="#8A2B45" />, joy: <><path d="M84 99q16-3 32 0c0 22-32 22-32 0Z" fill="#8A2B45" /><path d="M91 111q9-5 18 0-9 7-18 0Z" fill="#F08BA3" stroke="none" /></>, sad: <path d="M88 110q12-10 24 0" />, sleep: <path d="M93 104q7 5 14 0" />, focus: <path d="M88 105q12 5 24-1" /> }[mood];
   return (
-    <svg class={`lotte ${still ? 'still' : ''} m-${mood}`} width={size} height={size} viewBox="0 0 200 200" role="img" aria-label="Lotte, das Axolotl">
+    <svg ref={ref} class={`lotte ${still ? 'still' : ''} m-${mood}`} width={size} height={size} viewBox="0 0 200 200" role="img" aria-label="Lotte, das Axolotl">
       {split && <defs><linearGradient id={`s${id}`} gradientUnits="userSpaceOnUse" x1="99.500" x2="100.500" y1="0" y2="0"><stop offset="0" stop-color="#FBE1E0" /><stop offset="1" stop-color="#4A4660" /></linearGradient></defs>}
       <g class="tail"><path d="M116 170c30 12 66-2 66-38 0-20-22-24-28-8-5 15-16 22-36 20Z" fill={p.shade} /><path d="M124 162c24 7 48-4 50-30 0-9-10-11-13-2-6 17-20 24-37 23Z" fill={split ? '#6A6480' : p.body} /></g>
       <Gill x={48} y={98} a={-104} len={35} p={p} i={0} /><Gill x={46} y={80} a={-74} len={40} p={p} i={1} /><Gill x={56} y={63} a={-46} len={36} p={p} i={2} />
       <Gill x={152} y={98} a={104} len={35} p={p} i={3} /><Gill x={154} y={80} a={74} len={40} p={p} i={4} /><Gill x={144} y={63} a={46} len={36} p={p} i={5} />
       <g fill={p.shade}><ellipse cx="80" cy="183" rx="15" ry="8" /><ellipse cx="120" cy="183" rx="15" ry="8" /></g>
-      <path d="M70 122c-11 26-7 62 30 62s41-36 30-62Z" fill={body} /><path d="M82 140c-5 18-1 36 18 36s23-18 18-36Z" fill={p.belly} opacity=".9" />
+      <g class="belly"><path d="M70 122c-11 26-7 62 30 62s41-36 30-62Z" fill={body} /><path d="M82 140c-5 18-1 36 18 36s23-18 18-36Z" fill={p.belly} opacity=".9" /></g>
       <g stroke={split ? '#FBE1E0' : p.body} stroke-width="14" stroke-linecap="round" fill="none"><path class="arm-l" d={up ? 'M70 138Q48 134 42 118' : 'M71 140Q56 150 54 162'} /><path class="arm-r" stroke={split ? '#4A4660' : undefined} d={up ? 'M130 138q22-4 28-20' : think ? 'M130 146q10-8-8-20' : 'M129 140q15 10 17 22'} /></g>
       <path d="M100 42c43 0 68 22 68 49 0 28-28 43-68 43S32 119 32 91c0-27 25-49 68-49Z" fill={body} />
       <path d="M40 112c12 15 34 22 60 22s48-7 60-22c-14 10-36 14-60 14s-46-4-60-14Z" fill={p.shade} opacity=".55" />
@@ -51,4 +64,13 @@ export function Lotte({ mood = 'happy', morph = 'rosa', item = 'ohne', size = 12
       {mood === 'sleep' && <g class="zzz" fill={p.line} font-family="Gabarito Variable, sans-serif" font-weight="700"><text x="158" y="48" font-size="20">z</text><text x="172" y="30" font-size="14">z</text></g>}
     </svg>
   );
+}
+
+const ACTS: [string, Mood][] = [['hop', 'joy'], ['loop', 'wow'], ['peek', 'joy'], ['wig', 'joy']];
+/** Lotte zum Antippen: hüpft, dreht eine Runde oder kommt ganz nah */
+export function LiveLotte({ mood = 'happy', size = 140, morph, item }: { mood?: Mood; size?: number; morph?: string; item?: string }) {
+  const [act, set] = useState(-1), n = useRef(0), t = useRef(0);
+  useEffect(() => () => clearTimeout(t.current), []);
+  const poke = () => { play('bubble'); set(n.current++ % ACTS.length); clearTimeout(t.current); t.current = window.setTimeout(() => set(-1), 1300); };
+  return <button type="button" class={`poke ${act >= 0 ? ACTS[act][0] : ''}`} aria-label="Lotte antippen" onClick={poke}><Lotte mood={act >= 0 ? ACTS[act][1] : mood} size={size} morph={morph} item={item} />{act >= 0 && <span class="pk" key={n.current} aria-hidden="true"><i /><i /><i /><i /></span>}</button>;
 }

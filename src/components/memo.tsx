@@ -29,13 +29,13 @@ export function Persons({ seed, n, secs, onDone, exam, left: given }: { seed: nu
   const groups = useMemo(() => Array.from({ length: Math.ceil(n / 3) }, (_, i) => P.slice(i * 3, i * 3 + 3)), [P]);
   return <div class="memo"><div class="memo-top"><div><h2>{n} Personen einprägen</h2><p>Danach verschwindet die Liste.</p></div><Clock left={left} /></div>
     <div class="persons">{groups.map((g, i) => <ul key={i}>{g.map(p => <li key={p.name}><b>{p.sex === 'm' ? 'Herr' : 'Frau'} {p.name}</b><span>ca. {p.age} Jahre, {p.job}, {p.trait}, {p.diag}</span></li>)}</ul>)}</div>
-    {!exam && <div class="dock"><Btn kind="soft" full onClick={onDone}>Ich hab sie – weiter</Btn></div>}</div>;
+    {!exam && <div class="dock"><Btn kind="soft" full onClick={onDone}>Ich hab sie, weiter</Btn></div>}</div>;
 }
 export function Figures({ seed, n, secs, onDone }: { seed: number; n: number; secs: number; onDone: () => void }) {
   const left = useCountdown(secs, true, onDone, seed);
   return <div class="memo"><div class="memo-top"><div><h2>{n} Figuren einprägen</h2><p>Merke dir jeweils die dunkle Fläche.</p></div><Clock left={left} /></div>
     <div class="figs-grid">{Array.from({ length: n }, (_, i) => <BlobFig key={i} seed={figSeed(seed, i)} fill={blobFill(figSeed(seed, i))} size={130} />)}</div>
-    <div class="dock"><Btn kind="soft" full onClick={onDone}>Ich hab sie – weiter</Btn></div></div>;
+    <div class="dock"><Btn kind="soft" full onClick={onDone}>Ich hab sie, weiter</Btn></div></div>;
 }
 export function GridBoard({ seed, rule, diff, secs, onDone }: { seed: number; rule: string; diff: Diff; secs: number; onDone: (s: GridScore, used: number) => void }) {
   const R = RULE[rule], g = useMemo(() => makeGrid(seed, rule, diff), [seed, rule, diff]), [marks, setMarks] = useState<Set<number>>(new Set()), [go, setGo] = useState(false), [done, setDone] = useState<{ s: GridScore; used: number } | null>(null), t0 = useRef(0), [ref, W] = useWidth(340);

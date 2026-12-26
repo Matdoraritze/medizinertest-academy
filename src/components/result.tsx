@@ -1,15 +1,21 @@
 import type { ComponentChildren } from 'preact';
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { skillName } from '../content';
 import { AREA } from '../core/areas';
 import { analyseRound, TRAPS } from '../core/coach';
-import { duration, pct } from '../lib/format';
+import { levelOf } from '../core/engine';
+import { duration, fmt, pct } from '../lib/format';
+import { fly } from '../lib/fx';
+import { reduced } from '../state/settings';
+import { state } from '../state/store';
+import type { WorldId } from './world';
 import { Icon, Pearl, Star } from './icons';
 import type { Outcome, Res } from './player';
 import { Me } from './player';
 import { inline } from './rich';
 import { Solution, TaskView } from './task';
-import { Bubbles, Count, Ring, Sheet } from './ui';
+import { Bubbles, Count, Grow, Ring, Sheet } from './ui';
+import { Waterline } from './world';
 
 /** Liste aller Aufgaben einer Runde; Antippen zeigt Aufgabe und Lösung. */
 export function TaskList({ rs, title = 'Alle Aufgaben' }: { rs: Res[]; title?: string }) {
@@ -17,21 +23,31 @@ export function TaskList({ rs, title = 'Alle Aufgaben' }: { rs: Res[]; title?: s
   const list = rs.map((r, i) => ({ r, i })).filter(x => x.r.task), wrong = list.filter(x => !x.r.ok), show = only ? wrong : list, o = open === null ? null : rs[open];
   if (!list.length) return null;
   return <section class="card tl"><div class="row"><h2>{title}</h2>{wrong.length > 0 && wrong.length < list.length && <button type="button" class="link" onClick={() => setOnly(!only)}>{only ? `Alle ${list.length} zeigen` : 'Nur Fehler'}</button>}</div>
-    <ul>{show.map(({ r, i }) => <li key={i}><button type="button" onClick={() => set(i)}><span class={`dot ${r.ok ? 'ok' : r.choice === null ? 'open' : 'no'}`}><Icon n={r.ok ? 'check' : r.choice === null ? 'minus' : 'x'} s={14} w={3.5} /></span><span class="tx"><b>{inline((r.task!.stem || r.task!.ask || '').split('\n')[0])}</b><small>{skillName(r.area, r.skill)}{r.choice === null ? ' · nicht bearbeitet' : ` · ${duration(r.secs)}`}</small></span><Icon n="chev" s={18} /></button></li>)}</ul>
+    <ul>{show.map(({ r, i }) => <li key={i}><button type="button" onClick={() => set(i)}><span class={`dot ${r.ok ? 'ok' : r.choice === null ? 'open' : 'no'}`}><Icon n={r.ok ? 'check' : r.choice === null ? 'minus' : 'x'} s={14} w={3.5} /></span><span class="tx"><b>{inline((r.task!.stem || r.task!.ask || '').split('\n')[0])}</b><small>{skillName(r.area, r.skill)}{r.choice === null ? ', nicht bearbeitet' : `, ${duration(r.secs)}`}</small></span><Icon n="chev" s={18} /></button></li>)}</ul>
     {o && <Sheet label="Lösung" onClose={() => set(null)}><div class="solv"><TaskView task={o.task!} choice={o.choice} solved /><div class={`solv-b ${o.ok ? 'ok' : 'no'}`}><Solution task={o.task!} choice={o.choice} /></div><button type="button" class="btn b-soft full" onClick={() => set(null)}>Schließen</button></div></Sheet>}
   </section>;
 }
 export function Stars({ n, big }: { n: number; big?: boolean }) { return <div class={`stars ${big ? 'big' : ''}`} role="img" aria-label={`${n} von 3 Sternen`}>{[1, 2, 3].map(i => <Star key={i} on={i <= n} s={big ? (i === 2 ? 62 : 50) : 16} />)}</div>; }
 
-export function ResultView({ o, title, sub, stars, passed, need, xp, pearls, children, actions, record, hue, art }: { art?: ComponentChildren; o: Outcome; title: string; sub?: string; stars?: number; passed?: boolean; need?: number; xp: number; pearls?: number; children?: ComponentChildren; actions: ComponentChildren; record?: boolean; hue?: number }) {
-  const an = analyseRound({ results: o.results, share: o.share, passed }), tasks = o.results.filter(r => r.task), good = passed !== false;
+const DROPS: [number, number][] = [[-128, -92], [-92, -138], [-56, -112], [-24, -156], [22, -148], [58, -118], [96, -134], [130, -88], [-150, -40], [150, -46]];
+/** Anzeige oben: Hierhin fliegen XP und Perlen, dann zählen Stufe und Perlen hoch */
+function Wallet({ xp, pearls }: { xp: number; pearls: number }) {
+  const p = state().p, [end] = useState(() => ({ xp: p.xp, pearls: p.pearls })), quick = reduced(), [gotX, setX] = useState(quick), [gotP, setP] = useState(quick), box = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (quick) return; const root = box.current!.parentElement!, q = (s: string) => root.querySelector(s); const id = setTimeout(() => { fly(q('.r-xp'), q('.w-xp'), { n: xp > 0 ? Math.min(8, 3 + Math.floor(xp / 20)) : 1, cls: 'xpd', spread: 90, land: () => setX(true) }); if (pearls > 0) setTimeout(() => fly(q('.r-pe'), q('.w-pe'), { n: Math.min(8, Math.max(3, pearls)), spread: 80, land: () => setP(true) }), 260); else setP(true); }, 1500); return () => clearTimeout(id); }, []);
+  const at = Math.max(0, end.xp - (gotX ? 0 : xp)), l = levelOf(at);
+  return <div class="wallet" ref={box}><span class="w-xp" aria-label={`Stufe ${levelOf(end.xp).level}`}><Ring v={l.into / l.need} size={42} w={4}><b>{l.level}</b></Ring><Count from={at} to={gotX ? end.xp : at} suf=" XP" /></span><span class="pearls w-pe" aria-label={`${fmt(end.pearls)} Perlen`}><Pearl s={20} /><Count from={Math.max(0, end.pearls - pearls)} to={gotP ? end.pearls : Math.max(0, end.pearls - pearls)} /></span></div>;
+}
+
+export function ResultView({ o, title, sub, stars, passed, need, xp, pearls, children, actions, record, hue, w = 'see', art }: { w?: WorldId; art?: ComponentChildren; o: Outcome; title: string; sub?: string; stars?: number; passed?: boolean; need?: number; xp: number; pearls?: number; children?: ComponentChildren; actions: ComponentChildren; record?: boolean; hue?: number }) {
+  const an = analyseRound({ results: o.results, share: o.share, passed }), tasks = o.results.filter(r => r.task), good = passed !== false, perfect = o.share >= .999;
   return (
     <div class={`result ${good ? 'good' : 'again'}`} style={hue !== undefined ? { '--h': hue } as Record<string, number> : undefined}>
-      <div class="res-top">{good && <Bubbles n={18} burst />}{art ?? <Me mood={passed === false ? 'think' : o.share >= .999 ? 'wow' : 'happy'} size={150} />}
-        {stars !== undefined && good && <Stars n={stars} big />}<h1>{title}</h1>{sub && <p>{sub}</p>}
-        <div class="res-n"><div><Ring v={o.share} size={84} w={9}><b><Count to={Math.round(o.share * 100)} suf=" %" /></b></Ring><small>{need !== undefined ? `nötig: ${pct(need)}` : 'richtig'}</small></div><div><b class="big"><Count to={xp} pre="+" /></b><small>XP</small></div>{!!pearls && <div><b class="big"><Pearl s={24} /> <Count to={pearls} /></b><small>Perlen</small></div>}{o.used !== undefined && <div><b class="big">{duration(o.used)}</b><small>gebraucht</small></div>}</div>
-        {record && <span class="tag gold">Neuer persönlicher Rekord</span>}{o.timeout && <p class="tag">Die Zeit war um – offene Aufgaben zählen als falsch.</p>}
-      </div>
+      <div class="res-top" data-w={w}><Wallet xp={xp} pearls={pearls ?? 0} />
+        <div class="fin"><span class="sun" /><div class="fin-a">{art ?? <Me mood={passed === false ? 'think' : perfect ? 'joy' : 'happy'} size={184} />}</div>{good && [0, 1].map(k => <span key={k} class={`drops ${k ? 'b' : ''}`} aria-hidden="true">{DROPS.map(([x, y], i) => <i key={i} style={{ '--x': `${k ? x * .7 : x}px`, '--y': `${k ? y * .45 : y}px`, '--d': `${i * .02}s` } as Record<string, string>} />)}</span>)}<Waterline />{stars !== undefined && good && <Stars n={stars} big />}</div>
+        <div class="res-tx">{good && <Bubbles n={14} burst />}<h1>{title}</h1>{sub && <p>{sub}</p>}
+        <div class="res-n"><div><Ring v={o.share} size={84} w={9}><b><Count to={Math.round(o.share * 100)} suf=" %" /></b></Ring><small>{need !== undefined ? `nötig: ${pct(need)}` : 'richtig'}</small></div><div><b class="big r-xp"><Count to={xp} pre="+" /></b><small>XP</small></div>{!!pearls && <div><b class="big r-pe"><Pearl s={24} /> <Count to={pearls} /></b><small>Perlen</small></div>}{o.used !== undefined && <div><b class="big">{duration(o.used)}</b><small>gebraucht</small></div>}</div>
+        {record && <span class="tag gold">Neuer persönlicher Rekord</span>}{o.timeout && <p class="tag">Die Zeit war um. Offene Aufgaben zählen als falsch.</p>}
+      </div></div>
       <div class="res-body">
         <div class="coach"><Me mood={an.msg.mood} size={62} /><p>{inline(an.msg.text)}</p></div>
         <div class="acts">{actions}</div>
@@ -46,5 +62,5 @@ export function ResultView({ o, title, sub, stars, passed, need, xp, pearls, chi
 export function SkillTable({ rs }: { rs: Res[] }) {
   const m = new Map<string, Res[]>(); rs.forEach(r => { const k = `${r.area}|${r.skill}`; (m.get(k) ?? m.set(k, []).get(k)!).push(r); }); if (m.size < 2) return null;
   const rows = [...m].map(([k, v]) => { const [a, s] = k.split('|') as [Res['area'], string]; return { k, n: skillName(a, s), a, ok: v.filter(x => x.ok).length, of: v.length }; }).sort((x, y) => x.ok / x.of - y.ok / y.of);
-  return <section class="card"><h2>Nach Themen</h2><ul class="skt">{rows.map(r => <li key={r.k} style={{ '--h': AREA[r.a].hue } as Record<string, number>}><span>{r.n}</span><i><em style={{ width: `${r.ok / r.of * 100}%` }} /></i><b>{r.ok}/{r.of}</b></li>)}</ul></section>;
+  return <section class="card"><h2>Nach Themen</h2><ul class="skt">{rows.map(r => <li key={r.k} style={{ '--h': AREA[r.a].hue } as Record<string, number>}><span>{r.n}</span><i><Grow v={r.ok / r.of} /></i><b>{r.ok}/{r.of}</b></li>)}</ul></section>;
 }

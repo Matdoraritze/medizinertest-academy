@@ -6,17 +6,21 @@ import { pickTasks } from '../core/tasks';
 import type { AreaId, Step, Task } from '../core/types';
 import { newSeed, Rng } from '../lib/rng';
 import { play } from '../lib/sound';
+import { reduced } from '../state/settings';
 import { hold, recordMany } from '../state/store';
+import { Arena, Attack, Impact, Lines, Peep } from './arena';
 import { BossArt, type BMood } from './bosses';
 import { Icon, Pearl } from './icons';
+import type { Mood } from './lotte';
 import { Clock } from './memo';
 import { Me, Memo, Quit, type Outcome, type Res } from './player';
 import { TaskView } from './task';
-import { Btn } from './ui';
+import { Btn, Bubbles } from './ui';
 
 type TaskStep = Extract<Step, { t: 'task' }>;
 interface Done { choice: number; ok: boolean; secs: number; sure?: boolean }
-interface Fx { ok: boolean; note: string; dmg: string; time: number; pearls: number }
+interface Fx { ok: boolean; note: string; dmg: string; time: number; pearls: number; last?: boolean; run?: number }
+type Ph = 'in' | 'pre' | 'pick' | 'task' | 'fx' | 'rage' | 'won' | 'lost';
 const hue = (h: number) => ({ '--h': h }) as Record<string, number>;
 
 /** Kampf gegen den Boss eines Bereichs. Liefert dasselbe Ergebnis wie ein normaler Abschlusstest. */
@@ -24,11 +28,14 @@ export function BossRun({ area, h, steps, secs, pass, onDone, onExit }: { area: 
   const B = BOSSES[area], grids = steps.every(s => s.t === 'grid'), pre = useMemo(() => (grids ? [] : steps.slice(0, Math.max(0, steps.findIndex(s => s.t === 'task' && !s.filler)))), []);
   const [tasks, setTasks] = useState<Task[]>(() => steps.filter((s): s is TaskStep => s.t === 'task' && !s.filler).map(s => s.task)), N = grids ? steps.length : tasks.length;
   const gridOf = useMemo(() => steps.reduce((s, x) => s + (x.t === 'grid' ? x.points : 0), 0), []), chooser = area === 'natwi' || area === 'schlauch' || area === 'fakten' || area === 'figuren';
-  const [p, setP] = useState(0), [phase, setPhase] = useState<'pre' | 'pick' | 'task' | 'fx' | 'won' | 'lost'>(pre.length || grids ? 'pre' : chooser ? 'pick' : 'task'), [q, setQ] = useState(0), [choice, setChoice] = useState<number | null>(null), [quit, setQuit] = useState(false), [, tick] = useState(0);
+  const first: Ph = pre.length || grids ? 'pre' : chooser ? 'pick' : 'task', quick = reduced();
+  const [p, setP] = useState(0), [phase, setPhase] = useState<Ph>(quick ? first : 'in'), [mad, setMad] = useState(false), [q, setQ] = useState(0), [choice, setChoice] = useState<number | null>(null), [quit, setQuit] = useState(false), [, tick] = useState(0);
   const f = useRef<Fight>(startFight(N, pass)), done = useRef<(Done | undefined)[]>([]), fx = useRef<Fx | null>(null), wait = useRef(0), over = useRef(false), since = useRef(0), extra = useRef(false), xp = useRef(0), grid = useRef<{ pts: number; rs: Res[] }>({ pts: 0, rs: [] });
   const R = reserve(secs, Math.max(1, N)), left = useRef(area === 'quanti' ? R.start : secs), spent = useRef<number[]>([]), gone = useRef(0);
   const gold = useMemo(() => new Set(new Rng(newSeed()).sample(Array.from({ length: N }, (_, i) => i), 3)), []);
   useEffect(() => { hold(true); return () => { hold(false); clearTimeout(wait.current); }; }, []);
+  // Auftritt: erst die Augen im Dunkeln, dann das Brüllen
+  useEffect(() => { if (phase !== 'in') return; play('dark'); const a = setTimeout(() => play('roar'), 1150), b = setTimeout(() => setPhase(first), 4600); return () => { clearTimeout(a); clearTimeout(b); }; }, [phase]);
   useLayoutEffect(() => { scrollTo(0, 0); since.current = Date.now(); }, [phase, q, p]);
 
   const finish = (timeout = false) => {
@@ -46,44 +53,53 @@ export function BossRun({ area, h, steps, secs, pass, onDone, onExit }: { area: 
   }, [running, phase, q]);
 
   const open = tasks.map((_, i) => i).filter(i => !done.current[i]);
-  const advance = () => { clearTimeout(wait.current); fx.current = null; const v = verdict(f.current), rest = tasks.map((_, i) => i).filter(i => !done.current[i]); if (!extra.current && v !== 'open') { play(v === 'won' ? 'level' : 'fail'); setPhase(v); return; } if (!rest.length) { finish(); return; } setChoice(null); if (chooser) setPhase('pick'); else { setQ(rest[0]); setPhase('task'); } };
+  const advance = () => { clearTimeout(wait.current); const wasHit = fx.current?.ok; fx.current = null; const v = verdict(f.current), rest = tasks.map((_, i) => i).filter(i => !done.current[i]); if (!extra.current && v !== 'open') { play(v === 'won' ? (quick ? 'level' : 'sink') : 'fail'); setPhase(v); return; }
+    if (wasHit && !mad && !extra.current && f.current.hits / f.current.need >= .5) { setMad(true); if (!quick) { play('roar'); setPhase('rage'); wait.current = window.setTimeout(advance, 2300); return; } } if (!rest.length) { finish(); return; } setChoice(null); if (chooser) setPhase('pick'); else { setQ(rest[0]); setPhase('task'); } };
   const strike = (sure?: boolean) => {
     if (choice === null || phase !== 'task') return; const t = tasks[q], ok = !!t.options[choice].ok, s = spent.current[q] ?? 1; done.current[q] = { choice, ok, secs: s, sure };
     const arm = armOf(t), mine = tasks.map((x, i) => ({ x, i })).filter(z => armOf(z.x) === arm), armHits = mine.filter(z => done.current[z.i]?.ok).length, row = Math.floor(q / ROW), cells = Array.from({ length: ROW }, (_, k) => row * ROW + k).filter(i => i < N);
     const was = f.current.pearls, r = blow(area, f.current, { ok, secs: s, budget: t.secs, diff: t.diff, sure, arm: area === 'natwi' && ok && armHits === armNeed(mine.length), row: area === 'fakten' && cells.every(i => done.current[i]?.ok), gold: area === 'figuren' && gold.has(q), rival: gone.current / secs });
-    f.current = r.f; const time = r.time; left.current = Math.max(1, left.current + time + (area === 'quanti' ? R.step : 0)); fx.current = { ok, note: r.note, dmg: ok ? (extra.current ? 'Zugabe!' : ['Treffer!', 'Sauber!', 'Volltreffer!', 'Stark!'][r.f.hits % 4]) : 'Daneben!', time, pearls: r.f.pearls - was };
-    play(ok ? 'right' : 'wrong'); setPhase('fx'); wait.current = window.setTimeout(advance, ok ? 1900 : 2300);
+    f.current = r.f; const time = r.time; left.current = Math.max(1, left.current + time + (area === 'quanti' ? R.step : 0)); fx.current = { ok, note: r.note, dmg: ok ? (extra.current ? 'Zugabe!' : r.f.hits === r.f.need ? 'Letzter Schlag!' : ['Treffer!', 'Sauber!', 'Volltreffer!', 'Stark!'][r.f.hits % 4]) : 'Daneben!', time, pearls: r.f.pearls - was, last: ok && !extra.current && r.f.hits === r.f.need, run: r.f.run };
+    const last = fx.current.last; play(quick ? (ok ? 'right' : 'wrong') : last ? 'final' : ok ? 'strike' : 'slam'); setPhase('fx'); wait.current = window.setTimeout(advance, quick ? (ok ? 1900 : 2300) : last ? 3100 : ok ? 2200 : 2600);
   };
   const swap = () => { const t = tasks[q], n = pickTasks(area, { diffs: [t.diff], avoid: new Set(tasks.map(x => x.tpl)) })[0]; if (!n || !f.current.swaps) return; f.current = { ...f.current, swaps: f.current.swaps - 1 }; setTasks(z => z.map((x, i) => (i === q ? n : x))); spent.current[q] = 0; setChoice(null); play('bubble'); };
-  useEffect(() => { const k = (e: KeyboardEvent) => { if (quit || e.key !== 'Enter' || (e.target as HTMLElement).closest('.dock,.sheet')) return; if (phase === 'fx') { e.preventDefault(); advance(); } else if (phase === 'task' && choice !== null && area !== 'mednat') { e.preventDefault(); strike(); } }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); });
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (quit || e.key !== 'Enter' || (e.target as HTMLElement).closest('.dock,.sheet')) return; if (phase === 'fx' || phase === 'rage') { e.preventDefault(); advance(); } else if (phase === 'in') { e.preventDefault(); setPhase(first); } else if (phase === 'task' && choice !== null && area !== 'mednat') { e.preventDefault(); strike(); } }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); });
 
   const F = f.current, hp = grids ? Math.max(0, 1 - grid.current.pts / (gridOf * pass)) : Math.max(0, 1 - F.hits / F.need), lives = Math.max(0, F.lives - F.miss), press = area === 'quanti' ? Math.max(0, Math.min(1, 1 - left.current / (R.start * 1.15))) : 1 - hp;
-  const S = { area, f: F, tasks, done: done.current, gold, hp, press, rival: Math.min(1, gone.current / secs) }, top = <div class="playbar bossbar"><button type="button" class="round plain" aria-label="Beenden" onClick={() => setQuit(true)}><Icon n="x" /></button><div class="hp" role="progressbar" aria-label={`Kraft von ${B.name}`} aria-valuenow={Math.round(hp * 100)} aria-valuemin={0} aria-valuemax={100}><b>{B.name}</b><i><em style={{ width: `${hp * 100}%` }} /></i></div>{extra.current ? <span class="tag">Zugabe</span> : !grids && <span class="lives" aria-label={`Noch ${lives} Fehler bis zur Niederlage`}><Icon n="heart" s={19} fill />{lives}</span>}{running && <Clock left={left.current} />}</div>;
-  const wrap = (c: ComponentChildren, cls = '') => <div class={`play test bossrun ${cls}`} style={hue(h)}>{top}{c}{quit && <Quit onStay={() => setQuit(false)} onQuit={onExit} text="Ein abgebrochener Kampf wird nicht gewertet." />}</div>;
+  const rage = mad && !extra.current && phase !== 'won', S = { area, f: F, tasks, done: done.current, gold, hp, press, rage, rival: Math.min(1, gone.current / secs) }, dark = phase !== 'pre' && phase !== 'task', top = <div class="playbar bossbar"><button type="button" class="round plain" aria-label="Beenden" onClick={() => setQuit(true)}><Icon n="x" /></button><div class="hp" role="progressbar" aria-label={`Kraft von ${B.name}`} aria-valuenow={Math.round(hp * 100)} aria-valuemin={0} aria-valuemax={100}><b>{B.name}</b><i><u style={{ width: `${hp * 100}%` }} /><em style={{ width: `${hp * 100}%` }} /></i></div>{extra.current ? <span class="tag">Zugabe</span> : !grids && <span class="lives" aria-label={`Noch ${lives} Fehler bis zur Niederlage`}><span key={lives} class="beat"><Icon n="heart" s={19} fill /></span>{lives}</span>}{running && <Clock left={left.current} />}</div>;
+  const wrap = (c: ComponentChildren, cls = '') => <><div class={`play test bossrun ${dark ? 'arena' : ''} ph-${phase} ${rage ? 'rg' : ''} ${cls}`} data-w={area} style={hue(h)}>{dark && <Arena area={area} rage={rage} light={phase === 'won'} />}{top}{c}</div>{quit && <Quit onStay={() => setQuit(false)} onQuit={onExit} text="Ein abgebrochener Kampf wird nicht gewertet." />}</>;
 
+  if (phase === 'in') return wrap(<main class="play-main scene-m entry" onClick={() => setPhase(first)}><Stage {...S} hp={1} mood="idle" act="in" /><div class="b-name"><h1>{B.name}</h1><p>{B.kind}</p></div><div class="b-acts"><Btn full kind="soft" onClick={() => { }}>Überspringen</Btn></div></main>);
+  if (phase === 'rage') return wrap(<main class="play-main scene-m" onClick={advance}><Stage {...S} mood="attack" act="rage" /><div class="b-fx no" role="status"><h1>{B.name} wird wütend!</h1><p>{B.rage}</p><div class="b-tags" /></div><div class="b-acts"><Btn full kind="soft" onClick={() => { }}>Weiter</Btn></div></main>);
   if (phase === 'pre') {
     const s = grids ? steps[p] : pre[p], after = () => { if (p + 1 < pre.length) setP(p + 1); else setPhase(chooser ? 'pick' : 'task'); };
-    if (grids) return wrap(<main class="play-main"><Memo key={p} s={s} mode="test" onDone={(r, x) => { if (!r) return; grid.current.pts += r.points; grid.current.rs.push(r); xp.current += x; const won = grid.current.pts >= gridOf * pass - 1e-9, last = p + 1 >= steps.length; fx.current = { ok: r.points >= r.of * pass, note: blow('konz', F, { ok: r.points >= r.of * pass, secs: 0, budget: 1, diff: 3 }).note, dmg: `${Math.round(r.points / r.of * 100)} %`, time: 0, pearls: 0 }; play(fx.current.ok ? 'right' : 'wrong'); if (last) { play(won ? 'level' : 'fail'); setPhase(won ? 'won' : 'lost'); } else setPhase('fx'); }} /></main>);
+    if (grids) return wrap(<main class="play-main"><Memo key={p} s={s} mode="test" onDone={(r, x) => { if (!r) return; grid.current.pts += r.points; grid.current.rs.push(r); xp.current += x; const won = grid.current.pts >= gridOf * pass - 1e-9, last = p + 1 >= steps.length; fx.current = { ok: r.points >= r.of * pass, note: blow('konz', F, { ok: r.points >= r.of * pass, secs: 0, budget: 1, diff: 3 }).note, dmg: `${Math.round(r.points / r.of * 100)} %`, time: 0, pearls: 0 }; if (!won && grid.current.pts / (gridOf * pass) >= .5) setMad(true); if (!last) play(quick ? (fx.current.ok ? 'right' : 'wrong') : fx.current.ok ? 'strike' : 'slam'); if (last) { play(won ? 'level' : 'fail'); setPhase(won ? 'won' : 'lost'); } else setPhase('fx'); }} /></main>);
     if (isMemo(s)) return wrap(<main class="play-main"><Memo key={p} s={s} mode="test" onDone={after} /></main>);
     const t = (s as TaskStep).task; return wrap(<><main class="play-main" key={p}><div class="tagline"><span class="tag">{B.name} lenkt dich ab</span></div><TaskView task={t} choice={choice} choose={setChoice} /></main><div class="dock"><Btn full disabled={choice === null} onClick={() => { setChoice(null); after(); }}>Weiter</Btn></div></>);
   }
   if (phase === 'won' || phase === 'lost') {
     const won = phase === 'won', more = won && !grids && open.length > 0 && left.current > 1 && !extra.current;
-    return wrap(<main class="play-main scene-m"><Stage {...S} mood={won ? 'beaten' : 'calm'} end={won ? 'won' : 'lost'} /><div class="b-end"><h1>{won ? `${B.name} gibt auf!` : `${B.name} gewinnt`}</h1><p>{won ? B.win : left.current <= 0 ? `Die Zeit ist um. ${B.lose}` : B.lose}</p></div><div class="b-acts">{more && <Btn full onClick={() => { extra.current = true; if (chooser) setPhase('pick'); else { setQ(open[0]); setChoice(null); setPhase('task'); } }}>{open.length === 1 ? 'Letzte Aufgabe' : `Restliche ${open.length} Aufgaben`} für mehr Sterne</Btn>}<Btn full kind={more ? 'ghost' : 'main'} onClick={() => finish(!won && left.current <= 0)}>Zur Auswertung</Btn></div></main>, 'end');
+    return wrap(<main class="play-main scene-m"><Stage {...S} mood={won ? 'beaten' : 'idle'} end={won ? 'won' : 'lost'} /><div class="b-end"><h1>{won ? `${B.name} gibt auf!` : `${B.name} gewinnt`}</h1><p>{won ? B.win : left.current <= 0 ? `Die Zeit ist um. ${B.lose}` : B.lose}</p></div><div class="b-acts">{more && <Btn full onClick={() => { extra.current = true; if (chooser) setPhase('pick'); else { setQ(open[0]); setChoice(null); setPhase('task'); } }}>{open.length === 1 ? 'Letzte Aufgabe' : `Restliche ${open.length}`} für mehr Sterne</Btn>}<Btn full kind={more ? 'ghost' : 'main'} onClick={() => finish(!won && left.current <= 0)}>Zur Auswertung</Btn></div></main>, 'end');
   }
-  if (phase === 'fx') { const e = fx.current!; return wrap(<main class="play-main scene-m" onClick={() => (grids ? (setP(p + 1), setPhase('pre')) : advance())}><Stage {...S} mood={e.ok ? 'hit' : 'attack'} /><div class={`b-fx ${e.ok ? 'ok' : 'no'}`} role="status"><h1>{e.dmg}</h1><p>{e.note}</p><div class="b-tags">{e.time !== 0 && <span class="tag">{e.time > 0 ? '+' : '−'}{Math.abs(e.time)} s</span>}{e.pearls > 0 && <span class="tag"><Pearl s={14} /> +{e.pearls}</span>}</div></div><div class="b-acts"><Btn full kind="soft" onClick={() => { }}>Weiter</Btn></div></main>); }
-  if (phase === 'pick') return wrap(<main class="play-main scene-m"><Stage {...S} mood="idle" /><Pick {...S} open={open} onPick={i => { /* Schutz vor dem zweiten Tipp eines Doppeltipps */ if (Date.now() - since.current < 260) return; play('bubble'); setQ(i); setChoice(null); setPhase('task'); }} /></main>);
+  if (phase === 'fx') { const e = fx.current!; return wrap(<main class="play-main scene-m" onClick={() => (grids ? (setP(p + 1), setPhase('pre')) : advance())}><Stage {...S} mood={e.ok ? 'hit' : 'attack'} act={e.last ? 'last' : e.ok ? 'hit' : 'atk'} shots={e.run} /><div class={`b-fx ${e.ok ? 'ok' : 'no'} ${e.last ? 'last' : ''}`} role="status"><h1>{e.dmg}</h1><p>{e.note}</p><div class="b-tags">{e.time !== 0 && <span class="tag">{e.time > 0 ? '+' : '−'}{Math.abs(e.time)} s</span>}{e.pearls > 0 && <span class="tag"><Pearl s={14} /> +{e.pearls}</span>}{(e.run ?? 0) > 2 && area !== 'text' && <span class="tag">{e.run} in Folge</span>}</div></div><div class="b-acts"><Btn full kind="soft" onClick={() => { }}>Weiter</Btn></div></main>); }
+  if (phase === 'pick') return wrap(<main class="play-main scene-m pickm"><Stage {...S} mood="idle" /><Pick {...S} open={open} onPick={i => { /* Schutz vor dem zweiten Tipp eines Doppeltipps */ if (Date.now() - since.current < 260) return; play('bubble'); setQ(i); setChoice(null); setPhase('task'); }} /></main>);
   const t = tasks[q]; if (!t) return null; const pid = (x: Task) => (x.figure?.k === 'passage' ? x.figure.id : ''), known = !!pid(t) && tasks.some((x, i) => i !== q && !!done.current[i] && pid(x) === pid(t));
   return wrap(<><main class="play-main" key={`${q}${t.id}`}><div class="b-mini"><Mech {...S} mini />{area === 'diagramme' && F.swaps > 0 && <button type="button" class="link" onClick={swap}><Icon n="loop" s={17} /> Aufgabe tauschen ({F.swaps})</button>}</div><TaskView task={t} choice={choice} choose={setChoice} start={known ? 'frage' : 'text'} /></main>
     <div class={`dock ${area === 'mednat' && choice !== null ? 'two' : ''}`}>{area === 'mednat' && choice !== null ? <><Btn full kind="soft" onClick={() => strike(false)}>Unsicher</Btn><Btn full onClick={() => strike(true)}>Sicher</Btn></> : <Btn full disabled={choice === null} onClick={() => strike()}>{choice === null ? 'Antwort wählen' : 'Angreifen'}</Btn>}</div></>);
 }
 
-interface SP { area: AreaId; f: Fight; tasks: Task[]; done: (Done | undefined)[]; gold: Set<number>; hp: number; press: number; rival: number }
+interface SP { area: AreaId; f: Fight; tasks: Task[]; done: (Done | undefined)[]; gold: Set<number>; hp: number; press: number; rival: number; rage: boolean }
 const arms = (tasks: Task[], done: (Done | undefined)[]) => ARM_NAMES.map((name, a) => { const mine = tasks.map((t, i) => ({ t, i })).filter(z => armOf(z.t) === a), hits = mine.filter(z => done[z.i]?.ok).length, need = armNeed(mine.length); return { name, a, n: mine.length, hits, need, open: mine.filter(z => !done[z.i]).map(z => z.i), free: mine.length > 0 && hits >= need }; });
-/** Bühne: Boss, Lotte und die Mechanik des Bereichs */
-function Stage({ mood, end, ...s }: SP & { mood: BMood; end?: 'won' | 'lost' }) {
-  const A = arms(s.tasks, s.done), pn = Math.round((1 - s.hp) * 10);
-  return <div class={`stageb ${mood} ${end ?? ''}`}><BossArt area={s.area} mood={mood} name={BOSSES[s.area].name} size={250} t={s.area === 'quanti' ? (end === 'won' ? 0 : s.press) : 1 - s.hp} arms={s.area === 'natwi' ? A.map(x => !x.free) : undefined} patches={Array.from({ length: 10 }, (_, i) => i < pn)} /><div class="b-lotte"><Me mood={end === 'won' || mood === 'hit' ? 'wow' : mood === 'attack' || end === 'lost' ? 'sad' : 'focus'} size={84} /></div>{!end && <Mech {...s} />}</div>;
+type Act = 'in' | 'hit' | 'last' | 'atk' | 'rage';
+/** Bühne: Boss, Lotte und die Mechanik des Bereichs. act steuert die Choreografie, das Gesicht des Bosses reagiert erst beim Einschlag. */
+function Stage({ mood, end, act, shots = 1, ...s }: SP & { mood: BMood; end?: 'won' | 'lost'; act?: Act; shots?: number }) {
+  const A = arms(s.tasks, s.done), pn = Math.round((1 - s.hp) * 10), quick = reduced(), [on, setOn] = useState(quick || !(act === 'hit' || act === 'last' || act === 'in'));
+  useEffect(() => { const ms = quick ? 0 : act === 'in' ? 2300 : act === 'last' ? 880 : act === 'hit' ? 420 : 0; if (!ms) { setOn(true); return; } const id = setTimeout(() => setOn(true), ms); return () => clearTimeout(id); }, [act]);
+  const face: BMood = act === 'in' ? (on ? 'idle' : 'attack') : on ? mood : 'idle', me: Mood = end === 'won' ? 'joy' : end === 'lost' ? 'sad' : mood === 'hit' ? (on ? 'wow' : 'focus') : mood === 'attack' ? 'sad' : 'focus';
+  return <div class={`stageb ${mood} ${act ? `act-${act}` : ''} ${end ?? ''}`}><div class="cam"><div class="bx" data-b={s.area}>{end === 'won' && <Bubbles n={16} burst />}<BossArt area={s.area} mood={face} name={BOSSES[s.area].name} size={360} rage={s.rage} t={s.area === 'quanti' ? (end === 'won' ? 0 : s.press) : 1 - s.hp} arms={s.area === 'natwi' ? A.map(x => !x.free) : undefined} patches={Array.from({ length: 10 }, (_, i) => i < pn)} />
+    {!quick && act === 'in' && <><span class="veil" /><Peep area={s.area} /></>}{!quick && (act === 'in' || act === 'rage') && <span class="rings" aria-hidden="true"><i /><i /><i /></span>}
+    {!quick && act === 'hit' && <>{Array.from({ length: Math.min(3, Math.max(1, shots)) }, (_, i) => <span key={i} class={`shot n${i}`} aria-hidden="true"><b /></span>)}<Impact /></>}{!quick && act === 'last' && <><span class="shot last" aria-hidden="true"><b /></span><Impact big /></>}
+    <div class="b-lotte"><Me mood={me} size={104} /></div></div></div>{!quick && act === 'last' && <Lines />}{!quick && act === 'atk' && <Attack area={s.area} />}{!end && act !== 'in' && <Mech {...s} />}</div>;
 }
 /** Anzeige der Mechanik, klein über der Aufgabe oder groß auf der Bühne */
 function Mech({ mini, ...s }: SP & { mini?: boolean }) {

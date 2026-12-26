@@ -8,6 +8,7 @@ import { ResultView } from '../components/result';
 import { inline, Rich } from '../components/rich';
 import { Btn } from '../components/ui';
 import { WIDGETS } from '../components/widgets';
+import { Scene } from '../components/world';
 import { lessonsOf } from '../content';
 import { AREA } from '../core/areas';
 import { BOSSES } from '../core/boss';
@@ -58,7 +59,7 @@ function Run({ area, l, i, want, home, next }: { area: AreaId; l: Lesson; i: num
   // Testbeschreibung
   const n = steps.filter(s => s.t === 'task' && !s.filler).length, secs = testSecs(steps, l), grids = steps.filter(s => s.t === 'grid'), memo = steps.find(s => s.t === 'persons' || s.t === 'figures') as { n: number; secs: number; t: string } | undefined;
   if (boss) return <div class="intro bossi" style={{ '--h': a.hue } as Record<string, number>}><button type="button" class="round plain" aria-label="Zurück" onClick={exit}><Icon n="x" /></button>
-    <div class="b-hero"><BossArt area={area} size={200} name={B.name} t={.12} /></div><span class="tag">Finale · {l.title.replace('Abschlusstest ', '')}</span><h1>{B.name}</h1><b class="b-kind">{B.kind}</b><p>{B.story}</p>
+    <div class="b-hero" data-w={area}><Scene w={area} cls="lair" /><BossArt area={area} size={330} name={B.name} t={.12} /><h1>{B.name}</h1><b class="b-kind">{B.kind}</b></div><p>{B.story}</p>
     <ul class="facts">{B.rules.map(([ic, x]) => <li key={x}>{ic === 'pearl' ? <Pearl s={24} /> : <Icon n={ic} />}<span>{x}</span></li>)}{memo && <li><Icon n="eye" /><span><b>{memo.n} {memo.t === 'persons' ? 'Personen' : 'Figuren'}</b> in {duration(memo.secs)} einprägen, dann beginnt der Kampf.</span></li>}<li><Icon n="heart" /><span>{grids.length ? <>Besiegt ab <b>{pct(pass)}</b> der möglichen Punkte.</> : <><b>{Math.ceil(n * pass - 1e-9)} Treffer</b> besiegen {B.name}. Beim <b>{n - Math.ceil(n * pass - 1e-9) + 1}. Fehler</b> ist der Kampf vorbei.</>}</span></li></ul>
     <Btn full hue={a.hue} onClick={() => setPhase('fight')}>Kampf beginnen</Btn><Btn full kind="ghost" onClick={() => setPhase('test')}>Lieber als normaler Test</Btn></div>;
   return <div class="intro" style={{ '--h': a.hue } as Record<string, number>}><button type="button" class="round plain" aria-label="Zurück" onClick={exit}><Icon n="x" /></button>

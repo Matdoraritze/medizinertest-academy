@@ -8,6 +8,7 @@ import './styles/skins.css';
 import './styles/play.css';
 import './styles/screens.css';
 import './styles/plus.css';
+import './styles/bosses.css';
 import './styles/motion.css';
 import { App, Guard } from './app';
 import { startIris } from './lib/iris';

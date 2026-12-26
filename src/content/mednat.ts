@@ -107,7 +107,7 @@ x.gen('bahn', 2, (r, diff) => {
   const oberhalb = r.chance(.35);
   // Bahn A kreuzt im Hirnstamm, Bahn B kreuzt sofort im Rückenmark auf Eintrittshöhe
   const text = `Zwei Empfindungsbahnen ziehen vom Körper zum Gehirn. Die Fasern für **${A}** treten ins Rückenmark ein, steigen auf **derselben** Seite auf und kreuzen erst im Hirnstamm auf die Gegenseite. Die Fasern für **${B}** kreuzen sofort nach dem Eintritt ins Rückenmark auf die Gegenseite und steigen dort auf. Oberhalb des Hirnstamms verlaufen beide Bahnen gemeinsam.`;
-  const ort = oberhalb ? `im Gehirn oberhalb des Hirnstamms, auf der ${adj(side)} Seite` : `im Rückenmark in Brusthöhe, nur auf der ${adj(side)} Seite`;
+  const ort = oberhalb ? `auf der ${adj(side)} Seite des Gehirns oberhalb des Hirnstamms` : `auf der ${adj(side)} Seite des Rückenmarks in Brusthöhe`;
   const a = oberhalb ? opp : side, b = opp;
   const say = (p: string, q2: string) => p === q2 ? `${A} sowie ${B} am ${adj(p)} Bein gestört` : `${A} am ${adj(p)} Bein, ${B} am ${adj(q2)} Bein gestört`;
   const all: [string, string][] = [['rechts', 'links'], ['links', 'rechts'], ['rechts', 'rechts'], ['links', 'links']];

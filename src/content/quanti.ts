@@ -128,7 +128,7 @@ x.gen('mischkreuz', 3, r => {
   const [a, b, z] = r.pick([[70, 0, 35], [90, 30, 60], [80, 20, 50], [96, 0, 24], [40, 10, 20], [50, 5, 20], [90, 40, 50]] as const);
   const tot = r.pick([300, 600, 900]);
   const res = tot * (z - b) / (a - b);
-  return { q: `Aus ${a}-prozentigem und ${b ? b + '-prozentigem Alkohol' : 'Alkohol und reinem Wasser'} sollen ${tot} ml einer ${z}-prozentigen Lösung gemischt werden (Volumenänderungen vernachlässigt).\n\nWie viel ${a}-prozentiger Alkohol wird benötigt?`,
+  return { q: `Aus ${a}-prozentigem ${b ? `und ${b}-prozentigem Alkohol` : 'Alkohol und reinem Wasser'} sollen ${tot} ml einer ${z}-prozentigen Lösung gemischt werden (Volumenänderungen vernachlässigt).\n\nWie viel ${a}-prozentiger Alkohol wird benötigt?`,
     ...numeric(r, res, [[tot - res, 'Das ist die Menge der anderen Flüssigkeit.', 'umkehr'], [tot * z / 100, 'Das ist die Menge reinen Alkohols, nicht der Ausgangslösung.', 'teilschritt'], [tot * z / a, b ? `Der Anteil aus der ${b}-prozentigen Lösung wurde vergessen.` : none, 'uebersehen'], [tot / 2, none]] as W[], n => `${fmt(n, 0)} ml`),
     ex: `Bilanz des reinen Alkohols mit x ml der stärkeren Lösung: ${a} · x + ${b} · (${tot} − x) = ${z} · ${tot} → x = ${tot} · (${z} − ${b}) : (${a} − ${b}) = ${fmt(res, 0)} ml.` };
 });

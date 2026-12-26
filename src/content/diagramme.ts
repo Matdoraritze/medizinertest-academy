@@ -19,9 +19,8 @@ x.gen('spiegel', 1, r => {
   const A: [number, number][] = [[0, 0], [1, peakA], [2, peakA * .75], [3, peakA * .5], [4, peakA * .35], [6, peakA * .15], [8, peakA * .06], [10, 0.3], [12, 0]];
   const B: [number, number][] = [[0, 0], [1, 2], [2, 5], [3, 7], [4, peakB], [6, peakB - .4], [8, 6.4], [10, 5.5], [12, 3]];
   const fig: Figure = { k: 'line', x: { label: 'Zeit nach Einnahme (h)', min: 0, max: 12, ticks: range(0, 12, 2) }, y: { label: 'Plasmakonzentration (mg/l)', min: 0, max: 18, ticks: range(0, 18, 2) }, series: [{ name: 'Präparat A', pts: A }, { name: 'Präparat B', pts: B }] };
-  const [n1, n2] = r.chance(.5) ? ['A', 'B'] : ['A', 'B'];
   return ask(r, `Zwei Präparate enthalten denselben Wirkstoff in gleicher Dosis. Die Abbildung zeigt den Verlauf der Plasmakonzentration nach einmaliger Einnahme. Wirksam ist der Stoff ab ${lo} mg/l, oberhalb von ${hi} mg/l treten Nebenwirkungen auf.`, fig, [
-    tf(r, `Bei Präparat ${n1} sind vorübergehend Nebenwirkungen zu erwarten, bei Präparat ${n2} nicht.`, 'Bei beiden Präparaten sind vorübergehend Nebenwirkungen zu erwarten.', `A erreicht ${peakA} mg/l (über ${hi}), B höchstens ${peakB} mg/l.`),
+    tf(r, 'Bei Präparat A sind vorübergehend Nebenwirkungen zu erwarten, bei Präparat B nicht.', 'Bei beiden Präparaten sind vorübergehend Nebenwirkungen zu erwarten.', `A erreicht ${peakA} mg/l (über ${hi}), B höchstens ${peakB} mg/l.`),
     tf(r, 'Präparat B wirkt länger als Präparat A.', 'Präparat A wirkt länger als Präparat B.', `B liegt von etwa 2 h bis nach 10 h im Bereich ab ${lo} mg/l, A fällt schon zwischen 3 und 5 h darunter.`),
     tf(r, 'Präparat A wirkt schneller als Präparat B.', 'Beide Präparate erreichen ihr Maximum zur selben Zeit.', 'A hat das Maximum nach 1 h, B erst nach 4 h.'),
     ['Eine Stunde nach der Einnahme ist die Konzentration bei A mehr als doppelt so hoch wie bei B.', true, `A: ${peakA} mg/l, B: 2 mg/l.`],
@@ -38,7 +37,7 @@ x.gen('phopt', 1, r => {
     tf(r, `Im Magensaft (pH ≈ 2) ist am ehesten ${acid.n} wirksam.`, `Im Magensaft (pH ≈ 2) ist am ehesten ${bas.n} wirksam.`, `${acid.n} hat sein Maximum bei pH 2, die anderen sind dort praktisch unwirksam.`),
     tf(r, `Bei pH 8 erreichen ${neu.n} und ${bas.n} beide mehr als die Hälfte ihrer maximalen Aktivität.`, `Bei pH 8 ist ${neu.n} unwirksam.`, `Bei pH 8 liegen beide Kurven deutlich über 50 %.`),
     [`${bas.n} setzt bei pH 8,5 mehr Substrat pro Minute um als ${acid.n} bei pH 2.`, false, 'Alle Kurven sind auf ihr **eigenes** Maximum bezogen. Über den absoluten Umsatz sagt das Diagramm nichts.'],
-    tf(r, `Bei keinem der gemessenen pH-Werte erreichen alle drei Enzyme zugleich mehr als 50 % ihrer Aktivität.`, `Bei pH 5 erreichen alle drei Enzyme mehr als 50 % ihrer Aktivität.`, `${acid.n} ist oberhalb von pH 4 kaum noch aktiv, die anderen beiden erst oberhalb von pH 5 bis 7.`),
+    tf(r, `Bei keinem der gemessenen pH-Werte erreichen alle drei Enzyme zugleich mehr als 50 % ihrer Aktivität.`, `Bei pH 5 erreichen alle drei Enzyme mehr als 50 % ihrer Aktivität.`, `${acid.n} liegt nur bis etwa pH 3,5 über 50 %, ${neu.n} erst ab etwa pH 5,2 und ${bas.n} erst ab etwa pH 7,1.`),
   ], 'Achte bei „% des Maximums“ immer darauf, **wessen** Maximum gemeint ist.');
 }, 130);
 
@@ -105,10 +104,10 @@ x.gen('index', 2, r => {
   const a1 = a0 * A[4] / 100, b1 = b0 * B[4] / 100;
   const fig: Figure = { k: 'line', x: { label: 'Jahr', min: 2016, max: 2024, ticks: yrs, fmt: n => String(n) }, y: { label: 'Behandlungen (Index, 2016 = 100)', min: 80, max: 180, ticks: range(80, 180, 20) }, series: [{ name: 'Klinik A', dots: true, pts: yrs.map((y, i) => [y, A[i]]) }, { name: 'Klinik B', dots: true, pts: yrs.map((y, i) => [y, B[i]]) }], note: `Behandlungen im Jahr 2016: Klinik A ${a0}.000 · Klinik B ${b0}.000` };
   return ask(r, 'Die Abbildung zeigt, wie sich die Zahl der Behandlungen in zwei Kliniken entwickelt hat. Der Wert des Jahres 2016 wurde jeweils gleich 100 gesetzt.', fig, [
-    ['Im Jahr 2024 behandelt Klinik A mehr Menschen als Klinik B.', a1 > b1, `A: ${a0}.000 · ${fmt(A[4] / 100)} = ${fmt(a1)}.000; B: ${b0}.000 · ${fmt(B[4] / 100)} = ${fmt(b1)}.000.`],
+    ['Im Jahr 2024 führt Klinik A mehr Behandlungen durch als Klinik B.', a1 > b1, `A: ${a0}.000 · ${fmt(A[4] / 100)} = ${fmt(a1)}.000; B: ${b0}.000 · ${fmt(B[4] / 100)} = ${fmt(b1)}.000.`],
     tf(r, `In Klinik A ist die Zahl der Behandlungen von 2016 bis 2024 um ${A[4] - 100} % gestiegen.`, `In Klinik A ist die Zahl der Behandlungen von 2016 bis 2024 um ${A[4]} % gestiegen.`, `Index ${A[4]} bedeutet **auf** ${A[4]} %, also **um** ${A[4] - 100} %.`),
     ['Die Zahl der **zusätzlichen** Behandlungen von 2016 bis 2024 ist in Klinik A größer als in Klinik B.', a1 - a0 > b1 - b0, `A: + ${fmt(a1 - a0)}.000, B: + ${fmt(b1 - b0)}.000.`],
-    ['Im Jahr 2016 behandelten beide Kliniken gleich viele Menschen.', false, 'Beide starten bei 100, weil das der Bezugswert ist. Die absoluten Zahlen stehen unter der Abbildung.'],
+    ['Im Jahr 2016 führten beide Kliniken gleich viele Behandlungen durch.', false, 'Beide starten bei 100, weil das der Bezugswert ist. Die absoluten Zahlen stehen unter der Abbildung.'],
     tf(r, 'Prozentual wächst Klinik A stärker als Klinik B.', 'Prozentual wächst Klinik B stärker als Klinik A.', `Index 2024: A ${A[4]}, B ${B[4]}.`),
   ], 'Ein Index zeigt nur die **relative** Entwicklung. Für absolute Vergleiche brauchst du die Ausgangswerte.');
 }, 150);
@@ -182,7 +181,7 @@ x.gen('keime', 3, r => {
   const f = 10 ** (2 / g);
   return ask(r, 'Zwei Bakterienkulturen wurden gleich angesetzt. Einer Kultur wurde nach 3 Stunden ein Wirkstoff zugesetzt.', fig, [
     tf(r, 'Der Wirkstoff tötet Bakterien ab und verhindert nicht nur ihre Vermehrung.', 'Der Wirkstoff verhindert nur die Vermehrung, ohne Bakterien abzutöten.', 'Die Keimzahl **sinkt** nach dem Zusatz. Bei reiner Hemmung bliebe sie konstant.'),
-    tf(r, `Ohne Zusatz hat sich die Keimzahl zwischen Stunde 2 und Stunde 4 auf ungefähr das ${fmt(Math.round(f))}-Fache erhöht.`, 'Ohne Zusatz hat sich die Keimzahl zwischen Stunde 2 und Stunde 4 etwa verdoppelt.', `Pro ${fmt(g)} h eine Zehnerpotenz. In 2 h: 10^${fmt(2 / g, 1)}^ ≈ ${fmt(Math.round(f))}.`),
+    tf(r, `Ohne Zusatz hat sich die Keimzahl zwischen Stunde 2 und Stunde 4 auf ungefähr das ${fmt(Math.round(f))}-Fache erhöht.`, 'Ohne Zusatz hat sich die Keimzahl zwischen Stunde 2 und Stunde 4 etwa verdoppelt.', `Pro ${fmt(g)} h eine Zehnerpotenz. In 2 h: 10^${g === 1 ? '2' : '4/3'}^ ${g === 1 ? '=' : '≈'} ${fmt(Math.round(f))}.`),
     ['Ohne Zusatz wächst die Kultur zwischen Stunde 2 und 5 linear, da die Kurve dort eine Gerade ist.', false, 'Eine Gerade auf logarithmischer Achse bedeutet **exponentielles** Wachstum.'],
     tf(r, 'Nach dem Zusatz sinkt die Keimzahl alle zwei Stunden auf ein Zehntel.', 'Nach dem Zusatz sinkt die Keimzahl alle zwei Stunden auf die Hälfte.', 'Pro 2 h geht es eine Zehnerpotenz nach unten.'),
     ['In der ersten Stunde vermehren sich die Bakterien kaum.', true, 'Beide Kurven verlaufen dort waagerecht.'],
@@ -195,7 +194,7 @@ x.gen('km', 3, r => {
   return ask(r, 'In einer Studie erhielten je 200 Personen Therapie A oder B. Dargestellt ist, wie viel Prozent zum jeweiligen Zeitpunkt noch leben. Der Zeitpunkt, zu dem erstmals höchstens die Hälfte noch lebt, heißt mediane Überlebenszeit.', fig, [
     tf(r, 'Die mediane Überlebenszeit beträgt mit Therapie B 16 Monate.', 'Die mediane Überlebenszeit beträgt mit Therapie B 24 Monate.', `B fällt bei 16 Monaten von 56 % auf ${B[4]} % – unter die Hälfte.`),
     tf(r, `Nach 12 Monaten sind in Gruppe B etwa ${200 - 2 * B[3]} Personen verstorben.`, `Nach 12 Monaten sind in Gruppe B etwa ${100 - B[3]} Personen verstorben.`, `${100 - B[3]} % von 200 Personen = ${200 - 2 * B[3]}.`),
-    tf(r, 'Zu jedem dargestellten Zeitpunkt nach Beginn leben in Gruppe A mehr Personen als in Gruppe B.', 'Nach 24 Monaten leben in Gruppe B mehr Personen als in Gruppe A.', 'Kurve A liegt nach dem Start durchgehend über B, beide Gruppen sind gleich groß.'),
+    tf(r, 'Ab Monat 4 leben in Gruppe A durchgehend mehr Personen als in Gruppe B.', 'Nach 24 Monaten leben in Gruppe B mehr Personen als in Gruppe A.', 'Kurve A liegt ab Monat 4 durchgehend über B, beide Gruppen sind gleich groß.'),
     ['Mit Therapie A lebt jede Person mindestens so lange wie mit Therapie B.', false, 'Kurven beschreiben **Gruppen**, nicht einzelne Personen. Auch in A sterben manche früh.'],
     tf(r, 'Zwischen Monat 4 und 8 sterben in Gruppe B doppelt so viele Personen wie in Gruppe A.', 'Zwischen Monat 4 und 8 sterben in beiden Gruppen gleich viele Personen.', 'A: 92 → 84 (8 %), B: 84 → 68 (16 %).'),
   ]);
@@ -217,7 +216,7 @@ x.gen('streu', 1, r => {
 }, 130);
 
 x.gen('vier', 3, r => {
-  const D = r.pick([50, 100, 200]), H = 1000 - D, se = r.pick([80, 90]), fp = r.pick([10, 5]);
+  const D = r.pick([50, 100, 200]), H = 1000 - D, se = r.pick([80, 90]), fp = D === 200 && se === 80 ? 10 : r.pick([10, 5]); // 200/80/5 ergäbe zufällig Sensitivität = Vorhersagewert
   const tp = D * se / 100, fpos = H * fp / 100;
   const fig: Figure = { k: 'table', head: ['', 'krank', 'gesund', 'gesamt'], rows: [['Test positiv', fmt(tp), fmt(fpos), fmt(tp + fpos)], ['Test negativ', fmt(D - tp), fmt(H - fpos), fmt(1000 - tp - fpos)], ['gesamt', fmt(D), fmt(H), '1.000']] };
   const ppv = 100 * tp / (tp + fpos);

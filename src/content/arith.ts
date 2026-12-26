@@ -111,7 +111,7 @@ x.gen('mannstunden', 1, r => {
 x.gen('dazu', 3, r => {
   const [a, T, t1, b] = r.pick([[2, 12, 4, 2], [3, 10, 4, 3], [4, 9, 3, 2], [2, 15, 6, 1], [5, 8, 2, 1]] as const);
   const rest = a * T - a * t1, res = t1 + rest / (a + b);
-  return { q: `${a} Personen würden für eine Inventur ${T} Stunden brauchen. Nach ${t1} Stunden kommen ${b === 1 ? 'eine Person' : b + ' Personen'} hinzu. Wie viele Stunden dauert die Inventur insgesamt?`,
+  return { q: `${a} Personen würden für eine Inventur ${T} Stunden brauchen. Nach ${t1} Stunden ${b === 1 ? 'kommt eine Person' : `kommen ${b} Personen`} hinzu. Wie viele Stunden dauert die Inventur insgesamt?`,
     ...numeric(r, res, [[rest / (a + b), `Das ist nur die Zeit ab dem Hinzukommen – die ersten ${t1} Stunden fehlen.`, 'teilschritt'], [a * T / (a + b), 'So wären alle von Anfang an dabei gewesen.', 'uebersehen'], [a * T / (a + b) + t1, 'Von der Arbeit ist nach den ersten Stunden schon ein Teil erledigt.', 'uebersehen'], [T - b, none, 'linear']] as W[], n0('Stunden')),
     ex: `Gesamtarbeit: ${a} · ${T} = ${a * T}. Erledigt: ${a} · ${t1} = ${a * t1}. Rest: ${rest}, verteilt auf ${a + b} Personen: ${fmt(rest / (a + b), 1)} h. Insgesamt ${t1} + ${fmt(rest / (a + b), 1)} = ${fmt(res, 1)} h.` };
 });
@@ -145,10 +145,10 @@ x.gen('nachfuell', 2, r => {
     ex: `Gelöster Stoff: ${V} · ${fmt(p / 100)} = ${fmt(V * p / 100)}. Endvolumen: ${fmt(V * p / 100)} : ${fmt(q / 100)} = ${fmt(V * p / q)} ml. Zugabe: ${fmt(res)} ml Wasser.` };
 });
 x.gen('alter', 2, r => {
-  const k = r.pick([2, 3, 4]), a = r.pick([5, 6, 8, 10, 12]);
+  const [k, a] = r.pick([[3, 10], [3, 12], [3, 14], [4, 8], [4, 9], [4, 10], [5, 6], [5, 7], [5, 8], [6, 5], [6, 6]] as const);
   const later = r.pick([10, 5, 15]);
   const res = (k * a + later) + (a + later);
-  return { q: `Eine Ärztin ist ${k === 2 ? 'doppelt' : `${k}-mal`} so alt wie ihr Kind. Zusammen sind sie ${(k + 1) * a} Jahre alt. Wie alt sind sie **zusammen** in ${later} Jahren?`,
+  return { q: `Eine Ärztin ist ${k}-mal so alt wie ihr Kind. Zusammen sind sie ${(k + 1) * a} Jahre alt. Wie alt sind sie **zusammen** in ${later} Jahren?`,
     ...numeric(r, res, [[(k + 1) * a + later, 'Beide werden älter – die Jahre zählen doppelt.', 'uebersehen'], [k * a + later, 'Das ist nur das Alter der Ärztin.', 'teilschritt'], [(k + 1) * a * 2, none, 'formel'], [(k + 1) * (a + later), none, 'linear']] as W[], n0('Jahre')),
     ex: `Beide altern um ${later} Jahre: ${(k + 1) * a} + 2 · ${later} = ${res}. Das Verhältnis der Alter wird für die Lösung gar nicht gebraucht.` };
 });

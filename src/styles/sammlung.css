@@ -52,3 +52,18 @@
 .wo-next .alts .alt{padding-inline:4px}
 .port-l .zn{margin-right:3px;color:var(--ink);font-family:var(--hd);font-style:normal;font-weight:750;font-size:1.4rem;font-variant-numeric:tabular-nums}
 .exs-l .ex:not(.full){padding:14px 18px;border-radius:0;background:var(--card)}.exs-l .ex:not(.full):nth-child(2){border-top:0;border-radius:var(--r2) var(--r2) 0 0}.exs-l .ex:last-child{border-radius:0 0 var(--r2) var(--r2)}
+/* Nachtmeer: im dunklen Modus treiben leuchtende Quallen */
+.quallen{display:none}:root[data-mode=dark] .quallen{display:block;position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none}
+.quallen svg{position:absolute;overflow:visible;animation:qualle 11s ease-in-out infinite}.qu-h{fill:#7de8ff;opacity:.14;transform:scale(1.5);transform-origin:20px 18px}.qu-s{fill:#9beeff;fill-opacity:.55;stroke:#d4f9ff;stroke-width:1}.qu-f{fill:none;stroke:#9beeff;stroke-opacity:.6;stroke-width:1.2;stroke-linecap:round}
+.qu0{width:30px;left:68%;top:31%}.qu1{width:19px;left:11%;top:46%;animation-delay:-4s!important;animation-duration:14s!important}.qu2{width:14px;left:58%;top:62%;animation-delay:-7s!important}
+.qu1 .qu-s{fill:#e7a9ff;stroke:#f5d8ff}.qu1 .qu-h{fill:#e7a9ff}.qu1 .qu-f{stroke:#e7a9ff}
+@keyframes qualle{0%,100%{translate:0 8px;scale:1 1}50%{translate:6px -14px;scale:.94 1.06}}
+/* Tageszeit über dem Wasser */
+.air{position:relative;isolation:isolate}.himmel{position:absolute;z-index:-1;pointer-events:none;right:26px;bottom:8px;width:40px;height:40px;border-radius:50%}
+[data-tz=morgen] .air{background:linear-gradient(transparent 30%,#ffd9b8)}[data-tz=morgen] .himmel{background:radial-gradient(circle at 50% 60%,#fff3d0,#ffc56b 60%,#ffa45c);box-shadow:0 0 34px 10px #ffc56b80;bottom:-12px}
+[data-tz=tag] .himmel{background:radial-gradient(circle,#fff8d6,#ffd84d);box-shadow:0 0 30px 8px #ffe27a80;bottom:auto;top:66px}
+[data-tz=abend] .air{background:linear-gradient(transparent 20%,#f8cfd8 62%,#ffbf94)}[data-tz=abend] .himmel{background:radial-gradient(circle,#ffd59a,#ff7a59);box-shadow:0 0 34px 10px #ff9a6b73;bottom:-14px}
+[data-tz=nacht] .air{background:linear-gradient(transparent 20%,#cdd5f0)}[data-tz=nacht] .himmel{width:30px;height:30px;box-shadow:inset -9px 5px 0 0 #8d98c8;bottom:auto;top:66px}
+:root[data-mode=dark] [data-tz=morgen] .air{background:linear-gradient(transparent 20%,#4a2b33)}:root[data-mode=dark] [data-tz=abend] .air{background:linear-gradient(transparent 20%,#46233a)}:root[data-mode=dark] [data-tz=nacht] .air,:root[data-mode=dark] [data-tz=tag] .air{background:none}
+:root[data-mode=dark] [data-tz=nacht] .himmel{box-shadow:inset -9px 5px 0 0 #e8ecff,0 0 20px 2px #aab6ff40}:root[data-mode=dark] :is([data-tz=morgen],[data-tz=abend],[data-tz=tag]) .himmel{opacity:.75}
+.home.eve .himmel{display:none}

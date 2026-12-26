@@ -83,8 +83,10 @@ const ART: Record<WorldId, () => ComponentChildren> = {
 };
 /** Zeichnung einer Welt, füllt ihren Behälter; der Boden bleibt immer sichtbar */
 export function Scene({ w, cls, rays, wide, children }: { w: WorldId; cls?: string; rays?: boolean; wide?: boolean; children?: ComponentChildren }) {
-  return <div class={`sc ${wide ? 'wide' : ''} ${cls ?? ''}`} data-w={w} aria-hidden="true">{wide && <svg class="hills" viewBox="0 0 400 100" preserveAspectRatio="none"><path class="k1" d="M0 100V34C50 10 96 14 150 30s100 22 150-4 80-14 100-8v82Z" /><path class="k2" d="M0 100V62c60-22 110-18 170-6s150 12 230-10v54Z" /><path class="k3" d="M0 100V82c70-14 130-8 200-4s140-10 200-4v26Z" /></svg>}<svg class="art" viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice">{ART[w]()}</svg>{rays && <Rays />}{children}</div>;
+  return <div class={`sc ${wide ? 'wide' : ''} ${cls ?? ''}`} data-w={w} aria-hidden="true">{wide && <Quallen />}{wide && <svg class="hills" viewBox="0 0 400 100" preserveAspectRatio="none"><path class="k1" d="M0 100V34C50 10 96 14 150 30s100 22 150-4 80-14 100-8v82Z" /><path class="k2" d="M0 100V62c60-22 110-18 170-6s150 12 230-10v54Z" /><path class="k3" d="M0 100V82c70-14 130-8 200-4s140-10 200-4v26Z" /></svg>}<svg class="art" viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice">{ART[w]()}</svg>{rays && <Rays />}{children}</div>;
 }
+/** Leuchtende Quallen: nur im Nachtmeer (dunkler Modus) zu sehen */
+const Quallen = () => <span class="quallen">{[0, 1, 2].map(i => <svg key={i} viewBox="0 0 40 60" class={`qu${i}`}><ellipse class="qu-h" cx="20" cy="18" rx="19" ry="17" /><path class="qu-s" d="M4 19C4 8 11 3 20 3s16 5 16 16c-4 4-8-1-12 2s-6-1-10 1-7-3-10-3Z" /><path class="qu-f" d="M9 22q-4 8 0 15t-1 15M17 23q4 9 0 17t2 17M25 23q-4 8 0 16t-1 13M32 21q4 8 0 14t1 11" /></svg>)}</span>;
 /** Lichtbahnen von der Oberfläche, sehr langsam */
 export const Rays = () => <svg class="rays" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M12 0h9L6 100H-16Z" /><path d="M36 0h15L46 100H18Z" /><path d="M64 0h7l19 100H70Z" /><path d="M84 0h13l31 100h-26Z" /></svg>;
 /** Bullauge: runder Blick in eine Welt, der Rand zeigt den Fortschritt */

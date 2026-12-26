@@ -40,12 +40,14 @@ function Notice({ eve, left }: { eve: boolean; left: number }) {
   if (canFeed()) return row('fish', 'Futterzeit bei Lotte', 'Dein Lernen für heute zählt schon', '/aquarium');
   return null;
 }
+/** Das Licht über dem Wasser folgt der Uhrzeit */
+const tageszeit = (h: number) => (h >= 5 && h < 11 ? 'morgen' : h >= 11 && h < 17 ? 'tag' : h >= 17 && h < 22 ? 'abend' : 'nacht');
 export function Home() {
   const { p } = useStore(), { eve, v } = useDay(), day = today(), d = dayOf(day), s = v.steps[v.cur], left = p.exam ? diffDays(day, p.exam) : -1, fresh = p.count.answers === 0, w = eve ? 'see' : s?.area ?? 'see';
   return (
     <div class={`home ${eve ? 'eve' : ''}`}>
-      <section class="dive-hero" data-w={w}>
-        <div class="air"><TopStats /><p class="hi">{hello(new Date().getHours())}{p.name ? `, ${p.name}` : ''}{left > 0 && <small>Noch {left} {left === 1 ? 'Tag' : 'Tage'} bis zum Test</small>}</p></div>
+      <section class="dive-hero" data-w={w} data-tz={tageszeit(new Date().getHours())}>
+        <div class="air"><span class="himmel" aria-hidden="true" /><TopStats /><p class="hi">{hello(new Date().getHours())}{p.name ? `, ${p.name}` : ''}{left > 0 && <small>Noch {left} {left === 1 ? 'Tag' : 'Tage'} bis zum Test</small>}</p></div>
         <div class="sea"><Scene w={w} rays={!eve} wide>{eve ? <span class="moon" /> : <Bubbles n={5} />}</Scene><Waterline />
           {s ? <div class="dh-l"><h1>{s.title}</h1><p class="sub">{s.sub}</p></div> : <div class="dh-l"><h1>{eve ? 'Feierabend' : 'Für heute geschafft'}</h1><p class="sub">{eve ? 'Schlaf festigt, was du heute gelernt hast.' : `${plural(d.n, 'Aufgabe', 'Aufgaben')}, ${fmt(d.xp)} XP`}</p></div>}
           <LiveLotte mood={eve ? 'sleep' : !s ? 'joy' : s.k === 'review' || s.k === 'fallen' ? 'think' : s.k === 'exam' || s.k === 'resume' ? 'focus' : 'happy'} size={172} morph={p.avatar.morph} item={p.avatar.item} />

@@ -1,4 +1,4 @@
-import { reduced } from '../state/settings';
+import { feierStufe, reduced } from '../state/settings';
 
 const mid = (e: Element) => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
 const seen = (e: Element | null | undefined): e is Element => { if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight; };
@@ -17,3 +17,18 @@ export function fly(a: Element | null | undefined, b: Element | null | undefined
     void f.finished.then(done, done); setTimeout(done, delay + ms + 200);
   }
 }
+
+/** Wasserring vom Berührungspunkt über einen Knopf. data-p hält die letzte Stelle („x,y“), sonst zählt die Mitte. */
+export function ripple(el: Element | null | undefined, cls = '') {
+  if (!feierStufe() || document.hidden || !seen(el)) return;
+  const r = el.getBoundingClientRect(), [px, py] = ((el as HTMLElement).dataset.p ?? '').split(',').map(Number), x = px >= 0 ? px : r.width / 2, y = py >= 0 ? py : r.height / 2;
+  const o = document.createElement('i'), b = document.createElement('b'), d = 2 * Math.hypot(Math.max(x, r.width - x), Math.max(y, r.height - y));
+  o.className = `ripple ${cls}`; o.setAttribute('aria-hidden', 'true');
+  o.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;border-radius:${getComputedStyle(el).borderRadius}`;
+  b.style.cssText = `left:${x - d / 2}px;top:${y - d / 2}px;width:${d}px;height:${d}px`; o.append(b); document.body.append(o);
+  const done = () => o.remove();
+  void b.animate([{ transform: 'scale(.04)', opacity: 1 }, { opacity: .7, offset: .6 }, { transform: 'scale(1)', opacity: 0 }], { duration: 640, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'both' }).finished.then(done, done);
+  setTimeout(done, 900);
+}
+/** Merkt sich, wo getippt wurde; bei Tastatur gilt die Mitte */
+export const mark = (e: MouseEvent) => { const el = e.currentTarget as HTMLElement, r = el.getBoundingClientRect(); if (e.detail) el.dataset.p = `${Math.round(e.clientX - r.left)},${Math.round(e.clientY - r.top)}`; else delete el.dataset.p; };

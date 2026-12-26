@@ -16,6 +16,25 @@ const SOUNDS = {
   tick: [[900, 0, .03, .05, 'square']],
   beep: [[960, 0, .08, .13]],
   pearl: [[1175, 0, .35, .07, 'bell'], [1760, .05, .4, .05, 'bell']],
+  /* Belohnungen, jede mit eigenem Klang */
+  wave: [[300, 0, .7, .09, 'sine', 900], [700, 0, .7, .07, 'noise', 2600], [784, .18, .4, .07, 'bell'], [1047, .28, .45, .08, 'bell'], [1319, .38, .8, .08, 'bell']],
+  burst: [[640, 0, .07, .07, 'drop', 260], [520, .06, .07, .06, 'drop', 210], [420, .12, .09, .05, 'drop', 170], [900, 0, .18, .04, 'noise', 300]],
+  dolphin: [[1250, 0, .11, .06, 'sine', 2500], [1500, .13, .14, .06, 'sine', 2900], [520, .34, .2, .06, 'noise', 2400], [420, .5, .18, .07, 'drop', 900]],
+  comeback: [[1500, 0, .09, .13, 'noise', 400], [190, .02, .16, .14, 'triangle', 90], [523, .3, .3, .08, 'bell'], [659, .42, .3, .08, 'bell'], [784, .54, .35, .09, 'bell'], [1175, .68, 1, .1, 'bell']],
+  shell: [[140, 0, .26, .09, 'triangle', 320], [600, .2, .14, .07, 'noise', 1800], [988, .3, .6, .09, 'bell'], [1480, .38, .8, .08, 'bell']],
+  count: [[1320, 0, .09, .05, 'bell']],
+  star: [[180, 0, .1, .2, 'sine', 70], [1400, 0, .05, .07, 'noise', 600], [1047, .03, .5, .09, 'bell']],
+  perfect: [[523, 0, .4, .1, 'bell'], [784, .08, .4, .1, 'bell'], [1047, .16, .45, .11, 'bell'], [1319, .24, .5, .11, 'bell'], [1568, .34, 1.6, .13, 'bell'], [2093, .46, 1.5, .07, 'bell'], [2637, .6, 1.2, .04, 'bell'], [262, 0, 1.6, .07, 'triangle'], [392, .34, 1.4, .06, 'triangle']],
+  goal: [[392, 0, .5, .07, 'sine', 784], [1175, .46, .5, .1, 'bell'], [1568, .56, .8, .08, 'bell']],
+  jubilee: [[98, 0, 2.2, .12, 'sine', 147], [196, .2, 1.9, .07, 'triangle'], [523, .4, .7, .09, 'bell'], [659, .56, .7, .09, 'bell'], [784, .72, .7, .1, 'bell'], [1047, .9, 1.9, .13, 'bell'], [1319, 1.08, 1.7, .08, 'bell'], [220, 1.2, 1.4, .06, 'sine', 440]],
+  thread: [[500, 0, .09, .09, 'drop', 1300], [1568, .09, .5, .08, 'bell'], [2093, .15, .5, .05, 'bell']],
+  world: [[131, 0, 2.6, .09, 'triangle'], [196, .15, 2.4, .07, 'triangle'], [330, .35, 1.6, .08, 'bell'], [392, .55, 1.6, .08, 'bell'], [523, .75, 1.7, .1, 'bell'], [659, .95, 1.8, .1, 'bell'], [360, .6, .14, .06, 'drop', 900], [440, .85, .14, .06, 'drop', 1100], [520, 1.1, .14, .05, 'drop', 1300]],
+  figure: [[110, 0, .24, .26, 'sine', 45], [900, 0, .08, .09, 'noise', 300], [392, .14, .5, .09, 'bell'], [587, .24, .9, .1, 'bell']],
+  card1: [[880, 0, .3, .08, 'bell'], [1319, .09, .6, .08, 'bell']],
+  card2: [[880, 0, .3, .08, 'bell'], [1175, .09, .35, .08, 'bell'], [1760, .18, .9, .09, 'bell']],
+  card3: [[523, 0, .4, .09, 'bell'], [784, .1, .4, .09, 'bell'], [1047, .2, .4, .1, 'bell'], [1568, .3, 1.5, .12, 'bell'], [2093, .42, 1.4, .06, 'bell'], [131, 0, 1.5, .08, 'triangle']],
+  drip: [[700, 0, .08, .05, 'drop', 1700]],
+  splash: [[1800, 0, .3, .06, 'noise', 400], [300, .04, .14, .06, 'drop', 700]],
   /* Atemübung */
   inn: [[196, 0, 1.6, .05, 'sine', 294]],
   out: [[294, 0, 1.9, .05, 'sine', 196]],
@@ -33,16 +52,16 @@ const SOUNDS = {
   dawn: [[131, 0, 3.2, .1, 'triangle'], [196, .1, 3.1, .08, 'triangle'], [262, .3, 1.4, .09, 'bell'], [330, .55, 1.4, .09, 'bell'], [392, .8, 1.5, .1, 'bell'], [523, 1.05, 1.8, .12, 'bell'], [659, 1.3, 2, .11, 'bell'], [1047, 1.6, 2.4, .12, 'bell'], [900, .2, 2.4, .04, 'noise', 4200]],
 } satisfies Record<string, Note[]>;
 export type SoundName = keyof typeof SOUNDS;
-const BUZZ: Partial<Record<SoundName, number | number[]>> = { right: 12, wrong: [18, 40, 18], level: [20, 50, 20, 50, 40], pass: [20, 50, 20, 50, 40], grow: [12, 60, 16, 60, 50], strike: [0, 420, 22], slam: [30, 40, 60], roar: [30, 40, 60], final: [0, 880, 90], lights: [60, 40, 90], lamp: 16, ally: [14, 60, 30], dawn: [20, 80, 20, 80, 60] };
+const BUZZ: Partial<Record<SoundName, number | number[]>> = { comeback: [14, 60, 20], perfect: [20, 40, 20, 40, 60], goal: 24, jubilee: [30, 60, 30, 60, 80], figure: 34, star: 10, right: 12, wrong: [18, 40, 18], level: [20, 50, 20, 50, 40], pass: [20, 50, 20, 50, 40], grow: [12, 60, 16, 60, 50], strike: [0, 420, 22], slam: [30, 40, 60], roar: [30, 40, 60], final: [0, 880, 90], lights: [60, 40, 90], lamp: 16, ally: [14, 60, 30], dawn: [20, 80, 20, 80, 60] };
 /** Pentatonik: Mit jeder richtigen Antwort in Folge klettert der Klang eine Stufe höher. */
 const CLIMB = [0, 2, 4, 7, 9, 12];
-/** Kleine synthetische Klänge, keine Audiodateien nötig. run: Treffer in Folge */
-export function play(name: SoundName, run = 0) {
+/** Kleine synthetische Klänge, keine Audiodateien nötig. run: Treffer in Folge, semi: Halbtöne höher */
+export function play(name: SoundName, run = 0, semi = 0) {
   const s = settings(), b = BUZZ[name];
   if (s.vibrate && b !== undefined && typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(b);
   if (!s.sound) return;
   try {
-    const m = wake(); if (!m) return; const { ctx } = m, t0 = ctx.currentTime + .01, leise = isEvening() ? .5 : 1, up = run > 1 ? 2 ** (CLIMB[Math.min(CLIMB.length - 1, run - 1)] / 12) : 1;
+    const m = wake(); if (!m) return; const { ctx } = m, t0 = ctx.currentTime + .01, leise = isEvening() ? .5 : 1, up = run > 1 ? 2 ** (CLIMB[Math.min(CLIMB.length - 1, run - 1)] / 12) : 1, hi = 2 ** (semi / 12);
     const env = (at: number, len: number, vol: number, wet: boolean, att = .012) => { const g = ctx.createGain(); g.gain.setValueAtTime(0, t0 + at); g.gain.linearRampToValueAtTime(vol * leise, t0 + at + att); g.gain.exponentialRampToValueAtTime(.0001, t0 + at + len); g.connect(m.fx); if (wet) g.connect(m.wet); return g; };
     for (const [f, at, len, vol = .1, type = 'sine', to] of SOUNDS[name] as Note[]) {
       if (type === 'noise') {
@@ -51,7 +70,7 @@ export function play(name: SoundName, run = 0) {
       }
       // Glocke: Grundton plus zwei Obertöne, die schnell verklingen – klingt nach Holzstab statt nach Piepton
       const parts: [number, number, number][] = type === 'bell' ? [[1, 1, 1], [3.93, .28, .3], [9.2, .08, .12]] : [[1, 1, 1]];
-      for (const [k, v, l] of parts) { const o = ctx.createOscillator(); o.type = type === 'bell' || type === 'drop' ? 'sine' : type; const fr = f * (type === 'bell' ? up : 1) * k; if (fr > 15000) continue; o.frequency.setValueAtTime(fr, t0 + at); if (to) o.frequency.exponentialRampToValueAtTime(to, t0 + at + len); o.connect(env(at, len * l, vol * v, type === 'bell' || type === 'drop', type === 'bell' ? .004 : .012)); o.start(t0 + at); o.stop(t0 + at + len * l + .03); }
+      for (const [k, v, l] of parts) { const o = ctx.createOscillator(); o.type = type === 'bell' || type === 'drop' ? 'sine' : type; const fr = f * (type === 'bell' ? up : 1) * hi * k; if (fr > 15000) continue; o.frequency.setValueAtTime(fr, t0 + at); if (to) o.frequency.exponentialRampToValueAtTime(Math.min(15000, to * hi), t0 + at + len); o.connect(env(at, len * l, vol * v, type === 'bell' || type === 'drop', type === 'bell' ? .004 : .012)); o.start(t0 + at); o.stop(t0 + at + len * l + .03); }
     }
   } catch { /* kein Ton möglich */ }
 }

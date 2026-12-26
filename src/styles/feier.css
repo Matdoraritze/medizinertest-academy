@@ -1,0 +1,24 @@
+/* Feiern nach Antworten (components/feier.tsx, lib/fx.ts). Regeln stehen in DESIGN.md */
+.ripple{position:fixed;z-index:16;overflow:hidden;pointer-events:none}.ripple b{position:absolute;border-radius:50%;border:3px solid color-mix(in oklab,var(--c1) 75%,transparent);background:color-mix(in oklab,var(--c1) 14%,transparent)}.ripple.good b{border-color:var(--good-b);background:color-mix(in oklab,var(--good-b) 18%,transparent)}
+.kombo{position:relative;flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 33% 28%,#fff 12%,var(--pearl) 42%,var(--pearl-2) 98%);color:#4a2244;font-family:var(--hd);font-size:1rem;line-height:1;font-variant-numeric:tabular-nums;scale:var(--s,1);animation:kombo .45s var(--spring)}
+@keyframes kombo{from{transform:scale(.55)}}
+.kombo.pop{background:none;animation:none}.kombo.pop b{color:var(--ink2);animation:kombo-weg .5s ease-in forwards}.kombo.pop i{position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4.5px;border-radius:50%;border:2px solid var(--pearl-2);animation:kombo-blase .75s cubic-bezier(.2,.7,.4,1) forwards}
+@keyframes kombo-weg{to{opacity:0;transform:scale(1.6)}}@keyframes kombo-blase{from{transform:rotate(var(--a)) translateY(-6px)}to{transform:rotate(var(--a)) translateY(-30px) scale(1.5);opacity:0}}
+.welle{position:fixed;z-index:15;inset:0;overflow:hidden;pointer-events:none}
+.we-w{position:absolute;left:0;right:0;bottom:0;height:88%;background:linear-gradient(transparent,color-mix(in oklab,var(--w2,#3fb9c4) 26%,transparent) 34%,color-mix(in oklab,var(--w2,#3fb9c4) 40%,transparent));animation:we-w 2s var(--ease) both}
+.w2 .we-w{filter:brightness(1.12)}.w3 .we-w{filter:brightness(1.22) saturate(1.25)}
+@keyframes we-w{0%{transform:translateY(100%);opacity:0}35%{transform:translateY(18%);opacity:1}70%{opacity:1}100%{transform:translateY(0);opacity:0}}
+.we-f{position:absolute;left:0;right:0;top:16%;width:100%;max-width:720px;margin:auto;overflow:visible}.we-1{animation:we-f 1.7s cubic-bezier(.3,.55,.55,.9) both}@keyframes we-f{0%{transform:translateX(-440px);opacity:0}20%,80%{opacity:1}100%{transform:translateX(440px);opacity:0}}
+.we-i{fill:var(--c1);opacity:.85}.we-i circle{fill:var(--bg)}
+.welle.voll .we-w{animation-duration:2.6s}.welle.voll .we-1{animation-duration:2.2s}
+.welle p,.delfin p{position:absolute;left:50%;top:calc(70px + var(--sat));translate:-50%;margin:0;padding:8px 18px;border-radius:var(--r2);background:var(--ink);color:var(--bg);font-family:var(--hd);font-size:1rem;font-weight:640;white-space:nowrap;animation:wp 2s var(--ease) both}
+.welle p b{font-size:1.3rem;margin-right:2px}@keyframes wp{0%{opacity:0;transform:translateY(-10px) scale(.8)}18%,82%{opacity:1;transform:none}100%{opacity:0}}
+.delfin{position:fixed;z-index:15;left:0;right:0;top:calc(92px + var(--sat));height:0;pointer-events:none}.delfin p{top:-22px;animation-duration:1.5s}
+.df-x{position:absolute;left:0;top:64px;animation:df-x 1.35s linear both}.df-y{animation:df-y 1.35s both}@keyframes df-x{from{transform:translateX(-140px)}to{transform:translateX(min(100vw,900px))}}
+@keyframes df-y{0%{transform:translateY(90px) rotate(-42deg);animation-timing-function:cubic-bezier(.2,.7,.5,1)}50%{transform:translateY(-6px) rotate(4deg);animation-timing-function:cubic-bezier(.5,0,.8,.3)}100%{transform:translateY(100px) rotate(46deg)}}
+.df-b{fill:#2f6f8d}.df-u{fill:#cfeaf1}.df-e{fill:#061a22}:root[data-mode=dark] .df-b{fill:#6fb3cc}
+.comeback{display:flex;align-items:center;gap:14px;margin:0 0 14px;padding:10px 16px;border-radius:var(--r2);background:var(--card)}.comeback p{margin:0;line-height:1.4}.comeback b{display:block;font-family:var(--hd);font-size:1.2rem}
+.cb-a{position:relative;flex:none;width:72px;height:72px}.cb-a>span{position:absolute;inset:0}
+.comeback.an .cb-s{animation:cb-s .75s .38s cubic-bezier(.5,0,.8,.4) both}.cb-s.cbs1{clip-path:polygon(0 0,58% 0,40% 55%,0 62%)}.cb-s.cbs2{clip-path:polygon(58% 0,100% 0,100% 64%,40% 55%);--x:18px;--a:38deg}.cb-s.cbs3{clip-path:polygon(0 62%,40% 55%,100% 64%,100% 100%,0 100%);--x:2px;--a:0deg}
+@keyframes cb-s{30%{transform:translate(calc(var(--x,-18px)*.3),-3px) rotate(calc(var(--a,-34deg)*.15))}100%{transform:translate(var(--x,-18px),34px) rotate(var(--a,-34deg));opacity:0}}
+.comeback.an .cb-n{transform-origin:50% 100%;animation:cb-n .7s .95s var(--spring) both}@keyframes cb-n{from{transform:scale(.1);opacity:0}}

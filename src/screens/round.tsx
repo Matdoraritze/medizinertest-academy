@@ -4,6 +4,7 @@ import { useCountdown } from '../components/memo';
 import { Me, PlayBar, Practice, Quit, type Outcome, type Res } from '../components/player';
 import { ResultView } from '../components/result';
 import { inline, Rich } from '../components/rich';
+import { Kombo } from '../components/feier';
 import { DayNext } from '../components/tag';
 import { Btn } from '../components/ui';
 import { skillName } from '../content';
@@ -16,6 +17,7 @@ import { blitzTasks, dailySteps, eveningSteps, freeSteps, reefSteps, reviewSteps
 import { history, topicSteps } from '../core/topics';
 import type { AreaId, Diff, Step } from '../core/types';
 import { fromKey } from '../lib/date';
+import { mark, ripple } from '../lib/fx';
 import { go } from '../lib/router';
 import { play } from '../lib/sound';
 import { dueReviews, hold, record, recentTemplates, roundDone, state, today } from '../state/store';
@@ -80,12 +82,12 @@ function Blitz() {
 function BlitzRun({ again }: { again: () => void }) {
   const ts = useMemo(() => blitzTasks(), []), [i, setI] = useState(0), [pick, setPick] = useState<number | null>(null), [pen, setPen] = useState(0), [end, setEnd] = useState<{ xp: number; record: boolean } | null>(null), [quit, setQuit] = useState(false), res = useRef<Res[]>([]), t0 = useRef(Date.now()), xp = useRef(0), over = useRef(false);
   useEffect(() => { hold(true); return () => hold(false); }, []);
-  const score = res.current.filter(r => r.ok).length;
+  const score = res.current.filter(r => r.ok).length, folge = res.current.length - 1 - res.current.map(r => r.ok).lastIndexOf(false);
   const finish = () => { if (over.current) return; over.current = true; const r = roundDone('blitz', res.current, res.current.filter(x => x.ok).length); hold(false); play('pass'); setEnd({ xp: r.xp, record: r.record }); scrollTo(0, 0); };
   const left = useCountdown(90, !end, finish) - pen;
   useEffect(() => { if (left <= 0) finish(); }, [left]);
   if (end) return <ResultView o={{ results: res.current, share: res.current.length ? score / res.current.length : 0, xp: xp.current }} title={`${score} ${score === 1 ? 'Punkt' : 'Punkte'}`} sub={end.record ? 'Neuer Rekord!' : `Dein Rekord: ${state().p.best.blitz}`} record={end.record} xp={xp.current + end.xp} actions={<><Btn full onClick={again}>Noch einmal</Btn><Btn full kind="ghost" to="/training">Zum Training</Btn></>} />;
   const t = ts[i]; if (!t) { setTimeout(finish); return null; }
   const choose = (c: number) => { if (pick !== null) return; const secs = (Date.now() - t0.current) / 1000, r = record({ task: t, choice: c, secs: Math.max(secs, 5), mode: 'blitz' }); xp.current += r.xp; res.current.push({ task: t, choice: c, ok: r.ok, secs, budget: 15, area: t.area, skill: t.skill, diff: t.diff, points: r.ok ? 1 : 0, of: 1 }); play(r.ok ? 'right' : 'wrong'); if (!r.ok) setPen(pen + 3); setPick(c); setTimeout(() => { t0.current = Date.now(); setPick(null); setI(x => x + 1); }, r.ok ? 380 : 1100); };
-  return <div class="play blitz"><PlayBar h="Blitzrunde" v={Math.max(0, left / 90)} onQuit={() => setQuit(true)}><span class="score" aria-live="polite">{score}</span></PlayBar><main class="play-main" key={i}><div class="q" data-task={t.id}><Rich text={t.stem} cls="stem" />{t.ask && <Rich text={t.ask} cls="ask" />}<div class="opts">{t.options.map((o, k) => <button type="button" key={k} class={`opt ${pick !== null ? (o.ok ? 'ok' : k === pick ? 'no' : 'off') : ''}`} disabled={pick !== null} onClick={() => choose(k)}><span class="ol">{'ABCDE'[k]}</span><span class="ot">{inline(o.t)}</span></button>)}</div></div></main>{quit && <Quit onStay={() => setQuit(false)} onQuit={() => go('/training')} text="Die Punkte dieser Runde verfallen." />}</div>;
+  return <div class="play blitz"><PlayBar h="Blitzrunde" v={Math.max(0, left / 90)} onQuit={() => setQuit(true)}><Kombo n={folge} /><span class="score" aria-live="polite">{score}</span></PlayBar><main class="play-main" key={i}><div class="q" data-task={t.id}><Rich text={t.stem} cls="stem" />{t.ask && <Rich text={t.ask} cls="ask" />}<div class="opts">{t.options.map((o, k) => <button type="button" key={k} class={`opt ${pick !== null ? (o.ok ? 'ok' : k === pick ? 'no' : 'off') : ''}`} disabled={pick !== null} onClick={e => { mark(e); ripple(e.currentTarget); choose(k); }}><span class="ol">{'ABCDE'[k]}</span><span class="ot">{inline(o.t)}</span></button>)}</div></div></main>{quit && <Quit onStay={() => setQuit(false)} onQuit={() => go('/training')} text="Die Punkte dieser Runde verfallen." />}</div>;
 }

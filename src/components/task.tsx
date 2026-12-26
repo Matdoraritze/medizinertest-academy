@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { stepsOf, type Solve } from '../core/steps';
 import type { Task } from '../core/types';
 import { play } from '../lib/sound';
+import { mark, ripple } from '../lib/fx';
 import { Figure, Passage } from './figure';
 import { FilmHint } from './filmhint';
 import { LexHint } from './lex';
@@ -36,7 +37,7 @@ export function TaskView({ task: t, choice, choose, solved, start = 'text', bare
       {zu ?? <div class={`opts ${figs ? 'figs' : short ? 'short' : ''}`} role="radiogroup" aria-label="Antworten">
         {t.options.map((o, i) => {
           const st = solved ? (o.ok ? 'ok' : i === choice ? 'no' : 'off') : i === choice ? 'sel' : '';
-          return <button type="button" key={i} role="radio" aria-checked={i === choice} class={`opt ${st} ${cut?.includes(i) ? 'cut' : ''}`} disabled={solved || !choose || cut?.includes(i)} onClick={() => { play('tap'); choose?.(i); }}>
+          return <button type="button" key={i} role="radio" aria-checked={i === choice} class={`opt ${st} ${cut?.includes(i) ? 'cut' : ''}`} disabled={solved || !choose || cut?.includes(i)} onClick={e => { play('tap'); mark(e); ripple(e.currentTarget); choose?.(i); }}>
             {o.fig ? <><Figure f={o.fig} solved={solved} small /><span class="ol">{o.t}</span></> : <><span class="ol">{solved && o.ok ? <Icon n="check" s={18} w={3} /> : solved && i === choice ? <Icon n="x" s={18} w={3} /> : short ? o.t : L[i]}</span>{!short && <span class="ot">{inline(o.t)}</span>}</>}
             {solved && (o.ok || i === choice) && <span class="sr">{o.ok ? ' – richtig' : ' – deine Antwort, falsch'}</span>}
           </button>;

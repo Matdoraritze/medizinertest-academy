@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { AreaIcon, Icon, Pearl } from '../components/icons';
+import { SoundPick } from '../components/soundpick';
 import { Btn, Head, Seg, Switch } from '../components/ui';
 import { Scene } from '../components/world';
 import { AREA, AREAS } from '../core/areas';
@@ -9,6 +10,7 @@ import type { AreaId } from '../core/types';
 import { fromKey } from '../lib/date';
 import { play } from '../lib/sound';
 import { dueReviews, today, useStore } from '../state/store';
+import { MINS } from './smart';
 
 export function Training() {
   const S = useStore(), { p } = S, due = dueReviews().length, all = S.review.size, d = DAILY[fromKey(today()).getDay()], done = p.dailyDone === today();
@@ -22,7 +24,10 @@ export function Training() {
       <a class="tcard t-rev" href={due ? '#/play/review' : '#/play/wrong'}><Icon n="loop" s={32} /><b>{due ? `${due} fällig` : 'Wiederholen'}</b><small>{due ? 'Fehler auffrischen, bevor sie verblassen' : all ? `Nichts fällig, ${all} gespeicherte Fehler` : 'Hier landen Aufgaben, die du falsch hattest'}</small></a>
       <a class="tcard t-blitz" href="#/play/blitz"><Icon n="bolt" s={32} /><b>Blitzrunde</b><small>90 Sekunden, so viele wie möglich</small>{p.best.blitz > 0 && <span class="tag">Rekord {p.best.blitz}</span>}</a>
     </div>
+    <section class="nowt"><h2>Nach Zeit trainieren</h2><div class="nowt-c">{MINS.map(m => <a key={m} href={`#/play/zeit/${m}`} aria-label={`Runde für ${m} Minuten`} class="tp"><span>{m}<small>min</small></span></a>)}</div></section>
     <div class="alts drills">
+      <a class="alt" href="#/play/stress" data-w="see"><Icon n="sound" s={28} /><span><b>Stresstraining</b><small>Voller Saal, knappe Zeit, ruhiger Kopf</small></span><Icon n="chev" s={18} /></a>
+      <a class="alt" href="#/atmen" data-w="see"><Icon n="wind" s={28} /><span><b>Durchatmen</b><small>Eine Minute gegen den Blackout</small></span><Icon n="chev" s={18} /></a>
       <a class="alt" href="#/tempo" data-w="see"><Icon n="clock" s={28} /><span><b>Tempotraining</b><small>Zeitfresser erkennen und überspringen</small></span><Icon n="chev" s={18} /></a>
       <a class="alt" href="#/kopfrechnen" data-w="see"><Icon n="arith" s={28} /><span><b>Kopfrechnen</b><small>Überschlagen, Brüche, Prozente, Zehnerpotenzen</small></span><Icon n="chev" s={18} /></a>
       <a class="alt" href="#/merken" data-w="see"><Icon n="brain" s={28} /><span><b>Merktechniken</b><small>Gedächtnispalast, Merk-Sprint, Eselsbrücken</small></span><Icon n="chev" s={18} /></a>
@@ -33,5 +38,6 @@ export function Training() {
       {isSolo && <p class="mut sm">{AREA[areas[0]].short} hat eine eigene Einprägephase und läuft deshalb allein.</p>}
       <p class="lab">Schwierigkeit</p><Seg label="Schwierigkeit" opts={[[0, 'Gemischt'], [1, 'Leicht'], [2, 'Mittel'], [3, 'Schwer']]} v={diff} set={setDiff} />
       {!isSolo && <><p class="lab">Aufgaben</p><Seg label="Anzahl" opts={[[5, '5'], [10, '10'], [15, '15'], [20, '20']]} v={n} set={setN} /><div class="row set"><span><b>Mit Uhr</b><small>Zeit pro Aufgabe wie im TMSnat</small></span><Switch label="Mit Uhr" on={timed} set={setTimed} /></div></>}
-      <Btn full disabled={!areas.length} to={areas.length ? `/play/free/${areas.join(',')}/${diff}/${n}/${timed ? 1 : 0}` : undefined}>{areas.length ? 'Training starten' : 'Wähle einen Bereich'}</Btn></section></div>;
+      <Btn full disabled={!areas.length} to={areas.length ? `/play/free/${areas.join(',')}/${diff}/${n}/${timed ? 1 : 0}` : undefined}>{areas.length ? 'Training starten' : 'Wähle einen Bereich'}</Btn></section>
+    <section class="card"><h2>Klangwelt</h2><SoundPick /></section></div>;
 }

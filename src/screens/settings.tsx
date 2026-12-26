@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icon } from '../components/icons';
+import { SoundSettings } from '../components/soundpick';
 import { Btn, Head, Seg, Sheet, Switch } from '../components/ui';
 import { longDate } from '../lib/date';
 import { persistent } from '../lib/db';
@@ -16,10 +17,11 @@ export function Settings() {
   useEffect(() => onSettings(() => re(x => x + 1)), []);
   useEffect(() => { navigator.storage?.persisted?.().then(setStore).catch(() => { }); }, []);
   const imp = async (f?: File) => { if (!f) return; const r = checkBackup(await f.text()); if (r.ok) setCand(r.data); else setMsg({ t: r.why, bad: true }); if (file.current) file.current.value = ''; };
-  const Row = ({ t, d, k }: { t: string; d?: string; k: 'sound' | 'vibrate' | 'timer' | 'sure' }) => <div class="row set"><span><b>{t}</b>{d && <small>{d}</small>}</span><Switch label={t} on={s[k]} set={v => { setSettings({ [k]: v }); play('tap'); }} /></div>;
+  const Row = ({ t, d, k }: { t: string; d?: string; k: 'timer' | 'sure' }) => <div class="row set"><span><b>{t}</b>{d && <small>{d}</small>}</span><Switch label={t} on={s[k]} set={v => { setSettings({ [k]: v }); play('tap'); }} /></div>;
   return <div class="page"><Head title="Einstellungen" back="/profil" />
     <section class="card"><h2>Du</h2><label class="field"><span>Name</span><input value={p.name} maxLength={24} placeholder="Wie soll Lotte dich nennen?" onChange={e => patch({ name: e.currentTarget.value.trim() })} /></label><label class="field"><span>Testtermin</span><input type="date" value={p.exam} onChange={e => patch({ exam: e.currentTarget.value })} /></label><p class="lab">Tagesziel</p><Seg label="Tagesziel" opts={GOALS.map(g => [g[0], <span class="g2">{g[1]}<small>{g[0]} XP</small></span>])} v={p.goal} set={v => patch({ goal: v })} /></section>
-    <section class="card"><h2>Darstellung</h2><p class="lab">Helligkeit</p><Seg label="Helligkeit" opts={[['auto', 'Automatisch'], ['light', 'Hell'], ['dark', 'Dunkel']]} v={s.mode} set={v => setSettings({ mode: v })} /><p class="lab">Schriftgröße</p><Seg label="Schriftgröße" opts={[['normal', 'Normal'], ['gross', 'Größer']]} v={s.size} set={v => setSettings({ size: v })} /><div class="row set"><span><b>Weniger Bewegung</b><small>Schaltet Animationen weitgehend ab</small></span><Switch label="Weniger Bewegung" on={s.motion === 'less'} set={v => setSettings({ motion: v ? 'less' : 'auto' })} /></div><Row t="Töne" k="sound" />{'vibrate' in navigator && <Row t="Vibration" k="vibrate" />}</section>
+    <section class="card"><h2>Darstellung</h2><p class="lab">Helligkeit</p><Seg label="Helligkeit" opts={[['auto', 'Automatisch'], ['light', 'Hell'], ['dark', 'Dunkel']]} v={s.mode} set={v => setSettings({ mode: v })} /><p class="lab">Schriftgröße</p><Seg label="Schriftgröße" opts={[['normal', 'Normal'], ['gross', 'Größer']]} v={s.size} set={v => setSettings({ size: v })} /><div class="row set"><span><b>Weniger Bewegung</b><small>Schaltet Animationen weitgehend ab</small></span><Switch label="Weniger Bewegung" on={s.motion === 'less'} set={v => setSettings({ motion: v ? 'less' : 'auto' })} /></div></section>
+    <SoundSettings />
     <section class="card"><h2>Lernen</h2><Row t="Nach der Sicherheit fragen" d="Beim Üben sagst du, ob du geraten hast. Glückstreffer kommen dann noch einmal." k="sure" /><Row t="Uhr im Lektionstest zeigen" d="Ausgeblendet erscheint sie erst in der letzten Minute" k="timer" /></section>
     <section class="card" id="daten"><h2>Deine Daten</h2><p>Alles bleibt in diesem Browser auf diesem Gerät. Nichts wird übertragen. Löschst du die Websitedaten, ist auch dein Lernstand weg. Lege deshalb ab und zu eine Sicherung an.</p>
       {!persistent && <p class="warn">Dieser Browser erlaubt gerade keine dauerhafte Speicherung (z. B. privater Modus). Dein Lernstand geht beim Schließen verloren.</p>}

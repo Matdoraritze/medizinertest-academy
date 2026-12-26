@@ -4,6 +4,8 @@ import { Icon } from './components/icons';
 import { Lotte } from './components/lotte';
 import { PartyHost } from './components/party';
 import { AREA } from './core/areas';
+import { BILD } from './content/bilder';
+import { FILM, type FilmId } from './core/films';
 import type { AreaId } from './core/types';
 import { lastScroll, runIris } from './lib/iris';
 import { dirOf, usePath, type Dir } from './lib/router';
@@ -13,6 +15,8 @@ import { Aquarium } from './screens/aquarium';
 import { Analysis, Plan } from './screens/analysis';
 import { ExamHub, ExamResult, ExamRun } from './screens/exam';
 import { ExamDay } from './screens/examday';
+import { Bilder, BildScreen } from './screens/bilder';
+import { FilmScreen } from './screens/film';
 import { Home } from './screens/home';
 import { AreaPath, Learn } from './screens/learn';
 import { CalcHub } from './screens/calc';
@@ -21,14 +25,17 @@ import { Bridges, MemoHub } from './screens/merken';
 import { Onboarding } from './screens/onboarding';
 import { Profile, Shop, Trophies } from './screens/profile';
 import { RoundScreen } from './screens/round';
+import { Reef } from './screens/reef';
 import { Settings } from './screens/settings';
+import { Breathe } from './screens/smart';
+import { Woche } from './screens/woche';
 import { TempoHub } from './screens/tempo';
 import { Lexikon, Topics } from './screens/themen';
 import { Training } from './screens/training';
 import { download } from './state/backup';
 import { dueReviews, useStore } from './state/store';
 
-const TABS: [string, string, string, RegExp][] = [['/', 'home', 'Heute', /^\/$/], ['/lernen', 'learn', 'Lernen', /^\/(lernen|themen|lexikon)/], ['/training', 'training', 'Training', /^\/(training|kopfrechnen|tempo|merken)/], ['/exam', 'exam', 'Prüfung', /^\/(exam|pruefungstag)/], ['/profil', 'profile', 'Profil', /^\/(profil|shop|aquarium|trophaeen|analyse|plan|einstellungen)/]];
+const TABS: [string, string, string, RegExp][] = [['/', 'home', 'Heute', /^\/(woche)?$/], ['/lernen', 'learn', 'Lernen', /^\/(lernen|themen|lexikon|film|bilder|riff)/], ['/training', 'training', 'Training', /^\/(training|kopfrechnen|tempo|merken|atmen)/], ['/exam', 'exam', 'Prüfung', /^\/(exam|pruefungstag)/], ['/profil', 'profile', 'Profil', /^\/(profil|shop|aquarium|trophaeen|analyse|plan|einstellungen)/]];
 function route(p: string): [preact.ComponentChildren, boolean, string] {
   const s = p.split('/').slice(1);
   switch (s[0]) {
@@ -50,6 +57,11 @@ function route(p: string): [preact.ComponentChildren, boolean, string] {
     case 'kopfrechnen': return [<CalcHub />, true, 'Kopfrechnen'];
     case 'tempo': return [<TempoHub />, true, 'Tempotraining'];
     case 'merken': return s[1] === 'bruecken' ? [<Bridges />, true, 'Eselsbrücken'] : [<MemoHub />, true, 'Merktechniken'];
+    case 'bilder': return s[1] ? [<BildScreen key={s[1]} id={s[1]} />, true, BILD[s[1]]?.title ?? 'Merkbild'] : [<Bilder />, true, 'Merkbilder'];
+    case 'woche': return [<Woche />, false, 'Wochenrückblick'];
+    case 'atmen': return [<Breathe />, true, 'Durchatmen'];
+    case 'riff': return [<Reef />, true, 'Gedächtnisriff'];
+    case 'film': return [<FilmScreen key={s[1]} id={s[1] as FilmId} />, true, FILM[s[1] as FilmId]?.title ?? 'Film'];
     case 'einstellungen': return [<Settings />, true, 'Einstellungen'];
     default: return [<Gone text="Diese Seite gibt es nicht." to="/" />, true, 'Nicht gefunden'];
   }
@@ -59,7 +71,7 @@ export class Guard extends Component<{ children: preact.ComponentChildren }, { e
   static getDerivedStateFromError(e: Error) { return { e }; }
   render() {
     if (!this.state.e) return this.props.children;
-    unsplash(); return <div class="gone"><Lotte mood="sad" size={140} /><h1>Da ist etwas schiefgelaufen</h1><p>Dein Lernstand ist gespeichert. Lade die Seite neu, um weiterzumachen.</p><button type="button" class="btn b-main" onClick={() => { location.hash = '#/'; location.reload(); }}>Neu laden</button><button type="button" class="link" onClick={() => void download().catch(() => { })}>Lernstand sichern</button><small>{this.state.e.message}</small></div>;
+    unsplash(); return <div class="gone"><Lotte mood="sad" size={140} step={4} /><h1>Da ist etwas schiefgelaufen</h1><p>Dein Lernstand ist gespeichert. Lade die Seite neu, um weiterzumachen.</p><button type="button" class="btn b-main" onClick={() => { location.hash = '#/'; location.reload(); }}>Neu laden</button><button type="button" class="link" onClick={() => void download().catch(() => { })}>Lernstand sichern</button><small>{this.state.e.message}</small></div>;
   }
 }
 export function App() {
@@ -73,7 +85,7 @@ export function App() {
   if (!S.ready) return <div class="boot" />;
   const due = dueReviews().length;
   return <div class={`app ${tabs ? 'tabs' : 'full'}`}>
-    {tabs && <nav class="tabbar" aria-label="Hauptnavigation"><a href="#/" class="logo"><Lotte still size={42} morph={S.p.avatar.morph} /><b>Medizinertest<br />Academy</b></a>{TABS.map(([to, ic, l, re]) => { const on = re.test(p); return <a key={to} href={`#${to}`} class={on ? 'on' : ''} aria-current={on ? 'page' : undefined}><span class="ti"><Icon n={ic} s={26} w={on ? 2.500 : 2} />{to === '/training' && due > 0 && <em>{due > 9 ? '9+' : due}</em>}</span><span>{l}</span></a>; })}</nav>}
+    {tabs && <nav class="tabbar" aria-label="Hauptnavigation"><a href="#/" class="logo"><Lotte still step={4} size={42} morph={S.p.avatar.morph} /><b>Medizinertest<br />Academy</b></a>{TABS.map(([to, ic, l, re]) => { const on = re.test(p); return <a key={to} href={`#${to}`} class={on ? 'on' : ''} aria-current={on ? 'page' : undefined}><span class="ti"><Icon n={ic} s={26} w={on ? 2.500 : 2} />{to === '/training' && due > 0 && <em>{due > 9 ? '9+' : due}</em>}</span><span>{l}</span></a>; })}</nav>}
     <div ref={view$} class={`view ${was.current.dir}`} key={first ? 'onb' : p.split('/').slice(0, 5).join('/')}>{S.error && <p class="warn top-warn" role="alert">{S.error}</p>}{first ? <Onboarding /> : view}</div>
     {!first && <PartyHost />}
     {upd && tabs && <div class="upd"><span>Eine neue Version ist da.</span><button type="button" class="btn b-white small" onClick={applyUpdate}>Aktualisieren</button></div>}

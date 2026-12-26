@@ -8,19 +8,22 @@ import { Btn } from '../components/ui';
 import { skillName } from '../content';
 import { TOPIC } from '../content/natwi/topics';
 import { AREA } from '../core/areas';
-import { masteryNow } from '../core/engine';
+import { fading, masteryNow } from '../core/engine';
 import { DAILY } from '../core/game';
 import { skillKey, type Mode } from '../core/model';
-import { blitzTasks, dailySteps, freeSteps, reviewSteps, skillSteps } from '../core/rounds';
+import { blitzTasks, dailySteps, freeSteps, reefSteps, reviewSteps, skillSteps } from '../core/rounds';
 import { history, topicSteps } from '../core/topics';
 import type { AreaId, Diff, Step } from '../core/types';
 import { fromKey } from '../lib/date';
 import { go } from '../lib/router';
 import { play } from '../lib/sound';
 import { dueReviews, hold, record, recentTemplates, roundDone, state, today } from '../state/store';
+import { BildQuizScreen } from './bilder';
 import { CalcScreen } from './calc';
 import { Gone } from './lesson';
 import { BridgeQuiz, PalaceScreen, SprintScreen } from './merken';
+import { FinaleScreen } from './finale';
+import { PlaceScreen, StressScreen, TimeScreen } from './smart';
 import { TempoScreen } from './tempo';
 
 interface Spec { steps: Step[]; mode: Mode; title: string; sub: string; timed?: boolean; back: string; again?: boolean }
@@ -29,6 +32,7 @@ function spec(kind: string, args: string[]): Spec | string {
   if (kind === 'review') { const s = reviewSteps(dueReviews()); return s.length ? { steps: s, mode: 'review', title: 'Aufgefrischt!', sub: 'Richtig gelöste Aufgaben kommen erst in ein paar Tagen wieder.', back: '/', again: dueReviews().length > s.length } : 'Gerade ist nichts zur Wiederholung fällig. Schau morgen wieder vorbei.'; }
   if (kind === 'wrong') { const all = [...state().review.values()].sort((a, b) => b.wrong - a.wrong || (a.last < b.last ? 1 : -1)), s = reviewSteps(all, 20); return s.length ? { steps: s, mode: 'review', title: 'Fehler aufgearbeitet', sub: `${s.length} von ${all.length} gespeicherten Fehlern`, back: '/training' } : 'Du hast keine offenen Fehler. Stark!'; }
   if (kind === 'skill') { const [a, s] = args as [AreaId, string]; if (!AREA[a]) return 'Dieses Thema gibt es nicht.'; const st = skillSteps(a, s, masteryNow(p.skills[skillKey(a, s)], today()), rec); return st.length ? { steps: st, mode: 'free', title: skillName(a, s), sub: AREA[a].name, back: '/', again: true } : 'Für dieses Thema gibt es keine Einzelaufgaben.'; }
+  if (kind === 'riff') { const f = fading(p, today()), st = reefSteps(f, rec); return st.length ? { steps: st, mode: 'review', title: 'Das Riff leuchtet wieder', sub: 'Aufgefrischte Themen kommen erst nach einer längeren Pause zurück.', back: '/riff', again: f.length > 4 } : 'Gerade verblasst nichts. Dein Riff ist frisch.'; }
   if (kind === 'topic') { const t = TOPIC[args[0]]; return t ? { steps: topicSteps(t, history(state().attempts)), mode: 'free', title: t.title, sub: t.subject, back: '/themen', again: true } : 'Dieses Thema gibt es nicht.'; }
   if (kind === 'daily') { const d = DAILY[fromKey(today()).getDay()]; return { steps: dailySteps(today()), mode: 'daily', title: d.name, sub: p.dailyDone === today() ? 'Die Belohnung gab es heute schon.' : 'Tages-Challenge geschafft!', back: '/' }; }
   if (kind === 'free') { const [as, d, n, t] = args, areas = (as ?? '').split(',').filter(x => AREA[x as AreaId]) as AreaId[]; if (!areas.length) return 'Wähle zuerst einen Bereich.'; return { steps: freeSteps({ areas, diff: +d as 0 | Diff, n: +n || 10 }, rec), mode: 'free', title: 'Freies Training', sub: areas.length > 1 ? `${areas.length} Bereiche gemischt` : AREA[areas[0]].name, timed: t === '1', back: '/training', again: true }; }
@@ -38,6 +42,11 @@ export function RoundScreen({ kind, args }: { kind: string; args: string[] }) {
   if (kind === 'blitz') return <Blitz />;
   if (kind === 'calc') return <CalcScreen kind={args[0]} />;
   if (kind === 'tempo') return <TempoScreen id={args[0]} />;
+  if (kind === 'bild') return <BildQuizScreen id={args[0]} />;
+  if (kind === 'finale') return <FinaleScreen />;
+  if (kind === 'zeit') return <TimeScreen m={args[0]} />;
+  if (kind === 'stress') return <StressScreen n={args[0]} />;
+  if (kind === 'einstufung') return <PlaceScreen id={args[0]} />;
   if (kind === 'palast') return <PalaceScreen kind={args[0]} />;
   if (kind === 'bruecken') return <BridgeQuiz f={args[0]} />;
   if (kind === 'sprint') return <SprintScreen />;

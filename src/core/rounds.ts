@@ -61,6 +61,11 @@ export function repairSteps(a: AreaId, wrong: Task[], l: Lesson, recent: Map<str
   const more = pickTasks(a, { skills: skills.length ? skills : l.skills, diffs: Array<Diff>(Math.max(2, 5 - again.length)).fill(1), avoid: new Set(wrong.map(t => t.tpl)), recent, r });
   return wrap([...more.slice(0, 1), ...again, ...more.slice(1)]);
 }
+/** Riff-Runde: je drei Aufgaben zu den am stärksten verblassten Themen, gemischt */
+export function reefSteps(list: { area: AreaId; skill: string; m: number }[], recent: Map<string, number>): Step[] {
+  const r = new Rng(newSeed()), use = list.filter(c => practisable(c.area) && c.area !== 'text').slice(0, 4), per = use.map(c => pickTasks(c.area, { skills: [c.skill], diffs: c.m < .45 ? [1, 2, 2] : [2, 2, 3], recent, r }));
+  return wrap([0, 1, 2].flatMap(i => per.flatMap(ts => ts.slice(i, i + 1))));
+}
 export interface FreeOpts { areas: AreaId[]; diff: 0 | Diff; n: number }
 export function freeSteps(o: FreeOpts, recent: Map<string, number>): Step[] {
   const r = new Rng(newSeed()), mix: Diff[] = [1, 2, 2, 3];

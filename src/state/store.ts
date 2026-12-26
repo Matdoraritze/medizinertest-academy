@@ -4,6 +4,10 @@ import { getTask, hasTask } from '../core/tasks';
 import { detectTrap, INTERVALS, levelOf, scheduleSkill, updateSkill } from '../core/engine';
 import { DEKO_BY, dekoLock, MEAL_PEARLS, owns, slotsFree } from '../core/tank';
 import { answerXp, BONUS, itemLock, itemOf, MAX_DEFIS, newTrophies, PEARLS, rollFind, type Find, type Trophy } from '../core/game';
+import { dayNum } from '../core/bilder';
+import { growStep, lotteStep } from '../core/grow';
+import { passOf } from '../core/rounds';
+import type { Level } from '../core/smart';
 import { emptyProfile, lessonKey, skillKey, upgrade, type Attempt, type Conf, type Day, type Mode, type Profile, type ReviewItem } from '../core/model';
 import { buildExam, scoreExam, type Exam, type ExamKind } from '../core/exam';
 import type { AreaId, Diff, Lesson, Task, Trap } from '../core/types';
@@ -12,7 +16,7 @@ import * as db from '../lib/db';
 import { newSeed } from '../lib/rng';
 import { applySettings } from './settings';
 
-export type Celebration = { k: 'level'; level: number } | { k: 'trophy'; t: Trophy } | { k: 'streak'; n: number } | { k: 'goal' } | { k: 'find'; find: Find };
+export type Celebration = { k: 'level'; level: number } | { k: 'trophy'; t: Trophy } | { k: 'streak'; n: number } | { k: 'goal' } | { k: 'find'; find: Find } | { k: 'grow'; step: number };
 interface State { ready: boolean; error?: string; p: Profile; days: Map<string, Day>; review: Map<string, ReviewItem>; exams: Exam[]; attempts: Attempt[]; party: Celebration[]; hold: boolean }
 const S: State = { ready: false, p: emptyProfile(dayKey()), days: new Map(), review: new Map(), exams: [], attempts: [], party: [], hold: false };
 const subs = new Set<() => void>();
@@ -39,6 +43,8 @@ export async function load() {
     S.days = new Map(days.map(d => [d.day, d])); S.review = new Map(review.filter(r => hasTask(r.id)).map(r => [r.id, r]));
     S.exams = exams.filter(e => e.finished || e.sections.every(s => s.kind !== 'tasks' || s.ids.every(hasTask))).sort((a, b) => a.started - b.started); S.attempts = attempts.filter(a => AREA[a.area]);
   } catch (e) { S.error = `Dein Lernstand konnte nicht geladen werden: ${(e as Error)?.message ?? e}`; }
+  // Wer schon mit einer früheren Fassung gelernt hat, sieht Lotte gleich in ihrer richtigen Größe
+  if (S.p.rec.lotte === undefined) S.p = { ...S.p, rec: { ...S.p.rec, lotte: growStep(S.p, today()) } };
   checkStreak(); S.ready = true; applySettings(S.p.theme); emit();
 }
 
@@ -80,9 +86,10 @@ function gain(xp: number, pearls = 0) {
   if (before.xp + xp > S.p.best.day) S.p = { ...S.p, best: { ...S.p.best, day: before.xp + xp } };
 }
 function trophies() {
+  const g = growStep(S.p, today()); if (g > lotteStep(S.p)) { S.p = { ...S.p, rec: { ...S.p.rec, lotte: g } }; S.party.push({ k: 'grow', step: g }); }
   for (const t of newTrophies(S.p, today())) { S.p = { ...S.p, trophies: { ...S.p.trophies, [t.id]: today() }, pearls: S.p.pearls + PEARLS.trophy * t.tier }; S.party.push({ k: 'trophy', t }); }
 }
-const BIG = new Set(['level', 'streak', 'find']);
+const BIG = new Set(['level', 'streak', 'find', 'grow']);
 /** Große Feiern zuerst – sie gehören zum Ergebnis. Hinweise am Rand folgen danach. */
 export const nextParty = (): Celebration | undefined => S.party.find(c => BIG.has(c.k)) ?? S.party[0];
 export function dropParty() { const c = nextParty(); S.party = S.party.filter(x => x !== c); emit(); }
@@ -94,14 +101,15 @@ export interface Recorded { ok: boolean; trap?: Trap; xp: number }
 function recordOne(a: Answer, ops: db.Write[], quiet = false): Recorded {
   const { task: t, mode } = a, d = today(), now = a.at ?? Date.now();
   const opt = a.choice === null ? undefined : t.options[a.choice], ok = !!opt?.ok, trap = ok ? undefined : detectTrap(opt, a.secs, t.secs);
-  const test = mode === 'test' || mode === 'exam' || mode === 'check' || mode === 'tempo', xp = a.choice === null ? 0 : answerXp(ok, t.diff, test);
+  const test = mode === 'test' || mode === 'exam' || mode === 'check' || mode === 'tempo' || mode === 'stress' || mode === 'finale', xp = a.choice === null ? 0 : answerXp(ok, t.diff, test);
   const att: Attempt = { at: now, day: d, task: t.id, area: t.area, skill: t.skill, diff: t.diff, ok, secs: Math.round(a.secs * 10) / 10, budget: t.secs, ...(trap ? { trap } : {}), mode, ...(a.conf ? { conf: a.conf } : {}) };
   S.attempts.push(att); ops.push({ s: 'attempts', v: att });
   const k = skillKey(t.area, t.skill), c = S.p.count, h = new Date(now).getHours(), run = ok ? c.run + 1 : 0;
   const tr = trap ? { ...S.p.traps, [trap]: { n: (S.p.traps[trap]?.n ?? 0) + 1, last: d, recent: [...(S.p.traps[trap]?.recent ?? []), now].slice(-40) } } : S.p.traps;
   // Fehler kommen in die Wiederholung (Leitner-Kästen); Merkaufgaben ergeben ohne ihre Liste keinen Sinn
   let repaired = 0;
-  if (!MEMO.includes(t.area)) {
+  // Beim Einstufen ist Nichtwissen kein Fehler, den man auffrischen könnte
+  if (!MEMO.includes(t.area) && mode !== 'ort') {
     const r = S.review.get(t.id);
     // Glückstreffer sind kein Wissen: Sie kommen genauso wieder wie ein Fehler
     if (!ok || a.conf === 1) { const n: ReviewItem = { id: t.id, area: t.area, skill: t.skill, box: 0, due: addDays(d, 1), wrong: (r?.wrong ?? 0) + (ok ? 0 : 1), last: d, ...(ok ? { guess: true } : a.conf === 3 ? { sure: true } : {}) }; S.review.set(t.id, n); ops.push({ s: 'review', v: n }); }
@@ -165,6 +173,12 @@ export function testDone(a: AreaId, l: Lesson, share: number, pass: number, rs: 
   trophies(); save([pOp(), dOp(today())]); emit();
   return { passed, first, stars, xp, pearls, best: better };
 }
+/** Ergebnis eines Einstufungsteils: Lücken merken, übersprungene Lektionen als geschafft führen (ein Stern, ohne Belohnung) */
+export function orient(block: string, lv: Map<string, Level>, skip: { area: AreaId; l: Lesson }[]) {
+  const rec = { ...S.p.rec, [`ort:${block}`]: dayNum(today()) }; lv.forEach((v, k) => { if (v === 'luecke') rec[`luecke:${k}`] = 1; else delete rec[`luecke:${k}`]; });
+  S.p = { ...S.p, rec }; skip.forEach(({ area, l }) => setLesson(lessonKey(area, l.id), { learn: true, passed: true, stars: Math.max(1, lStat(lessonKey(area, l.id)).stars), best: Math.max(passOf(l), lStat(lessonKey(area, l.id)).best), at: today() }));
+  trophies(); save([pOp(), dOp(today())]); emit();
+}
 function applyFind(f: Find) {
   S.p = { ...S.p, count: { ...S.p.count, chests: S.p.count.chests + 1 }, ...(f.kind === 'pearls' ? { pearls: S.p.pearls + f.n, earned: S.p.earned + f.n } : f.kind === 'defi' ? { streak: { ...S.p.streak, defis: Math.min(MAX_DEFIS, S.p.streak.defis + 1) } } : { owned: [...S.p.owned, f.item.id] }) };
 }
@@ -174,6 +188,8 @@ export function roundDone(mode: Mode, rs: Res[], score = 0): { xp: number; pearl
   let xp = 0, pearls = 0, rec = false; const c = { ...S.p.count }, b = { ...S.p.best };
   if (mode === 'review') { xp = BONUS.review; c.reviews++; }
   if (mode === 'daily' && S.p.dailyDone !== today()) { xp = BONUS.daily; pearls = PEARLS.daily; c.daily++; S.p = { ...S.p, dailyDone: today() }; }
+  // Endgegner: score 1 heißt besiegt; die große Belohnung gibt es einmal
+  if (mode === 'finale' && score) { xp = BONUS.boss; pearls = S.p.rec['finale:won'] ? 20 : 100; rec = !S.p.rec['finale:won']; S.p = { ...S.p, rec: { ...S.p.rec, 'finale:won': 1 } }; }
   if (mode === 'blitz') { c.blitz++; if (score > b.blitz) { rec = b.blitz > 0; b.blitz = score; pearls = 5; } }
   S.p = { ...S.p, count: c, best: b }; gain(xp, pearls); reschedule(rs); trophies(); save([pOp(), dOp(today())]); emit(); return { xp, pearls, record: rec };
 }

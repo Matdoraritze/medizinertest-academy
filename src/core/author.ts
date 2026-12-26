@@ -1,4 +1,4 @@
-import type { AreaId, Diff, Draft, Template, Trap } from './types';
+import type { AreaId, Diff, Draft, Mark, Template, Trap } from './types';
 import type { Rng } from '../lib/rng';
 
 type W = string | [string, string?, Trap?];
@@ -36,7 +36,7 @@ function comboName(bits: number, n: number): string {
 }
 const comboRank = (bits: number, n: number) => { let c = 0; for (let i = 0; i < n; i++) c += bits >> i & 1; return c === 0 ? 99 : c * 10 + bits; };
 
-export function statements(r: Rng, q: string, s: [string, boolean, string][], ex: string, more: Partial<Draft> = {}): Draft {
+export function statements(r: Rng, q: string, s: [string, boolean, string, Mark[]?][], ex: string, more: Partial<Draft> = {}): Draft {
   const order = r.shuffle(s), n = order.length;
   const right = order.reduce((b, x, i) => b | (x[1] ? 1 << i : 0), 0);
   // Alternativen bevorzugt aus „fast richtigen“ Kombinationen – die Position der Lösung bleibt dabei zufällig
@@ -57,6 +57,7 @@ export function statements(r: Rng, q: string, s: [string, boolean, string][], ex
     }),
     keep: all.map(b => comboName(b, n)),
     ex: order.map((x, i) => `**${R[i]} – ${x[1] ? 'richtig' : 'falsch'}.** ${x[2]}`).join('\n') + (ex ? `\n\n${ex}` : ''),
+    ...(order.some(x => x[3]?.length) ? { look: { steps: order.map((x, i) => ({ head: R[i], t: x[2], marks: x[3] ?? [], ok: x[1] })), note: ex || undefined } } : {}),
     ...more,
   };
 }

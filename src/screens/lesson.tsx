@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { BossArt } from '../components/bosses';
 import { BossRun } from '../components/bossfight';
+import { Check } from '../components/check';
 import { Figure } from '../components/figure';
 import { Icon, Pearl } from '../components/icons';
 import { Me, PlayBar, Practice, Quit, TestRun, type Outcome } from '../components/player';
@@ -17,7 +18,6 @@ import { lessonKey } from '../core/model';
 import { passOf, practiceSteps, repairSteps, testSecs, testSteps } from '../core/rounds';
 import type { AreaId, LearnCard, Lesson, Step, Task } from '../core/types';
 import { duration, pct } from '../lib/format';
-import { Rng } from '../lib/rng';
 import { go } from '../lib/router';
 import { play } from '../lib/sound';
 import { useSwipe } from '../lib/swipe';
@@ -94,9 +94,4 @@ function Example({ c, ok }: { c: Extract<LearnCard, { k: 'example' }>; ok: () =>
   const [n, set] = useState(0), all = n > c.steps.length;
   return <article class="lc"><span class="tag">Beispiel</span><h1>{inline(c.title)}</h1><div class="exq"><Rich text={c.q} />{c.fig && <Figure f={c.fig} solved={all} />}</div>
     <ol class="exs">{c.steps.slice(0, n).map((s, i) => <li key={i}><Rich text={s} /></li>)}</ol>{all ? <div class="exr"><Icon n="check" w={3} /><Rich text={c.result} /></div> : <Btn full kind="soft" onClick={() => { play('bubble'); set(n + 1); if (n >= c.steps.length) ok(); }}>{n === 0 ? 'Ersten Schritt zeigen' : n < c.steps.length ? 'Nächster Schritt' : 'Ergebnis zeigen'}</Btn>}</article>;
-}
-function Check({ c, ok, seed }: { c: Extract<LearnCard, { k: 'check' }>; ok: () => void; seed: number }) {
-  const o = useMemo(() => new Rng(seed * 131 + 5).shuffle(c.opts.map((t, i) => ({ t, ok: i === c.a }))), [c]), [no, setNo] = useState<number[]>([]), [yes, setYes] = useState(false);
-  return <article class="lc"><span class="tag">Kurz geprüft</span>{c.fig && <Figure f={c.fig} />}<Rich text={c.q} cls="ckq" /><div class="opts">{o.map((x, i) => <button type="button" key={i} class={`opt ${yes && x.ok ? 'ok' : no.includes(i) ? 'no' : yes ? 'off' : ''}`} disabled={yes || no.includes(i)} onClick={() => { if (x.ok) { play('right'); setYes(true); ok(); } else { play('wrong'); setNo([...no, i]); } }}><span class="ol">{yes && x.ok ? <Icon n="check" s={18} w={3} /> : no.includes(i) ? <Icon n="x" s={18} w={3} /> : 'ABCDE'[i]}</span><span class="ot">{inline(x.t)}</span></button>)}</div>
-    {yes ? <div class="exr"><Icon n="check" w={3} /><Rich text={c.ex} /></div> : no.length > 0 && <p class="mut">{no.length > 1 ? 'Geh in Ruhe zurück zur Erklärung und versuche es dann noch einmal.' : 'Noch nicht. Überleg noch einmal, was die letzte Karte gesagt hat.'}</p>}</article>;
 }

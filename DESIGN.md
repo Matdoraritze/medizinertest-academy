@@ -52,8 +52,16 @@ Jede Bewegung hat einen Zweck:
 | Balken und Ringe füllen sich beim Sichtbarwerden | lenkt den Blick auf den Wert |
 | Licht und wenige Blasen im Hintergrund | macht die Szene zum Wasser, sehr langsam, nie hinter Aufgaben |
 | Bosskampf | Höhepunkt eines Pfads, darf laut sein |
+| Erklärfilm | Regler und Grafik laufen gekoppelt, man schiebt die Zeit selbst |
+| Lösungsweg in der Abbildung | jede Markierung erscheint mit dem Satz, der sie erklärt |
+| Koralle verliert Farbe | zeigt Vergessen, ohne zu strafen |
+| Wochenrückblick | läuft von allein weiter, lässt sich anhalten und zurückblättern |
+| Blackout | Dunkelheit ist sein Vorteil: Jeder Treffer macht das Bild heller, am Ende ist er klein |
 
 „Weniger Bewegung“ und die Systemeinstellung schalten alles davon ab. Nichts blockiert: Jede Szene lässt sich mit einem Tipp überspringen.
+
+## Klang
+Alle Klänge entstehen im Browser, es gibt keine Tondateien. Treffer steigen in einer Fünftonreihe, Fehler klingen tief und kurz statt schrill. Kulissen (Tiefe, Riff, Regen) sind aus, bis man sie wählt, und schweigen in jeder Prüfung. Nur im Stresstraining stören Saalgeräusche mit Absicht.
 
 ## Sprache
 Kurz, freundlich, du. Keine Gedankenstrich-Ketten, keine Emojis, keine Werbewörter, keine Etiketten über Überschriften, die nur wiederholen.

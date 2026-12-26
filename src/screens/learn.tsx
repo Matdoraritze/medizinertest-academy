@@ -9,8 +9,9 @@ import { BossArt } from '../components/bosses';
 import { BOSSES } from '../core/boss';
 import { SUBJECT } from '../content/natwi';
 import { AREA, CLASSIC_AREAS, EXAM_AREAS } from '../core/areas';
-import { areaMastery, areaProgress, lessonMins, lessonState, nextLesson } from '../core/engine';
+import { areaMastery, areaProgress, isGap, lessonMins, lessonState, nextLesson } from '../core/engine';
 import { lessonKey } from '../core/model';
+import { BLOCKS, blockDone } from '../core/smart';
 import { passOf } from '../core/rounds';
 import type { Area, AreaId } from '../core/types';
 import { pct } from '../lib/format';
@@ -18,6 +19,7 @@ import { irisMs } from '../lib/iris';
 import { play } from '../lib/sound';
 import { reduced } from '../state/settings';
 import { recentAreas, today, useStore } from '../state/store';
+import { FilmList } from './film';
 import { useNext } from './home';
 
 /** Bullauge eines Bereichs: der Rand zeigt, wie viel vom Pfad geschafft ist */
@@ -29,8 +31,10 @@ export function Learn() {
   const { p } = useStore(), next = useNext().find(x => x.kind === 'lesson' && x.area && AREA[x.area].exam)?.area ?? recentAreas().find(x => AREA[x].exam) ?? 'natwi', a = AREA[next], n = nextLesson(p, a.id), ls = lessonsOf(a.id).length;
   return <div class="page learnp"><Head title="Lernen" sub="Sieben Bereiche, so wie sie der TMSnat ab Mai 2027 prüft" />
     <a class="acard feat" href={`#/lernen/${a.id}`} data-w={a.id} data-grow={a.id}><Scene w={a.id} rays wide /><span class="feat-t"><b>{a.name}</b><small>{n ? `Als Nächstes: ${n.lesson.title}` : 'Pfad geschafft'}</small><Bar v={(n?.i ?? ls) / ls} label={`${a.name}: ${n?.i ?? ls} von ${ls} Lektionen`} /></span></a>
+    {BLOCKS.some(b => !blockDone(p, b.id)) && <a class="alt placel" href="#/play/einstufung" data-w="see"><Icon n="ruler" s={28} /><span><b>{BLOCKS.some(b => blockDone(p, b.id)) ? 'Einstufung fortsetzen' : 'Einstufungstest'}</b><small>{BLOCKS.some(b => blockDone(p, b.id)) ? `${BLOCKS.filter(b => blockDone(p, b.id)).length} von ${BLOCKS.length} Teilen fertig` : 'Lücken finden, Bekanntes überspringen'}</small></span><Icon n="chev" s={18} /></a>}
     <div class="acards">{EXAM_AREAS.filter(x => x !== a).map(x => <AreaPort key={x.id} a={x} />)}</div>
-    <div class="links quick"><a href="#/themen"><Icon n="map" s={28} /><span><b>Themenkarte</b><small>Was sitzt, was fehlt?</small></span><Icon n="chev" s={18} /></a><a href="#/lexikon"><Icon n="book" s={28} /><span><b>Nachschlagen</b><small>Formeln und Begriffe</small></span><Icon n="chev" s={18} /></a></div>
+    <div class="links quick"><a href="#/themen"><Icon n="map" s={28} /><span><b>Themenkarte</b><small>Was sitzt, was fehlt?</small></span><Icon n="chev" s={18} /></a><a href="#/lexikon"><Icon n="book" s={28} /><span><b>Nachschlagen</b><small>Formeln und Begriffe</small></span><Icon n="chev" s={18} /></a><a href="#/bilder"><Icon n="palette" s={28} /><span><b>Merkbilder</b><small>Sechs Szenen statt Listen</small></span><Icon n="chev" s={18} /></a><a href="#/riff"><Icon n="reef" s={28} /><span><b>Gedächtnisriff</b><small>Was verblasst gerade?</small></span><Icon n="chev" s={18} /></a></div>
+    <h2 class="sec">Erklärfilme</h2><p class="mut secp">Für die drei Stellen, an denen die meisten falsch abbiegen. Zum Abspielen und zum Schieben.</p><FilmList />
     <h2 class="sec">Klassik-Module</h2><p class="mut secp">Teile des früheren TMS, die im TMSnat nicht mehr vorkommen. Gut als Gehirntraining, aber für die neue Prüfung nicht nötig. Sie zählen deshalb nicht zum Gesamtfortschritt.</p>
     <div class="acards c4">{CLASSIC_AREAS.map(x => <AreaPort key={x.id} a={x} />)}</div></div>;
 }
@@ -81,7 +85,7 @@ function LessonSheet({ id, i, close }: { id: AreaId; i: number; close: () => voi
   const ph: [string, string, string, boolean, string][] = [['A', 'Lernen', `${l.learn.length} Karten mit Beispielen und Verständnisfragen`, !!st?.learn, 'learn'], ['B', 'Üben', 'Leicht nach schwer, mit Erklärung zu jeder Antwort', !!st?.practice, 'practice'], ['C', 'Abschlusstest', `Mit Zeitlimit, ohne Hilfe. Bestanden ab ${pct(passOf(l))}`, !!st?.passed, 'test']];
   const next = st?.passed ? 'practice' : st?.practice ? 'test' : st?.learn ? 'practice' : 'learn';
   return <Sheet label={l.title} onClose={close}><div class="lsheet" data-w={id}>
-    <span class="tag">{boss ? 'Finale' : `Lektion ${i + 1}`}{s !== 'locked' && `, etwa ${lessonMins(id, l)} min`}</span>{boss && <div class="b-hero sm"><Scene w={id} /><BossArt area={id} size={150} still name={BOSSES[id].name} mood={s === 'passed' ? 'calm' : 'idle'} t={.12} /></div>}<h2>{boss ? BOSSES[id].name : l.title}</h2><p class="mut">{boss ? `${l.title}: ${l.sub}` : l.sub}</p>
+    <span class="tag">{boss ? 'Finale' : `Lektion ${i + 1}`}{s !== 'locked' && `, etwa ${lessonMins(id, l)} min`}</span>{isGap(p, id, l) && <span class="tag gapt">Lücke aus der Einstufung</span>}{boss && <div class="b-hero sm"><Scene w={id} /><BossArt area={id} size={150} still name={BOSSES[id].name} mood={s === 'passed' ? 'calm' : 'idle'} t={.12} /></div>}<h2>{boss ? BOSSES[id].name : l.title}</h2><p class="mut">{boss ? `${l.title}: ${l.sub}` : l.sub}</p>
     {s === 'locked' ? <><div class="lockmsg"><Icon n="lock" /><p>Öffnet sich, sobald du <b>{ls[i - 1].title}</b> bestanden hast.</p></div><Btn full kind="soft" onClick={close}>Alles klar</Btn></>
       : boss ? <><p>{BOSSES[id].story} Aufgaben aus dem ganzen Pfad, mit Zeitlimit und ohne Hilfe. Bestanden ab {pct(passOf(l))}.{st && ` Bisher am besten: ${pct(st.best)}.`}</p><Btn full hue={AREA[id].hue} to={`${base}/test`}>{s === 'passed' ? 'Revanche' : 'Zum Bosskampf'}</Btn></>
         : <><ol class="phases">{ph.map(([c, n, d, ok, k]) => <li key={k} class={ok ? 'ok' : k === next ? 'nx' : ''}><a href={`#${base}/${k}`}><span>{ok ? <Icon n="check" s={18} w={3} /> : c}</span><div><b>{n}</b><small>{d}</small></div><Icon n="chev" s={18} /></a></li>)}</ol>

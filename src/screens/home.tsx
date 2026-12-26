@@ -15,6 +15,8 @@ import { diffDays, fromKey, longDate } from '../lib/date';
 import { pct } from '../lib/format';
 import { play } from '../lib/sound';
 import { canFeed, dayOf, doneExams, dueReviews, openExam, patch, PULSE_MIN, recentAreas, today, useStore } from '../state/store';
+import { weekWaiting } from '../core/week';
+import { MINS } from './smart';
 
 const hello = (h: number) => (h < 5 ? 'Noch wach' : h < 11 ? 'Guten Morgen' : h < 17 ? 'Hallo' : 'Guten Abend');
 export function useNext() {
@@ -27,11 +29,13 @@ export function TopStats() {
 }
 /** Einmalige Übersicht für alle, die schon mit einer früheren Fassung gelernt haben */
 const FRESH: [string, string, string, string][] = [
-  ['map', 'Elf Orte im See', 'Jeder Bereich hat jetzt seine eigene Welt', '/lernen'],
-  ['bolt', 'Bosskämpfe, neu inszeniert', 'Auftritt, Angriff, Wut, letzter Schlag', '/lernen/natwi'],
-  ['brush', 'Drei Designs für deine Perlen', 'Korallenriff, Tiefsee und Polarmeer', '/shop'],
-  ['fish', 'Lotte lebt auf', 'Tipp sie im Aquarium an', '/aquarium'],
-  ['sun', 'Lieber ruhig?', 'Hell, dunkel und weniger Bewegung', '/einstellungen'],
+  ['film', 'Drei Filme zum Selberschieben', 'Dort, wo die meisten Fehler passieren', '/film/steigung'],
+  ['palette', 'Merkbilder', 'Sechs Szenen, in denen jeder Gegenstand für einen Fakt steht', '/bilder'],
+  ['reef', 'Dein Gedächtnisriff', 'Zeigt, was gerade verblasst', '/riff'],
+  ['sprout', 'Lotte wächst mit', 'Vom Ei bis zum ausgewachsenen Axolotl', '/aquarium'],
+  ['ruler', 'Einstufungstest', 'Überspringe, was du sicher kannst', '/play/einstufung'],
+  ['wind', 'Stresstraining', 'Knappe Zeit, voller Saal, ruhiger Atem', '/play/stress'],
+  ['moon', 'Der Endgegner', 'Sieben Akte gegen Blackout', '/play/finale'],
 ];
 function News() {
   const { p } = useStore(), close = () => patch({ rec: { ...p.rec, [NEWS]: 1 } });
@@ -68,13 +72,15 @@ export function Home() {
         <a href="#/profil" class="p3" aria-label={`Lernserie: ${p.streak.cur} Tage${active ? '' : ', heute noch offen'}`}><Ring v={Math.min(1, d.n / PULSE_MIN)} size={92} w={7}><b>{p.streak.cur}</b><small>{p.streak.cur === 1 ? 'Tag' : 'Tage'}</small></Ring><span>Puls</span></a>
       </nav>
 
+      {!fresh && <section class="nowt"><h2>So viel Zeit habe ich</h2><div class="nowt-c">{MINS.map(m => <a key={m} href={`#/play/zeit/${m}`} aria-label={`Runde für ${m} Minuten`} class="tp"><span>{m}<small>min</small></span></a>)}</div></section>}
       {!fresh && !p.rec[NEWS] && <News />}
       {left >= 0 && left <= 14 && <a class="alt feed" href="#/pruefungstag"><Icon n="flag" s={28} /><span><b>{left === 0 ? 'Heute ist dein Test' : left === 1 ? 'Morgen ist dein Test' : `Noch ${left} Tage: Prüfungstag vorbereiten`}</b><small>Checkliste, Zeitplan und Antwortbogen</small></span><Icon n="chev" s={18} /></a>}
+      {weekWaiting(p, S.days, day) && <a class="alt feed wk" href="#/woche"><Icon n="story" s={28} /><span><b>Dein Wochenrückblick</b><small>Was besser wurde und was als Nächstes kommt</small></span><Icon n="chev" s={18} /></a>}
       {canFeed() && <a class="alt feed" href="#/aquarium"><Icon n="fish" s={28} /><span><b>Futterzeit bei Lotte</b><small>Dein Lernen für heute zählt schon</small></span><Icon n="chev" s={18} /></a>}
 
       {!wide && <button type="button" class="moreb" aria-expanded={open} aria-controls="mehr" onClick={toggle}>{open ? 'Weniger zeigen' : 'Mehr zeigen'}<Icon n="down" s={20} /></button>}
       {all && <div class="rest" id="mehr">
-        {more.length > 0 && <section class="r-alt"><h2 class="sec">Oder lieber</h2><ul class="alts">{more.map(m => <li key={m.to}><a class="alt" href={`#${m.to}`} data-w={m.area ?? 'see'}>{m.area ? <AreaIcon a={m.area} s={28} /> : <Icon n={m.kind === 'review' ? 'loop' : m.kind === 'daily' ? 'calendar' : 'clipboard'} s={28} />}<span><b>{m.title}</b><small>{m.kind === 'daily' ? daily.name : m.sub}</small></span><span class="mins">{m.mins} min</span></a></li>)}</ul></section>}
+        {more.length > 0 && <section class="r-alt"><h2 class="sec">Oder lieber</h2><ul class="alts">{more.map(m => <li key={m.to}><a class="alt" href={`#${m.to}`} data-w={m.area ?? 'see'}>{m.area ? <AreaIcon a={m.area} s={28} /> : <Icon n={m.kind === 'review' ? 'loop' : m.kind === 'riff' ? 'reef' : m.kind === 'finale' ? 'moon' : m.kind === 'daily' ? 'calendar' : 'clipboard'} s={28} />}<span><b>{m.title}</b><small>{m.kind === 'daily' ? daily.name : m.sub}</small></span><span class="mins">{m.mins} min</span></a></li>)}</ul></section>}
 
         <section class="card depth"><div class="row"><h2>Wie tief bist du?</h2><b><Count to={Math.round(prog * 100)} suf=" %" /></b></div><p class="mut">Jede Säule ist ein Prüfungsbereich, so breit wie sein Anteil am Test.</p>
           <div class="cols">{EXAM_AREAS.map((x, i) => { const q = areaProgress(p, x.id); return <a key={x.id} href={`#/lernen/${x.id}`} class="col" data-w={x.id} style={{ flexGrow: Math.sqrt(x.n) }} aria-label={`${x.name}: ${pct(q)}`}><Grow v={Math.max(.03, q)} i={i} axis="y" /><AreaIcon a={x.id} s={22} /></a>; })}</div>

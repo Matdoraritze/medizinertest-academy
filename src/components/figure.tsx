@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import type { Figure as Fig } from '../core/types';
+import type { Figure as Fig, LookStep } from '../core/types';
 import { blobFill, makeBlob, polyPath } from '../lib/blob';
 import { alter, CROP, drawScene, makeScene } from '../lib/pattern';
 import { drawTubes, makeTubes, project, type TubeColors, type V3 } from '../lib/tube';
@@ -61,7 +61,7 @@ function Pedigree() {
   return <figure class="ped"><svg class="draw" viewBox="0 0 320 180" role="img" aria-label="Stammbaum: Beide Eltern gesund, eine Tochter betroffen, zwei weitere Kinder gesund"><path class="w" d="M123 40H197M160 40V88M70 88H250M70 88V113M160 88V113M250 88V113" />{M(110, 40, false, '1')}{W(210, 40, false, '2')}{M(70, 126, false, '3')}{W(160, 127, true, '4')}{W(250, 127, false, '5')}</svg><figcaption>□ Mann · ○ Frau · gefüllt = betroffen</figcaption></figure>;
 }
 export function Passage({ f }: { f: Extract<Fig, { k: 'passage' }> }) { return <article class="passage"><h2>{f.title}</h2><Rich text={f.body} /></article>; }
-type FigP = { f: Fig; solved?: boolean; spots?: { x: number; y: number }[]; small?: boolean; big?: number };
+type FigP = { f: Fig; solved?: boolean; spots?: { x: number; y: number }[]; small?: boolean; big?: number; look?: LookStep; lk?: number };
 const ZOOM = new Set(['line', 'bar', 'scatter', 'table', 'draw', 'tube', 'pattern']);
 /** Abbildung mit Lupe: Auf dem Telefon lassen sich Diagramme, Tabellen und Zeichnungen bildschirmfüllend ansehen. */
 export function Figure(p: FigP) {
@@ -74,10 +74,10 @@ function Zoom({ p, close }: { p: FigP; close: () => void }) {
   useEffect(() => { const old = document.activeElement as HTMLElement | null; box.current?.focus(); const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } }; addEventListener('keydown', k, true); document.body.classList.add('locked'); return () => { removeEventListener('keydown', k, true); document.body.classList.remove('locked'); old?.focus?.(); }; }, []);
   return <div class="zoom" role="dialog" aria-modal="true" aria-label="Vergrößerte Abbildung" tabIndex={-1} ref={box}><div class="zoom-h"><Seg label="Größe" opts={[[1, 'Normal'], [1.5, 'Groß'], [2, 'Sehr groß']]} v={z} set={set} /><button type="button" class="round" aria-label="Schließen" onClick={close}><Icon n="x" /></button></div><div class="zoom-b"><div style={{ width: `${z * 100}%` }}><Draw key={z} {...p} big={z} /></div></div></div>;
 }
-function Draw({ f, solved, spots, small, big }: FigP) {
+export function Draw({ f, solved, spots, small, big, look, lk }: FigP) {
   switch (f.k) {
-    case 'line': case 'bar': case 'scatter': return <Chart f={f} h={small ? 200 : big ? Math.max(260, Math.min(innerHeight - 220, 230 * big)) : 260} />;
-    case 'table': return <figure class="tbl">{f.title && <figcaption>{inline(f.title)}</figcaption>}<div class="tbl-s" tabIndex={0} role="region" aria-label={f.title ?? 'Tabelle'}><table><thead><tr>{f.head.map((h, i) => <th key={i} scope="col">{inline(h)}</th>)}</tr></thead><tbody>{f.rows.map((r, i) => <tr key={i}>{r.map((c, j) => j ? <td key={j}>{inline(c)}</td> : <th key={j} scope="row">{inline(c)}</th>)}</tr>)}</tbody></table></div>{f.note && <p class="note"><T t={f.note} /></p>}</figure>;
+    case 'line': case 'bar': case 'scatter': return <Chart f={f} look={look} lk={lk} h={small ? 200 : look ? 232 : big ? Math.max(260, Math.min(innerHeight - 220, 230 * big)) : 260} />;
+    case 'table': return <figure class={`tbl ${look ? `lkt ${look.trap || look.ok === false ? 'tr' : ''}` : ''}`}>{f.title && <figcaption>{inline(f.title)}</figcaption>}<div class="tbl-s" tabIndex={0} role="region" aria-label={f.title ?? 'Tabelle'}><table><thead><tr>{f.head.map((h, i) => <th key={i} scope="col">{inline(h)}</th>)}</tr></thead><tbody>{f.rows.map((r, i) => <tr key={i}>{r.map((c, j) => { const hit = look?.marks.some(m => m.m === 'cell' && m.r === i && m.c === j) ? 'hit' : undefined; return j ? <td key={j} class={hit}>{inline(c)}</td> : <th key={j} scope="row" class={hit}>{inline(c)}</th>; })}</tr>)}</tbody></table></div>{f.note && <p class="note"><T t={f.note} /></p>}</figure>;
     case 'passage': return <Passage f={f} />;
     case 'pattern': return <Pattern f={f} solved={solved} spots={spots} big={!!big} />;
     case 'tube': return <Tube f={f} big={!!big} />;

@@ -10,9 +10,13 @@ Spielerische Vorbereitung auf den TMSnat, den Nachfolger des TMS ab Mai 2027. Di
 - Jede Lektion in drei Phasen: Lernen, Üben mit Erklärung zu jeder Antwort, Abschlusstest auf Zeit. Erst das Bestehen öffnet die nächste Lektion.
 - Naturwissenschaften nach dem HAM-Nat-Themenkatalog, mit Themenkarte, bedienbaren Grafiken und Nachschlagewerk
 - Selbsteinschätzung bei jeder Antwort (sicher, unsicher, geraten) und Lösungswege, die sich Schritt für Schritt aufdecken lassen
-- Trainer für Tempo, Kopfrechnen und Merktechniken
-- Ein inszenierter Bosskampf mit eigener Spielregel und eigenen Angriffen am Ende jedes Pfads, dazu Lottes Aquarium, das mit dem Lernstand wächst
-- Elf gezeichnete Unterwasserwelten, hell und dunkel, sieben Designs; „Weniger Bewegung“ schaltet alle Animationen ab
+- Lösungsweg direkt in der Abbildung: Nach dem Prüfen zeigen Kurven, Tabellen und Schlauchfiguren, wo man hätte ablesen müssen
+- Drei Erklärfilme zum Schieben an den Stellen mit den häufigsten Fehlern, dazu sechs Merkbilder mit Abfrage
+- Einstufungstest, der Sicheres überspringt und Lücken nach vorn holt; „So viel Zeit habe ich“ stellt die passende Runde zusammen
+- Trainer für Tempo, Kopfrechnen und Merktechniken, Stresstraining mit Saalgeräuschen und Atempause
+- Gedächtnisriff: Jede Koralle ist ein Thema und verliert Farbe, wenn es verblasst. Wochenrückblick als kurze Bildergeschichte
+- Ein inszenierter Bosskampf mit eigener Spielregel und eigenen Angriffen am Ende jedes Pfads, dazu „Blackout“, der Endgegner aus allen sieben Bereichen, und Lotte, die vom Ei bis zum ausgewachsenen Axolotl mitwächst
+- Elf gezeichnete Unterwasserwelten, hell und dunkel, sieben Designs, drei ruhige Klangkulissen; „Weniger Bewegung“ schaltet alle Animationen ab
 - Prüfungstag: Checkliste, Zeitplan, Pausenplan und Antwortbogen als PDF zum Ausdrucken
 - Simulationen nach der veröffentlichten TMSnat-Planung (Stand 26.06.2026), einzelne Untertests, Auswertung und Vergleich
 - Wiederholung mit wachsenden Abständen, Fehleranalyse, regelbasierter Coach, Lernplan bis zum Testtag
@@ -40,7 +44,7 @@ Gegen die veröffentlichte Seite: `MTA_URL=https://matdoraritze.github.io/medizi
 
 ## Gestaltung
 
-`DESIGN.md` hält Idee, Farben, Schrift, Flächen und Bewegung fest. `docs/UPDATE-3.md` enthält Auftrag, Plan, Messwerte und das Abnahmeprotokoll.
+`DESIGN.md` hält Idee, Farben, Schrift, Flächen und Bewegung fest. `docs/UPDATE-3.md` und `docs/UPDATE-4.md` enthalten Auftrag, Plan, Messwerte und das Abnahmeprotokoll.
 
 ## Aufbau
 

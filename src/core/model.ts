@@ -28,7 +28,7 @@ export interface Profile {
 /** 1 = geraten, 2 = unsicher, 3 = sicher */
 export type Conf = 1 | 2 | 3;
 export interface Attempt { id?: number; at: number; day: string; task: string; area: AreaId; skill: string; diff: Diff; ok: boolean; secs: number; budget: number; trap?: Trap; mode: Mode; conf?: Conf }
-export type Mode = 'lesson' | 'test' | 'review' | 'free' | 'blitz' | 'daily' | 'exam' | 'check' | 'tempo';
+export type Mode = 'lesson' | 'test' | 'review' | 'free' | 'blitz' | 'daily' | 'exam' | 'check' | 'tempo' | 'zeit' | 'stress' | 'ort' | 'finale';
 export interface ReviewItem { id: string; area: AreaId; skill: string; box: number; due: string; wrong: number; last: string; /** richtig, aber geraten */ guess?: boolean; /** falsch, obwohl sicher */ sure?: boolean }
 export interface Day { day: string; xp: number; n: number; ok: number; secs: number; lessons: number }
 
@@ -48,5 +48,5 @@ export function upgrade(p: Partial<Profile>, day: string): Profile {
 }
 export const lessonKey = (a: AreaId, id: string) => `${a}/${id}`;
 export const skillKey = (a: AreaId, s: string) => `${a}/${s}`;
-/** Merker in `rec`: Die Übersicht zu Version 2 wurde gesehen. */
-export const NEWS = 'neu:3';
+/** Merker in `rec`: Die Übersicht zu Version 4 wurde gesehen. */
+export const NEWS = 'neu:4';

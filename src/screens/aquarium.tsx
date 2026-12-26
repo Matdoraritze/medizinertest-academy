@@ -7,6 +7,7 @@ import { inline } from '../components/rich';
 import { Bar, Btn, Bubbles, Head, px, useWidth } from '../components/ui';
 import { BRIDGES } from '../content/merken';
 import { AREAS } from '../core/areas';
+import { GROW, growNext, lotteStep } from '../core/grow';
 import { BOSSES } from '../core/boss';
 import { isPassed } from '../core/engine';
 import { clampAt, DEKO, dekoLock, GUEST, guests, MEAL_PEARLS, owns, placed, posOf, slotsFree, stageOf, STAGES, type Deko, type Zone } from '../core/tank';
@@ -36,6 +37,12 @@ export function Tank({ edit, onTap, meal = 0, mini }: { edit?: boolean; onTap?: 
         <span class="drift" style={{ animationDelay: `${-i * 1.7}s` }}>{t.key === 'lotte' ? <Lotte size={s} morph={p.avatar.morph} item={p.avatar.item} mood={meal ? 'wow' : 'happy'} still={mini} /> : t.boss ? <BossArt area={t.boss} mood="calm" t={t.boss === 'quanti' ? .3 : 1} size={s} still={mini} patches={Array(10).fill(true)} /> : <DekoArt id={t.key} size={s} />}</span></Tag>; })}
     {meal > 0 && <div class="pellets" key={meal} aria-hidden="true">{Array.from({ length: 9 }, (_, i) => <i key={i} style={{ left: `${36 + (i * 37) % 30}%`, animationDelay: `${(i * 53 % 60) / 100}s` }} />)}</div>}
   </div>;
+}
+/** Lottes Weg vom Ei zum ausgewachsenen Axolotl. Was noch kommt, ist nur als Schatten zu sehen. */
+export function Growth() {
+  const { p } = useStore(), at = lotteStep(p), nx = growNext(p, today());
+  return <section class="card growth"><h2>Lottes Entwicklung</h2><ol>{GROW.map((g, i) => <li key={g.name} class={i === at ? 'now' : i < at ? 'past' : 'later'} aria-current={i === at ? 'step' : undefined}><Lotte still step={i} size={58} morph={p.avatar.morph} /><small>{i > at ? <span class="sr">{g.name}, noch nicht erreicht</span> : g.name}</small></li>)}</ol>
+    <p>{GROW[at].text}</p>{nx ? <><Bar v={nx.v / nx.need} label="Weg zur nächsten Entwicklungsstufe" /><p class="mut">{at === 0 ? 'Bestehe deine erste Lektion, dann schlüpft sie.' : `Sicheres Können: ${fmt(Math.round(nx.v * 1000) / 10)} % vom Prüfungsstoff. Ab ${fmt(nx.need * 100)} % wächst sie weiter.`}</p></> : <p class="mut">Größer wird sie nicht mehr. Halte dein Können frisch, dann bleibt sie munter.</p>}</section>;
 }
 /** Hintergrund, der mit jeder Ausbaustufe reicher wird */
 function Scene({ st, rays, glow }: { st: number; rays: boolean; glow: boolean }) {
@@ -74,6 +81,7 @@ export function Aquarium() {
       : hungry ? <><h2>Futterzeit</h2><p>Du hast heute schon gelernt. Lotte freut sich auf ihr Futter.</p><Btn onClick={give}>Füttern</Btn></>
         : fed ? <><h2>Lotte ist satt</h2><p>Morgen gibt es wieder Futter. Tippe Lotte an, dann verrät sie dir eine Eselsbrücke.</p></>
           : <><h2>Noch {open} {open === 1 ? 'Aufgabe' : 'Aufgaben'} bis zum Futter</h2><p>Tippe Lotte an, dann verrät sie dir eine Eselsbrücke.</p><Btn small kind="soft" to={next.to}>{next.title}</Btn></>}</section>
+    <Growth />
     {nx && <section class="card t-grow"><div class="row"><h2>Nächste Stufe: {nx.name}</h2><b>{p.count.lessons} / {nx.from}</b></div><Bar v={(p.count.lessons - S.from) / (nx.from - S.from)} label="Weg zur nächsten Stufe" /><p class="mut">Noch {nx.from - p.count.lessons} bestandene {nx.from - p.count.lessons === 1 ? 'Lektion' : 'Lektionen'}, dann wird das Becken größer und bekommt {nx.slots - S.slots} weitere Plätze.</p></section>}
     <h2 class="sec">Mitbewohner</h2><p class="mut secp">Wer besiegt ist, zieht ein.</p>
     <ul class="mates">{AREAS.map(a => { const won = isPassed(p, a.id, 'boss'), out = p.tank.off.includes(`boss-${a.id}`); return <li key={a.id} class={won ? (out ? 'out' : 'in') : 'lk'}><a href={won ? undefined : `#/lernen/${a.id}`} role={won ? 'button' : undefined} tabIndex={0} onClick={() => { if (won) flip(`boss-${a.id}`); }} onKeyDown={e => { if (won && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); flip(`boss-${a.id}`); } }} aria-label={won ? `${BOSSES[a.id].name} ${out ? 'einsetzen' : 'herausnehmen'}` : `Unbekannt, wartet im Pfad ${a.name}`}><BossArt area={a.id} mood="calm" t={a.id === 'quanti' ? .3 : 1} size={74} still patches={Array(10).fill(true)} /><b>{won ? BOSSES[a.id].name : '???'}</b><small>{won ? (out ? 'zu Besuch weg' : 'wohnt hier') : a.short}</small></a></li>; })}</ul>

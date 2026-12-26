@@ -1,13 +1,15 @@
 import type { ComponentChildren } from 'preact';
 import { useMemo, useRef, useState } from 'preact/hooks';
 import type { TubeView } from '../core/types';
-import { fix, fmt } from '../lib/format';
+import { fmt } from '../lib/format';
 import { play } from '../lib/sound';
 import { drawTubes, makeTubes, type V3 } from '../lib/tube';
 import { Chart } from './chart';
 import { Canvas, LensFig, TUBE } from './figure';
 import { inline } from './rich';
 import { Seg, useWidth } from './ui';
+import type { FilmId } from '../core/films';
+import { Film } from './film';
 import { WIDGETS_2 } from './widgets-2';
 import { Bars, Out, Slider } from './wkit';
 
@@ -37,20 +39,6 @@ function Ph() {
   const [p, sp] = useState(7), ex: Record<number, string> = { 1: 'Magensaft', 2: 'Zitronensaft', 3: 'Essig', 4: 'Tomate', 5: 'Kaffee, schwarz', 6: 'Harn (typisch)', 7: 'reines Wasser, Blut liegt bei 7,4', 8: 'Darmsaft', 9: 'Seifenlauge', 10: 'Seifenlauge', 11: 'Ammoniaklösung', 12: 'Bleichlauge', 13: 'Natronlauge' };
   return <><Slider label="pH-Wert" v={p} set={sp} min={1} max={13} /><div class="phs" style={{ '--p': `${(p - 1) / 12 * 100}%` } as Record<string, string>}><i /></div><Out big={p === 7 ? 'neutral' : p < 7 ? 'sauer' : 'basisch'}>{inline(`c(H^+^) = 10^−${p}^ mol/l – ${p === 7 ? 'gleich viele H^+^ wie OH^−^' : `**${fmt(10 ** Math.abs(7 - p))}-mal** ${p < 7 ? 'mehr' : 'weniger'} H^+^ als neutral`}. Beispiel: ${ex[p]}.`)}</Out></>;
 }
-const Chrom = ({ x, y, c, two, s = 1 }: { x: number; y: number; c: string; two: boolean; s?: number }) => <g transform={`translate(${x} ${y}) scale(${s})`} stroke={c} stroke-width="6" stroke-linecap="round" fill="none">{two ? <path d="M-6-14Q2 0-6 14M6-14Q-2 0 6 14" /> : <path d="M0-14Q4 0 0 14" />}</g>;
-const PH: { n: string; chr: string; chd: string; t: string; cells: [number, number, 'a' | 'b' | 'ab', boolean][] }[] = [
-  { n: 'Vor der Verdopplung', chr: '46 (2n)', chd: '46', t: 'Jedes Chromosom besteht aus **einem** Chromatid. Hier gezeichnet: ein Paar.', cells: [[150, 60, 'ab', false]] },
-  { n: 'Nach der S-Phase', chr: '46 (2n)', chd: '92', t: 'Die DNA ist verdoppelt. Die Zahl der **Chromosomen** bleibt gleich – gezählt werden Zentromere.', cells: [[150, 60, 'ab', true]] },
-  { n: 'Nach Meiose I', chr: '23 (n)', chd: '46', t: 'Die **homologen** Chromosomen wurden getrennt: Reduktionsteilung.', cells: [[90, 60, 'a', true], [210, 60, 'b', true]] },
-  { n: 'Nach Meiose II', chr: '23 (n)', chd: '23', t: 'Jetzt trennen sich die **Schwesterchromatiden** – wie in einer Mitose. Vier haploide Zellen.', cells: [[45, 60, 'a', false], [115, 60, 'a', false], [185, 60, 'b', false], [255, 60, 'b', false]] },
-  { n: 'Zum Vergleich: Mitose', chr: '46 (2n)', chd: '46', t: 'Hier trennen sich sofort die Schwesterchromatiden. Zwei identische **diploide** Zellen.', cells: [[90, 60, 'ab', false], [210, 60, 'ab', false]] },
-];
-function Meiosis() {
-  const [i, si] = useState(0), p = PH[i];
-  return <><div class="wstep"><button type="button" class="btn b-soft small" disabled={!i} onClick={() => si(i - 1)}>Zurück</button><b>{p.n}</b><button type="button" class="btn b-soft small" disabled={i === PH.length - 1} onClick={() => si(i + 1)}>Weiter</button></div>
-    <svg class="draw" viewBox="0 0 300 120" role="img" aria-label={p.n}>{p.cells.map(([x, y, k, two], j) => <g key={j}><circle cx={x} cy={y} r={p.cells.length === 4 ? 31 : p.cells.length === 2 ? 42 : 50} class="cell" />{k !== 'b' && <Chrom x={k === 'ab' ? x - 17 : x} y={y} c="var(--c1)" two={two} />}{k !== 'a' && <Chrom x={k === 'ab' ? x + 17 : x} y={y} c="var(--c2)" two={two} />}</g>)}</svg>
-    <div class="two-n"><div><b>{p.chr}</b><small>Chromosomen je Zelle</small></div><div><b>{p.chd}</b><small>Chromatiden je Zelle</small></div></div><Out>{inline(p.t)}</Out></>;
-}
 function Punnett() {
   const [m, sm] = useState('Aa'), [f, sf] = useState('Aa'), nx = (g: string, i: number) => { const a = g.split(''); a[i] = a[i] === 'A' ? 'a' : 'A'; return a.join(''); }, so = (a: string, b: string) => (a > b ? b + a : a + b);
   const kids = m.split('').flatMap(a => f.split('').map(b => so(a, b))), rec = kids.filter(k => k === 'aa').length, c = (g: string) => kids.filter(k => k === g).length;
@@ -70,12 +58,6 @@ const curve = (f: (x: number) => number, a: number, b: number, n = 60) => Array.
 function Enzyme() {
   const [k, sk] = useState(2), v = (s: number) => 100 * s / (k + s);
   return <><Chart h={220} f={{ k: 'line', x: { label: 'Substratkonzentration (mmol/l)', min: 0, max: 20, ticks: [0, 5, 10, 15, 20] }, y: { label: 'Geschwindigkeit (% von V~max~)', min: 0, max: 100, ticks: [0, 25, 50, 75, 100] }, series: [{ name: 'Enzym', pts: curve(v, 0, 20) }, { name: 'halbe V~max~', pts: [[0, 50], [k, 50], [k, 0]] }] }} /><Slider label="K~M~" v={k} set={sk} min={1} max={10} show={`${k} mmol/l`} /><Out big={`Bei ${k} mmol/l: 50 %`}>{k <= 2 ? 'Niedriger K' : 'Höherer K'}<sub>M</sub>: {k <= 2 ? 'hohe Affinität, schon wenig Substrat reicht.' : 'geringere Affinität, es braucht mehr Substrat.'} Die Maximalgeschwindigkeit bleibt gleich.</Out></>;
-}
-const APV = (t: number) => t < 1 ? -70 : t < 1.4 ? -70 + (t - 1) / .4 * 15 : t < 1.9 ? -55 + (t - 1.4) / .5 * 85 : t < 2.9 ? 30 - (t - 1.9) * 108 : t < 4.4 ? -78 + (t - 2.9) / 1.5 * 8 : -70;
-function Ap() {
-  const [t, st] = useState(1.6), v = APV(t), ph = t < 1 ? ['Ruhepotenzial', 'K⁺-Hintergrundkanäle offen. Die Na⁺/K⁺-ATPase hält die Konzentrationsunterschiede aufrecht.'] : t < 1.4 ? ['Überschwelliger Reiz', 'Erste Na⁺-Kanäle öffnen. Wird die Schwelle bei etwa −55 mV erreicht, gibt es kein Zurück.'] : t < 1.9 ? ['Depolarisation', 'Spannungsabhängige Na⁺-Kanäle weit offen: Na⁺ strömt **ein**.'] : t < 2.75 ? ['Repolarisation', 'Na⁺-Kanäle inaktiviert, spannungsabhängige K⁺-Kanäle offen: K⁺ strömt **aus**.'] : t < 4.3 ? ['Hyperpolarisation', 'Die K⁺-Kanäle schließen langsam. Relative Refraktärzeit.'] : ['Ruhepotenzial', 'Alles ist bereit für das nächste Aktionspotenzial.'];
-  const [ref, W] = useWidth(320), H = 190, X = (q: number) => 34 + q / 5 * (W - 44), Y = (q: number) => 12 + (40 - q) / 130 * (H - 34);
-  return <><div ref={ref} class="plot"><svg width={W} height={H} role="img" aria-label="Aktionspotenzial">{[30, -20, -55, -70].map(q => <g key={q}><line class={q === -55 ? 'gridl th' : 'gridl'} x1="34" x2={W - 10} y1={Y(q)} y2={Y(q)} /><text class="tk" x="29" y={Y(q) + 4} text-anchor="end">{fmt(q)}</text></g>)}<path d={curve(APV, 0, 5, 240).map((p, i) => `${i ? 'L' : 'M'}${X(p[0])} ${Y(p[1])}`).join('')} fill="none" stroke="var(--c1)" stroke-width="2.500" stroke-linejoin="round" /><circle cx={X(t)} cy={Y(v)} r="8" fill="var(--c2)" stroke="var(--card)" stroke-width="3" /><text class="xl" x={W - 10} y={H - 4} text-anchor="end">Zeit (ms)</text></svg></div><Slider label="Zeitpunkt" v={t} set={st} min={0} max={5} step={.05} show={`${fix(t, 1)} ms · ${fmt(Math.round(v))} mV`} /><Out big={ph[0]}>{inline(ph[1])}</Out></>;
 }
 function Pois() {
   const [r, s] = useState(100), k = (r / 100) ** 4 * 100;
@@ -126,4 +108,5 @@ function Cube() {
   return <div ref={ref}><div class="cube" onPointerDown={e => { drag.current = { x: e.clientX, y: e.clientY, a }; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); }} onPointerMove={e => { const d = drag.current; if (d) set([d.a[0] + (e.clientX - d.x) * .6, Math.max(-90, Math.min(90, d.a[1] + (e.clientY - d.y) * .6))]); }} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}><Canvas size={size} draw={(c, s) => drawTubes(c, s, t, map, TUBE, .27)} deps={[a, t]} label="Drehbarer Würfel mit Schlauch" /></div>
     <div class="chips">{(Object.keys(ANG) as TubeView[]).map(k => <button type="button" key={k} class={hit === k ? 'on' : ''} onClick={() => { play('tap'); spin(ANG[k]!); }}>{k}</button>)}</div><button type="button" class="link" onClick={() => { ss(seed + 1); }}>Anderer Schlauch</button></div>;
 }
-export const WIDGETS: Record<string, () => ComponentChildren> = { percent: Percent, ekin: Ekin, ohm: Ohm, lens: Lens, halflife: HalfLife, ph: Ph, meiosis: Meiosis, punnett: Punnett, codon: Codon, enzyme: Enzyme, ap: Ap, poiseuille: Pois, ppv: Ppv, bar: BarModel, chain: Chain, tracts: Tracts, signal: Signal, axis: AxisT, logaxis: LogAxis, cube: Cube, ...WIDGETS_2 };
+const film = (id: FilmId) => () => <Film id={id} />;
+export const WIDGETS: Record<string, () => ComponentChildren> = { 'film-steigung': film('steigung'), 'film-teilung': film('teilung'), 'film-aktion': film('aktion'), percent: Percent, ekin: Ekin, ohm: Ohm, lens: Lens, halflife: HalfLife, ph: Ph, punnett: Punnett, codon: Codon, enzyme: Enzyme, poiseuille: Pois, ppv: Ppv, bar: BarModel, chain: Chain, tracts: Tracts, signal: Signal, axis: AxisT, logaxis: LogAxis, cube: Cube, ...WIDGETS_2 };

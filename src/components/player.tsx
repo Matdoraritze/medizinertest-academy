@@ -12,6 +12,8 @@ import { play } from '../lib/sound';
 import { useSwipe } from '../lib/swipe';
 import { settings } from '../state/settings';
 import { hold, record, recordGrid, recordMany, state } from '../state/store';
+import { lotteStep } from '../core/grow';
+import { Rescue } from './breath';
 import { Icon } from './icons';
 import { Lotte } from './lotte';
 import { Clock, Figures, GridBoard, Persons, useCountdown } from './memo';
@@ -22,7 +24,7 @@ import { Bar, Btn, Sheet } from './ui';
 export interface Res { task?: Task; choice: number | null; ok: boolean; secs: number; budget: number; area: AreaId; skill: string; diff: number; trap?: Trap; points: number; of: number; conf?: Conf }
 export interface Outcome { results: Res[]; share: number; xp: number; used?: number; timeout?: boolean }
 const sum = (rs: Res[]) => { const of = rs.reduce((s, r) => s + r.of, 0); return of ? rs.reduce((s, r) => s + r.points, 0) / of : 0; };
-export const Me = ({ mood, size = 64 }: { mood: Parameters<typeof Lotte>[0]['mood']; size?: number }) => { const a = state().p.avatar; return <Lotte mood={mood} size={size} morph={a.morph} item={a.item} />; };
+export const Me = ({ mood, size = 64, fight }: { mood: Parameters<typeof Lotte>[0]['mood']; size?: number; /** Im Kampf ist Lotte mindestens geschlüpft */ fight?: boolean }) => { const p = state().p, a = p.avatar; return <Lotte mood={mood} size={size} morph={a.morph} item={a.item} step={fight ? Math.max(1, lotteStep(p)) : undefined} />; };
 
 const hued = (h?: number) => (h === undefined ? undefined : { '--h': h } as Record<string, number>);
 export function Quit({ onStay, onQuit, text }: { onStay: () => void; onQuit: () => void; text: string }) {
@@ -42,22 +44,24 @@ export function useStopwatch(key: unknown) {
 
 const SURE: [Conf, string, string][] = [[1, 'Geraten', 'dice'], [2, 'Unsicher', 'wave'], [3, 'Sicher', 'check']];
 /** Übungsphase: sofortige Rückmeldung, falsche Aufgaben kommen am Ende noch einmal. */
-export function Practice({ steps: init, mode, onDone, onExit, timed, hue }: { hue?: number; steps: Step[]; mode: Mode; onDone: (o: Outcome) => void; onExit: () => void; timed?: boolean }) {
+export function Practice({ steps: init, mode, onDone, onExit, timed, hue, budget = 0 }: { /** Gesamtzeit in Sekunden: Die Runde endet nach der Aufgabe, bei der sie abläuft */ budget?: number; hue?: number; steps: Step[]; mode: Mode; onDone: (o: Outcome) => void; onExit: () => void; timed?: boolean }) {
   const [steps, setSteps] = useState(init), [i, setI] = useState(0), [choice, setChoice] = useState<number | null>(null), [fb, setFb] = useState<{ ok: boolean; xp: number; trap?: Trap; line: string; sub?: string } | null>(null), [tip, setTip] = useState(false), [quit, setQuit] = useState(false);
   const res = useRef<Res[]>([]), xp = useRef(0), run = useRef(0), secs = useStopwatch(i), s = steps[i], sheet = useRef<HTMLDivElement>(null), ask = settings().sure && s.t === 'task' && !s.filler;
   useEffect(() => { hold(true); return () => hold(false); }, []);
   useEffect(() => { scrollTo(0, 0); }, [i]);
-  const next = () => { setFb(null); setChoice(null); setTip(false); if (i + 1 >= steps.length) onDone({ results: res.current, share: sum(res.current), xp: xp.current }); else setI(i + 1); };
+  const all = useCountdown(budget || 1, budget > 0, () => { }), tight = (k: number) => { const n = steps[k]; return budget > 0 && all < (n?.t === 'task' ? Math.min(25, n.task.secs * .3) : 1); }, last = i + 1 >= steps.length || tight(i + 1);
+  const next = () => { setFb(null); setChoice(null); setTip(false); if (last) onDone({ results: res.current, share: sum(res.current), xp: xp.current }); else setI(i + 1); };
   const check = (feel?: Conf, late = false) => {
     if (s.t !== 'task' || fb) return; const c = choice; if (c === null && !late) return;
     const t = s.task, used = secs(), conf = feel && !late && c !== null ? (tip ? Math.min(2, feel) as Conf : feel) : undefined, r = record({ task: t, choice: c ?? -1, secs: used, mode, conf });
-    run.current = r.ok ? run.current + 1 : 0; xp.current += r.xp; play(r.ok ? 'right' : 'wrong');
+    run.current = r.ok ? run.current + 1 : 0; xp.current += r.xp; play(r.ok ? 'right' : 'wrong', run.current);
     if (!s.filler && !s.again) res.current.push({ task: t, choice: c, ok: r.ok, secs: used, budget: t.secs, area: t.area, skill: t.skill, diff: t.diff, trap: r.trap, points: r.ok ? 1 : 0, of: 1, conf });
     const f = conf && confLine(r.ok, conf, !['fakten', 'figuren'].includes(t.area));
     setFb({ ok: r.ok, xp: r.xp, trap: r.trap, line: late ? 'Die Zeit ist um.' : f?.line ?? feedbackLine(r.ok, r.trap, run.current, used > t.secs * 1.3, t.seed), sub: f?.sub });
-    if (!r.ok && !s.again && !s.filler && !['fakten', 'figuren', 'text'].includes(t.area) && steps.length < 26) {
+    if (!r.ok && !s.again && !s.filler && !['fakten', 'figuren', 'text'].includes(t.area) && (budget || steps.length < 26)) {
       const dyn = templates(t.area).find(x => x.id === t.tpl)?.dynamic;
-      setSteps(z => [...z, { t: 'task', task: dyn ? getTask(`${t.tpl}#${newSeed()}`) : t, again: true }]);
+      const re: Step = { t: 'task', task: dyn ? getTask(`${t.tpl}#${newSeed()}`) : t, again: true };
+      setSteps(z => (budget ? [...z.slice(0, i + 4), re, ...z.slice(i + 4)] : [...z, re]));
     }
   };
   useEffect(() => { const k = (e: KeyboardEvent) => { if (quit || s.t !== 'task') return; const f = ask && !fb && choice !== null && !e.metaKey && !e.ctrlKey && !e.altKey ? 'gus'.indexOf(e.key.toLowerCase()) : -1; if (f >= 0) { e.preventDefault(); check(f + 1 as Conf); return; } if (e.key !== 'Enter') return; const el = e.target as HTMLElement; if (el.closest('.dock,.fb,.sheet,.tipb')) return; e.preventDefault(); if (fb) next(); else check(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); });
@@ -67,7 +71,7 @@ export function Practice({ steps: init, mode, onDone, onExit, timed, hue }: { hu
   const tag = s.t === 'task' && (s.again ? <span class="tag">Noch einmal</span> : s.back ? <span class="tag">Rückblick</span> : s.filler ? <span class="tag">Ablenkung</span> : null);
   return (
     <div class={`play ${fb ? 'has-fb' : ''}`} style={hued(hue)}>
-      <PlayBar h="Üben" v={(i + (fb ? 1 : 0)) / steps.length} onQuit={() => setQuit(true)}>{timed && s.t === 'task' && !fb && <Clock left={left} />}</PlayBar>
+      <PlayBar h="Üben" v={budget ? 1 - all / budget : (i + (fb ? 1 : 0)) / steps.length} onQuit={() => setQuit(true)}>{budget > 0 ? <Clock left={all} /> : timed && s.t === 'task' && !fb && <Clock left={left} />}</PlayBar>
       <main class="play-main" key={i}>
         {tag && <div class="tagline">{tag}</div>}
         {s.t === 'task' ? <><TaskView task={s.task} choice={choice} choose={setChoice} solved={!!fb} />{solve && !fb && (tip ? <div class="tipbox"><b>{solve.steps[0].label && !solve.steps[0].text.startsWith(solve.steps[0].label) ? `${solve.steps[0].label}: ` : ''}</b>{inline(solve.steps[0].text)}<small>Jetzt du: Wie geht es weiter?</small></div> : <button type="button" class="tipb" onClick={() => { play('bubble'); setTip(true); }}><Icon n="bulb" s={20} /> Ersten Schritt zeigen</button>)}</> : <Memo s={s} onDone={(r, x) => { if (r) { res.current.push(r); xp.current += x; } next(); }} mode={mode} />}
@@ -77,7 +81,7 @@ export function Practice({ steps: init, mode, onDone, onExit, timed, hue }: { hu
         <div class="fb-in"><div class="fb-h"><span class="fb-ic"><Icon n={fb.ok ? 'check' : 'x'} s={22} w={3} /></span><h2>{fb.line}</h2>{fb.xp > 0 && <span class="xp">+{fb.xp} XP</span>}</div>{fb.sub && <p class="fb-sub">{fb.sub}</p>}
           <Solution task={s.task} choice={choice} />
           {fb.trap && <div class="trap"><Me mood="think" size={54} /><p><b>{TRAPS[fb.trap].name}.</b> {inline(TRAPS[fb.trap].fix)}</p></div>}
-        </div><div class="fb-b"><Btn full kind="white" onClick={next}>{i + 1 >= steps.length ? 'Zum Ergebnis' : 'Weiter'}</Btn></div></div>}
+        </div><div class="fb-b"><Btn full kind="white" onClick={next}>{last ? 'Zum Ergebnis' : 'Weiter'}</Btn></div></div>}
       {quit && <Quit onStay={() => setQuit(false)} onQuit={onExit} text="Deine Antworten zählen trotzdem. Die Runde beginnt beim nächsten Mal neu." />}
     </div>
   );
@@ -106,33 +110,34 @@ export function Pager({ tasks, cur, setCur, ans, choose, mark, toggle, end, endL
 }
 
 /** Abschlusstest: Zeitlimit, keine Hilfe, keine Rückmeldung bis zur Auswertung */
-export function TestRun({ steps, secs, onDone, onExit, hue }: { hue?: number; steps: Step[]; secs: number; onDone: (o: Outcome) => void; onExit: () => void }) {
+export function TestRun({ steps, secs, onDone, onExit, hue, mode = 'test', name = 'Abschlusstest', calm }: { mode?: Mode; name?: string; /** Knopf „Kurz durchatmen“: hält die Uhr an */ calm?: boolean; hue?: number; steps: Step[]; secs: number; onDone: (o: Outcome) => void; onExit: () => void }) {
   // Abschnitte: Merkphase oder zusammenhängender Aufgabenblock
   const parts = useMemo(() => { const out: Step[][] = []; steps.forEach(s => { const l = out[out.length - 1]; if (!isMemo(s) && l && !isMemo(l[0]) && !!(l[0].t === 'task' && l[0].filler) === !!(s.t === 'task' && s.filler)) l.push(s); else out.push([s]); }); return out; }, [steps]);
   const [part, setPart] = useState(0), [cur, setCur] = useState(0), [ans, setAns] = useState<Record<string, number>>({}), [mark, setMark] = useState<Record<string, boolean>>({}), [quit, setQuit] = useState(false), [ask, setAsk] = useState(false);
-  const time = useRef<Record<string, number>>({}), grids = useRef<Res[]>([]), xp = useRef(0), left = useRef(secs), over = useRef(false), [, tick] = useState(0);
+  const time = useRef<Record<string, number>>({}), grids = useRef<Res[]>([]), xp = useRef(0), left = useRef(secs), over = useRef(false), [, tick] = useState(0), [air, setAir] = useState(false);
   const p = parts[part], memo = isMemo(p[0]), tasks = memo ? [] : p.map(s => (s as Extract<Step, { t: 'task' }>).task), key = `${part}:${cur}`;
   useEffect(() => { hold(true); return () => hold(false); }, []);
   const finish = (timeout = false) => {
     if (over.current) return; over.current = true;
     const list: { task: Task; k: string; filler?: boolean }[] = parts.flatMap((q, a) => (isMemo(q[0]) ? [] : q.map((s, b) => ({ task: (s as Extract<Step, { t: 'task' }>).task, k: `${a}:${b}`, filler: (s as Extract<Step, { t: 'task' }>).filler }))));
-    const done = list.filter(l => ans[l.k] !== undefined), rec = recordMany(done.map(l => ({ task: l.task, choice: ans[l.k], secs: time.current[l.k] ?? l.task.secs, mode: 'test' as const }))), by = new Map(done.map((l, i) => [l.k, rec[i]]));
+    const done = list.filter(l => ans[l.k] !== undefined), rec = recordMany(done.map(l => ({ task: l.task, choice: ans[l.k], secs: time.current[l.k] ?? l.task.secs, mode }))), by = new Map(done.map((l, i) => [l.k, rec[i]]));
     const rs: Res[] = list.filter(l => !l.filler).map(l => { const r = by.get(l.k), t = l.task; return { task: t, choice: ans[l.k] ?? null, ok: !!r?.ok, secs: time.current[l.k] ?? 0, budget: t.secs, area: t.area, skill: t.skill, diff: t.diff, trap: r?.trap, points: r?.ok ? 1 : 0, of: 1 }; });
     const all = [...grids.current, ...rs]; onDone({ results: all, share: sum(all), xp: xp.current + rec.reduce((s, r) => s + r.xp, 0), used: secs - left.current, timeout });
   };
   useEffect(() => {
-    if (memo) return; let last = Date.now();
+    if (memo || air) return; let last = Date.now();
     const id = setInterval(() => { const n = Date.now(), d = (n - last) / 1000; last = n; left.current -= d; time.current[key] = (time.current[key] ?? 0) + d; if (left.current <= 0) { clearInterval(id); play('fail'); finish(true); } else tick(x => x + 1); }, 250);
     return () => clearInterval(id);
-  }, [key, memo, ans]);
+  }, [key, memo, ans, air]);
   const nextPart = () => { if (part + 1 >= parts.length) finish(); else { setPart(part + 1); setCur(0); setAsk(false); scrollTo(0, 0); } };
   const open = tasks.filter((_, i) => ans[`${part}:${i}`] === undefined).length, lastPart = part + 1 >= parts.length, total = steps.length, done = Object.keys(ans).length + parts.slice(0, part).filter(q => isMemo(q[0])).length;
   return (
     <div class="play test" style={hued(hue)}>
-      <PlayBar h="Abschlusstest" v={done / total} onQuit={() => setQuit(true)}>{!memo && settings().timer && <Clock left={left.current} />}{!memo && !settings().timer && left.current < 60 && <Clock left={left.current} />}</PlayBar>
+      <PlayBar h={name} v={done / total} onQuit={() => setQuit(true)}>{!memo && settings().timer && <Clock left={left.current} />}{!memo && !settings().timer && left.current < 60 && <Clock left={left.current} />}{calm && <button type="button" class="round" aria-label="Blackout? Kurz durchatmen, die Uhr steht" onClick={() => { play('tap'); setAir(true); }}><Icon n="wind" s={22} /></button>}</PlayBar>
       {memo ? <main class="play-main"><Memo key={part} s={p[0]} mode="test" onDone={(r, x) => { if (r) { grids.current.push(r); xp.current += x; } nextPart(); }} /></main>
         : <Pager tasks={tasks} cur={cur} setCur={setCur} ans={tasks.map((_, i) => ans[`${part}:${i}`])} choose={i => setAns(a => ({ ...a, [key]: i }))} mark={tasks.map((_, i) => !!mark[`${part}:${i}`])} toggle={() => setMark(m => ({ ...m, [key]: !m[key] }))} end={() => (open ? setAsk(true) : nextPart())} endLabel={lastPart ? 'Test abgeben' : 'Weiter'} />}
       {ask && <Sheet label="Abgeben?" onClose={() => setAsk(false)}><h2>{open === 1 ? 'Eine Aufgabe ist noch offen' : `${open} Aufgaben sind noch offen`}</h2><p class="mut">Falsche Antworten kosten keine Punkte. Raten lohnt sich also immer.</p><div class="stack"><Btn full onClick={() => { setAsk(false); setCur(tasks.findIndex((_, i) => ans[`${part}:${i}`] === undefined)); }}>Zur offenen Aufgabe</Btn><Btn full kind="ghost" onClick={nextPart}>{lastPart ? 'Trotzdem abgeben' : 'Trotzdem weiter'}</Btn></div></Sheet>}
+      {air && <Rescue onDone={() => setAir(false)} />}
       {quit && <Quit onStay={() => setQuit(false)} onQuit={onExit} text="Ein abgebrochener Test wird nicht gewertet." />}
     </div>
   );

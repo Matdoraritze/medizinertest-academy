@@ -4,9 +4,11 @@ import { Icon } from '../components/icons';
 import { inline } from '../components/rich';
 import { Btn, Head, Seg, Sheet } from '../components/ui';
 import { CONTENT } from '../content';
+import { BILD } from '../content/bilder';
 import { ENTRY, LEX, lexSearch, type Entry, type Field, type Kind } from '../content/lexikon';
 import { SUBJECTS, TOPICS, type Topic } from '../content/natwi/topics';
 import { lessonState } from '../core/engine';
+import { FILM, type FilmId } from '../core/films';
 import { history, KNOW, knows, type Know } from '../core/topics';
 import { play } from '../lib/sound';
 import { useStore } from '../state/store';
@@ -23,11 +25,12 @@ export function Topics() {
     {SUBJECTS.map(s => <section key={s.name} style={{ '--h': s.hue } as Record<string, number>}><h2 class="sec">{s.name}</h2><div class="tpg">{TOPICS.filter(t => t.subject === s.name).map(t => { const k = t.points.map(p => knows(p.ids, h)), ok = k.filter(x => x === 'sitzt').length; return <button type="button" key={t.id} class={`tp ${ok === k.length ? 'full' : ''}`} onClick={() => { play('tap'); set(t); }} aria-label={`${t.title}: ${ok} von ${k.length} Punkten sitzen`}><b>{t.title}</b><span class="kns">{k.map((x, i) => <Dot key={i} k={x} />)}</span></button>; })}</div></section>)}
     {open && <TopicSheet t={open} h={h} close={() => set(null)} />}</div>;
 }
+const FILM_OF: Record<string, FilmId> = { teilung: 'teilung', nerven: 'aktion', bewegung: 'steigung' }, BILD_OF: Record<string, string> = { zelle: 'zellstadt', nerven: 'hormonhafen', optik: 'strahlenstrand', molgen: 'dnabahnhof', einheiten: 'vorsilbenturm', potenzen: 'vorsilbenturm', redox: 'redoxwerkstatt' };
 function TopicSheet({ t, h, close }: { t: Topic; h: Map<string, number[]>; close: () => void }) {
-  const { p } = useStore(), ls = CONTENT.natwi.lessons, hue = SUBJECTS.find(s => s.name === t.subject)!.hue;
+  const { p } = useStore(), ls = CONTENT.natwi.lessons, hue = SUBJECTS.find(s => s.name === t.subject)!.hue, fm = FILM_OF[t.id] && FILM[FILM_OF[t.id]], bd = BILD[BILD_OF[t.id]];
   return <Sheet label={t.title} onClose={close}><div class="tps" style={{ '--h': hue } as Record<string, number>}><p class="crumb">{t.subject}</p><h2>{t.title}</h2>
     <ul class="tpl">{t.points.map(x => { const k = knows(x.ids, h); return <li key={x.name}><Dot k={k} /><span><b>{x.name}</b><small>{KNOW[k]}</small></span></li>; })}</ul>
-    <Btn full to={`/play/topic/${t.id}`}>Gezielt üben</Btn>
+    <Btn full to={`/play/topic/${t.id}`}>Gezielt üben</Btn>{fm && <a class="f-hint" href={`#/film/${fm.id}`}><Icon n="film" s={26} /><span>{fm.title}<small>Kurzer Film zum Schieben</small></span><Icon n="chev" s={18} /></a>}{bd && <a class="f-hint" href={`#/bilder/${bd.id}`}><Icon n="palette" s={26} /><span>{bd.title}<small>Merkbild dazu</small></span><Icon n="chev" s={18} /></a>}
     <h3>Zugehörige Lektionen</h3><div class="alts">{t.lessons.map(id => { const i = ls.findIndex(l => l.id === id), s = lessonState(p, 'natwi', i); const inner = <><span class="ai"><Icon n={s === 'locked' ? 'lock' : s === 'passed' ? 'check' : 'book'} s={22} /></span><span><b>{ls[i].title}</b><small>{s === 'locked' ? `Lektion ${i + 1}, noch gesperrt` : s === 'passed' ? 'Bestanden. Karten noch einmal ansehen' : `Lektion ${i + 1}`}</small></span></>; return s === 'locked' ? <div class="alt off" key={id}>{inner}</div> : <a class="alt" key={id} href={`#/lesson/natwi/${id}/learn`}>{inner}<Icon n="chev" s={18} /></a>; })}</div></div></Sheet>;
 }
 

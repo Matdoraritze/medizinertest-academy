@@ -3,14 +3,16 @@ import { stepsOf, type Solve } from '../core/steps';
 import type { Task } from '../core/types';
 import { play } from '../lib/sound';
 import { Figure, Passage } from './figure';
+import { FilmHint } from './filmhint';
 import { LexHint } from './lex';
 import { Icon } from './icons';
+import { LookWay, TubeWay } from './look';
 import { inline, Rich } from './rich';
 import { Btn, Seg } from './ui';
 
 const L = ['A', 'B', 'C', 'D', 'E', 'F'], ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 /** Darstellung einer Aufgabe. solved: Lösung einblenden */
-export function TaskView({ task: t, choice, choose, solved, start = 'text' }: { start?: 'text' | 'frage'; task: Task; choice: number | null; choose?: (i: number) => void; solved?: boolean }) {
+export function TaskView({ task: t, choice, choose, solved, start = 'text', bare, cut }: { /** gestrichene Antworten */ cut?: number[]; start?: 'text' | 'frage'; /** Abbildung weglassen, weil der Lösungsweg sie zeigt */ bare?: boolean; task: Task; choice: number | null; choose?: (i: number) => void; solved?: boolean }) {
   const [pane, show] = useState<'text' | 'frage'>(start), at = useRef(0), passage = t.figure?.k === 'passage' ? t.figure : null, pid = passage?.id;
   const qref = useRef<HTMLDivElement>(null);
   const last = useRef(pid);
@@ -19,21 +21,21 @@ export function TaskView({ task: t, choice, choose, solved, start = 'text' }: { 
   useEffect(() => { if (last.current !== pid) { last.current = pid; at.current = 0; show('text'); } }, [pid]);
   useEffect(() => {
     if (!choose || solved) return;
-    const k = (e: KeyboardEvent) => { if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement).tagName)) return; const i = /^[1-5]$/.test(e.key) ? +e.key - 1 : L.indexOf(e.key.toUpperCase()); if (i >= 0 && i < t.options.length) { play('tap'); choose(i); } };
+    const k = (e: KeyboardEvent) => { if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement).tagName)) return; const i = /^[1-5]$/.test(e.key) ? +e.key - 1 : L.indexOf(e.key.toUpperCase()); if (i >= 0 && i < t.options.length && !cut?.includes(i)) { play('tap'); choose(i); } };
     addEventListener('keydown', k); return () => removeEventListener('keydown', k);
-  }, [t.id, solved, choose]);
+  }, [t.id, solved, choose, cut]);
   const figs = t.options.some(o => o.fig), short = !figs && t.options.every(o => o.t.length <= 2), okFig = t.options[t.answer].fig;
   const spots = okFig?.k === 'pattern' && okFig.crop ? [okFig.crop] : undefined;
   const q = (
     <div class="q" ref={qref}>
-      {!passage && t.figure && <Figure f={t.figure} solved={solved} spots={spots} />}
+      {!passage && !bare && t.figure && <Figure f={t.figure} solved={solved} spots={spots} />}
       {t.stem && <Rich text={t.stem} cls="stem" />}
       {t.statements && <ol class="stmts">{t.statements.map((s, i) => <li key={i}><b>{ROM[i]}</b><span>{inline(s)}</span></li>)}</ol>}
       {t.ask && <Rich text={t.ask} cls="ask" />}
       <div class={`opts ${figs ? 'figs' : short ? 'short' : ''}`} role="radiogroup" aria-label="Antworten">
         {t.options.map((o, i) => {
           const st = solved ? (o.ok ? 'ok' : i === choice ? 'no' : 'off') : i === choice ? 'sel' : '';
-          return <button type="button" key={i} role="radio" aria-checked={i === choice} class={`opt ${st}`} disabled={solved || !choose} onClick={() => { play('tap'); choose?.(i); }}>
+          return <button type="button" key={i} role="radio" aria-checked={i === choice} class={`opt ${st} ${cut?.includes(i) ? 'cut' : ''}`} disabled={solved || !choose || cut?.includes(i)} onClick={() => { play('tap'); choose?.(i); }}>
             {o.fig ? <><Figure f={o.fig} solved={solved} small /><span class="ol">{o.t}</span></> : <><span class="ol">{solved && o.ok ? <Icon n="check" s={18} w={3} /> : solved && i === choice ? <Icon n="x" s={18} w={3} /> : short ? o.t : L[i]}</span>{!short && <span class="ot">{inline(o.t)}</span>}</>}
             {solved && (o.ok || i === choice) && <span class="sr">{o.ok ? ' – richtig' : ' – deine Antwort, falsch'}</span>}
           </button>;
@@ -55,6 +57,7 @@ function Steps({ s, all, right }: { s: Solve; all: boolean; right?: string }) {
 /** Lösungsteil einer Aufgabe: warum falsch, warum richtig */
 export function Solution({ task: t, choice }: { task: Task; choice: number | null }) {
   const o = choice === null ? undefined : t.options[choice], right = t.options[t.answer], plainOpt = !right.fig && right.t.length > 2, way = stepsOf(t);
-  if (way) return <div class="sol">{o && !o.ok && o.why && <div class="why"><b>Deine Wahl</b><Rich text={o.why} /></div>}<Steps key={t.id} s={way} all={!!o?.ok} right={o?.ok ? undefined : right.t} /><LexHint task={t} /></div>;
-  return <div class="sol">{o && !o.ok && o.why && <div class="why"><b>Deine Wahl</b><Rich text={o.why} /></div>}{!o?.ok && plainOpt && <div class="why r"><b>Richtig</b><Rich text={right.t} /></div>}<Rich text={t.explain} /><LexHint task={t} /></div>;
+  if (t.look) return <div class="sol">{o && !o.ok && o.why && !/^Aussage (I{1,3}|IV) ist/.test(o.why) && <div class="why"><b>Deine Wahl</b><Rich text={o.why} /></div>}{!o?.ok && plainOpt && <div class="why r"><b>Richtig</b><Rich text={right.t} /></div>}<LookWay key={t.id} t={t} choice={choice} />{o && !o.ok && <FilmHint tpl={t.tpl} />}<LexHint task={t} /></div>;
+  if (way) return <div class="sol">{o && !o.ok && o.why && <div class="why"><b>Deine Wahl</b><Rich text={o.why} /></div>}<Steps key={t.id} s={way} all={!!o?.ok} right={o?.ok ? undefined : right.t} />{o && !o.ok && <FilmHint tpl={t.tpl} />}<LexHint task={t} /></div>;
+  return <div class="sol">{o && !o.ok && o.why && <div class="why"><b>Deine Wahl</b><Rich text={o.why} /></div>}{!o?.ok && plainOpt && <div class="why r"><b>Richtig</b><Rich text={right.t} /></div>}{t.figure?.k === 'tube' && <TubeWay key={t.id} f={t.figure} />}<Rich text={t.explain} />{o && !o.ok && <FilmHint tpl={t.tpl} />}<LexHint task={t} /></div>;
 }

@@ -1,12 +1,18 @@
 import { author, numeric, statements } from '../core/author';
 import { fmt } from '../lib/format';
 import type { Rng } from '../lib/rng';
-import type { AreaContent, Figure, Trap } from '../core/types';
+import type { AreaContent, Figure, LookStep, Mark, Trap } from '../core/types';
 
 const x = author('diagramme');
-type S = [string, boolean, string];
-/** Eine Idee, zwei Fassungen: zufällig die richtige oder die falsche Aussage. */
-const tf = (r: Rng, yes: string, no: string, why: string, p = .5): S => (r.chance(p) ? [yes, true, why] : [no, false, why]);
+type S = [string, boolean, string, Mark[]?];
+/** Eine Idee, zwei Fassungen: zufällig die richtige oder die falsche Aussage. marks: Stellen, an denen man es abliest */
+const tf = (r: Rng, yes: string, no: string, why: string, marks?: Mark[]): S => (r.chance(.5) ? [yes, true, why, marks] : [no, false, why, marks]);
+/* Kurzschreibweisen für Markierungen */
+const pt = (s: number, x: number, t?: string): Mark => ({ m: 'pt', s, x, t }), xy = (x: number, y: number, t?: string): Mark => ({ m: 'xy', x, y, t }), dy = (s: number, a: number, b: number, t?: string): Mark => ({ m: 'dy', s, a, b, t }), seg = (s: number, a: number, b: number, t?: string): Mark => ({ m: 'seg', s, a, b, t });
+const gap = (x: number, y: number, y2: number, t?: string): Mark => ({ m: 'gap', x, y, y2, t }), hl = (y: number, t?: string): Mark => ({ m: 'h', y, t }), vl = (x: number, t?: string, x2?: number): Mark => ({ m: 'v', x, x2, t }), bar = (i: number, s = 0, t?: string): Mark => ({ m: 'bar', i, s, t }), cell = (r: number, ...c: number[]): Mark[] => c.map(c => ({ m: 'cell', r, c }));
+/** Stellen, an denen ein Linienzug eine Höhe kreuzt */
+const cross = (p: [number, number][], y: number) => p.slice(1).flatMap((b, i) => { const a = p[i]; return (a[1] - y) * (b[1] - y) < 0 || b[1] === y ? [a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0])] : []; });
+const trap = (t: string, marks: Mark[]): LookStep => ({ head: 'Falle', t, marks, trap: true });
 /** Drei Aussagen aus einem Vorrat berechneter Aussagen */
 const ask = (r: Rng, q: string, fig: Figure, pool: S[], ex = '') => statements(r, q, r.sample(pool, 3), ex, { fig, ask: 'Welche der Aussagen lassen sich aus den Daten ableiten?' });
 const range = (a: number, b: number, s: number) => Array.from({ length: Math.round((b - a) / s) + 1 }, (_, i) => +(a + i * s).toFixed(4));
@@ -20,10 +26,10 @@ x.gen('spiegel', 1, r => {
   const B: [number, number][] = [[0, 0], [1, 2], [2, 5], [3, 7], [4, peakB], [6, peakB - .4], [8, 6.4], [10, 5.5], [12, 3]];
   const fig: Figure = { k: 'line', x: { label: 'Zeit nach Einnahme (h)', min: 0, max: 12, ticks: range(0, 12, 2) }, y: { label: 'Plasmakonzentration (mg/l)', min: 0, max: 18, ticks: range(0, 18, 2) }, series: [{ name: 'Präparat A', pts: A }, { name: 'Präparat B', pts: B }] };
   return ask(r, `Zwei Präparate enthalten denselben Wirkstoff in gleicher Dosis. Die Abbildung zeigt den Verlauf der Plasmakonzentration nach einmaliger Einnahme. Wirksam ist der Stoff ab ${lo} mg/l, oberhalb von ${hi} mg/l treten Nebenwirkungen auf.`, fig, [
-    tf(r, 'Bei Präparat A sind vorübergehend Nebenwirkungen zu erwarten, bei Präparat B nicht.', 'Bei beiden Präparaten sind vorübergehend Nebenwirkungen zu erwarten.', `A erreicht ${peakA} mg/l (über ${hi}), B höchstens ${peakB} mg/l.`),
-    tf(r, 'Präparat B wirkt länger als Präparat A.', 'Präparat A wirkt länger als Präparat B.', `B liegt von etwa 2 h bis nach 10 h im Bereich ab ${lo} mg/l, A fällt schon zwischen 3 und 5 h darunter.`),
-    tf(r, 'Präparat A wirkt schneller als Präparat B.', 'Beide Präparate erreichen ihr Maximum zur selben Zeit.', 'A hat das Maximum nach 1 h, B erst nach 4 h.'),
-    ['Eine Stunde nach der Einnahme ist die Konzentration bei A mehr als doppelt so hoch wie bei B.', true, `A: ${peakA} mg/l, B: 2 mg/l.`],
+    tf(r, 'Bei Präparat A sind vorübergehend Nebenwirkungen zu erwarten, bei Präparat B nicht.', 'Bei beiden Präparaten sind vorübergehend Nebenwirkungen zu erwarten.', `A erreicht ${peakA} mg/l (über ${hi}), B höchstens ${peakB} mg/l.`, [hl(hi, 'Nebenwirkungen'), pt(0, 1), pt(1, 4)]),
+    tf(r, 'Präparat B wirkt länger als Präparat A.', 'Präparat A wirkt länger als Präparat B.', `B liegt von etwa 2 h bis nach 10 h im Bereich ab ${lo} mg/l, A fällt schon zwischen 3 und 5 h darunter.`, [hl(lo, 'wirksam ab'), ...[A, B].map((q, i) => { const c = cross(q, lo); return seg(i, c[0], c[c.length - 1]); })]),
+    tf(r, 'Präparat A wirkt schneller als Präparat B.', 'Beide Präparate erreichen ihr Maximum zur selben Zeit.', 'A hat das Maximum nach 1 h, B erst nach 4 h.', [pt(0, 1, '1 h'), pt(1, 4, '4 h')]),
+    ['Eine Stunde nach der Einnahme ist die Konzentration bei A mehr als doppelt so hoch wie bei B.', true, `A: ${peakA} mg/l, B: 2 mg/l.`, [pt(0, 1), pt(1, 1)]],
     ['Präparat B enthält weniger Wirkstoff als Präparat A.', false, 'Der Text sagt: gleiche Dosis. Die Kurven unterscheiden sich durch die Geschwindigkeit der Freisetzung.'],
   ]);
 }, 130);
@@ -32,12 +38,12 @@ x.gen('phopt', 1, r => {
   const [a, b, c] = r.shuffle([[2, 1.3], [7, 1.5], [8.5, 1.2]] as const).map(([m, w], i) => ({ m, w, n: ['Enzym 1', 'Enzym 2', 'Enzym 3'][i] }));
   const es = [a, b, c], act = (e: typeof a, p: number) => 100 * Math.exp(-((p - e.m) ** 2) / (2 * e.w ** 2));
   const fig: Figure = { k: 'line', x: { label: 'pH-Wert', min: 0, max: 12, ticks: range(0, 12, 1) }, y: { label: 'Aktivität (% des Maximums)', min: 0, max: 100, ticks: range(0, 100, 20) }, series: es.map(e => ({ name: e.n, pts: range(0, 12, .25).map(p => [p, +act(e, p).toFixed(1)] as [number, number]) })) };
-  const acid = es.find(e => e.m === 2)!, neu = es.find(e => e.m === 7)!, bas = es.find(e => e.m === 8.5)!;
+  const acid = es.find(e => e.m === 2)!, neu = es.find(e => e.m === 7)!, bas = es.find(e => e.m === 8.5)!, ix = (e: typeof a) => es.indexOf(e), half = (e: typeof a) => { const h = e.w * Math.sqrt(2 * Math.log(2)); return seg(ix(e), e.m - h, e.m + h); };
   return ask(r, 'Die Aktivität dreier Enzyme wurde bei verschiedenen pH-Werten gemessen und jeweils auf ihren höchsten Wert (= 100 %) bezogen.', fig, [
-    tf(r, `Im Magensaft (pH ≈ 2) ist am ehesten ${acid.n} wirksam.`, `Im Magensaft (pH ≈ 2) ist am ehesten ${bas.n} wirksam.`, `${acid.n} hat sein Maximum bei pH 2, die anderen sind dort praktisch unwirksam.`),
-    tf(r, `Bei pH 8 erreichen ${neu.n} und ${bas.n} beide mehr als die Hälfte ihrer maximalen Aktivität.`, `Bei pH 8 ist ${neu.n} unwirksam.`, `Bei pH 8 liegen beide Kurven deutlich über 50 %.`),
-    [`${bas.n} setzt bei pH 8,5 mehr Substrat pro Minute um als ${acid.n} bei pH 2.`, false, 'Alle Kurven sind auf ihr **eigenes** Maximum bezogen. Über den absoluten Umsatz sagt das Diagramm nichts.'],
-    tf(r, `Bei keinem der gemessenen pH-Werte erreichen alle drei Enzyme zugleich mehr als 50 % ihrer Aktivität.`, `Bei pH 5 erreichen alle drei Enzyme mehr als 50 % ihrer Aktivität.`, `${acid.n} liegt nur bis etwa pH 3,5 über 50 %, ${neu.n} erst ab etwa pH 5,2 und ${bas.n} erst ab etwa pH 7,1.`),
+    tf(r, `Im Magensaft (pH ≈ 2) ist am ehesten ${acid.n} wirksam.`, `Im Magensaft (pH ≈ 2) ist am ehesten ${bas.n} wirksam.`, `${acid.n} hat sein Maximum bei pH 2, die anderen sind dort praktisch unwirksam.`, [vl(2, 'Magensaft'), pt(ix(acid), 2, '')]),
+    tf(r, `Bei pH 8 erreichen ${neu.n} und ${bas.n} beide mehr als die Hälfte ihrer maximalen Aktivität.`, `Bei pH 8 ist ${neu.n} unwirksam.`, `Bei pH 8 liegen beide Kurven deutlich über 50 %.`, [hl(50, 'Hälfte'), pt(ix(neu), 8), pt(ix(bas), 8)]),
+    [`${bas.n} setzt bei pH 8,5 mehr Substrat pro Minute um als ${acid.n} bei pH 2.`, false, 'Alle Kurven sind auf ihr **eigenes** Maximum bezogen. Über den absoluten Umsatz sagt das Diagramm nichts.', [pt(ix(acid), 2, 'eigene 100 %'), pt(ix(bas), 8.5, 'eigene 100 %')]],
+    tf(r, `Bei keinem der gemessenen pH-Werte erreichen alle drei Enzyme zugleich mehr als 50 % ihrer Aktivität.`, `Bei pH 5 erreichen alle drei Enzyme mehr als 50 % ihrer Aktivität.`, `${acid.n} liegt nur bis etwa pH 3,5 über 50 %, ${neu.n} erst ab etwa pH 5,2 und ${bas.n} erst ab etwa pH 7,1.`, [hl(50, 'Hälfte'), ...es.map(half)]),
   ], 'Achte bei „% des Maximums“ immer darauf, **wessen** Maximum gemeint ist.');
 }, 130);
 
@@ -52,12 +58,13 @@ x.gen('spiro', 2, r => {
   const kind = r.int(0, 1);
   if (kind) return { q: 'Die Abbildung zeigt das Lungenvolumen einer Person: zuerst drei ruhige Atemzüge, dann eine maximale Einatmung und eine maximale Ausatmung.', ask: 'Wie groß ist das Atemminutenvolumen in Ruhe (Volumen pro Atemzug · Atemzüge pro Minute)?', fig,
     ...numeric(r, mv, [[(frc + vt) * freq, 'Gemeint ist nur das **bewegte** Volumen, nicht der Gesamtinhalt der Lunge.', 'ablesen'], [vt * per, 'Die Dauer eines Atemzugs ist nicht die Frequenz.', 'kehrwert'], [vc * freq, 'Das wäre bei maximalen Atemzügen.', 'begriff'], [vt * 3, 'Drei Atemzüge dauern keine Minute.', 'einheit']] as [number, string, Trap][], n => `${fmt(n, 1)} l/min`),
-    ex: `Atemzug: ${fmt(vt)} l. Ein Atemzug dauert ${per} s → ${freq} pro Minute. ${fmt(vt)} · ${freq} = ${fmt(mv, 1)} l/min.` };
+    ex: `Atemzug: ${fmt(vt)} l. Ein Atemzug dauert ${per} s → ${freq} pro Minute. ${fmt(vt)} · ${freq} = ${fmt(mv, 1)} l/min.`,
+    look: { steps: [{ head: 'Volumen', t: `Ein ruhiger Atemzug bewegt ${fmt(vt)} l: von ${fmt(frc)} bis ${fmt(frc + vt)} l.`, marks: [hl(frc), gap(per / 2, frc, frc + vt, `${fmt(vt)} l`)] }, { head: 'Zeit', t: `Von Tal zu Tal vergehen ${per} s: 60 : ${per} = ${freq} Atemzüge pro Minute.`, marks: [vl(0, `${per} s`, per)] }, { head: 'Rechnen', t: `${fmt(vt)} l · ${freq} = **${fmt(mv, 1)} l/min**`, marks: [vl(0, `${per} s`, per), gap(per / 2, frc, frc + vt, `${fmt(vt)} l`)] }, trap(`Die Höhe der Kurve ist der ganze Inhalt der Lunge (${fmt(frc + vt)} l). Gefragt ist nur, was sich pro Atemzug bewegt.`, [pt(0, per / 2)])] } };
   return ask(r, 'Die Abbildung zeigt das Lungenvolumen einer Person: zuerst drei ruhige Atemzüge, dann eine maximale Einatmung und eine maximale Ausatmung.', fig, [
-    tf(r, `Die Person atmet in Ruhe etwa ${freq}-mal pro Minute.`, `Die Person atmet in Ruhe etwa ${per}-mal pro Minute.`, `Ein Atemzug dauert ${per} s: 60 : ${per} = ${freq}.`),
-    tf(r, `Mit einer maximalen Ausatmung nach maximaler Einatmung werden ${f1(vc)} l ausgeatmet.`, `Mit einer maximalen Ausatmung nach maximaler Einatmung werden ${f1(top)} l ausgeatmet.`, `${f1(top)} − ${f1(low)} = ${f1(vc)} l. Ein Rest von ${f1(low)} l bleibt immer in der Lunge.`),
-    [`Auch nach maximaler Ausatmung bleibt Luft in der Lunge.`, true, `Der tiefste Wert ist ${f1(low)} l, nicht 0.`],
-    tf(r, `Nach einer normalen Ausatmung könnte die Person noch ${f1(frc - low)} l zusätzlich ausatmen.`, `Nach einer normalen Ausatmung kann die Person nichts mehr ausatmen.`, `${f1(frc)} − ${f1(low)} = ${f1(frc - low)} l Reserve.`),
+    tf(r, `Die Person atmet in Ruhe etwa ${freq}-mal pro Minute.`, `Die Person atmet in Ruhe etwa ${per}-mal pro Minute.`, `Ein Atemzug dauert ${per} s: 60 : ${per} = ${freq}.`, [vl(0, `${per} s`, per)]),
+    tf(r, `Mit einer maximalen Ausatmung nach maximaler Einatmung werden ${f1(vc)} l ausgeatmet.`, `Mit einer maximalen Ausatmung nach maximaler Einatmung werden ${f1(top)} l ausgeatmet.`, `${f1(top)} − ${f1(low)} = ${f1(vc)} l. Ein Rest von ${f1(low)} l bleibt immer in der Lunge.`, [hl(low), gap(t0 + 2, low, top, `${f1(vc)} l`)]),
+    [`Auch nach maximaler Ausatmung bleibt Luft in der Lunge.`, true, `Der tiefste Wert ist ${f1(low)} l, nicht 0.`, [pt(0, t0 + 5, `${f1(low)} l`)]],
+    tf(r, `Nach einer normalen Ausatmung könnte die Person noch ${f1(frc - low)} l zusätzlich ausatmen.`, `Nach einer normalen Ausatmung kann die Person nichts mehr ausatmen.`, `${f1(frc)} − ${f1(low)} = ${f1(frc - low)} l Reserve.`, [hl(frc), gap(t0 + 5, low, frc, `${f1(frc - low)} l`)]),
   ]);
 }, 150);
 
@@ -73,11 +80,11 @@ x.gen('labor', 1, r => {
   const names = ['P1', 'P2', 'P3', 'P4'];
   const fig: Figure = { k: 'table', head: ['Messwert', 'Normbereich', ...names], rows: n.map((l, i) => [l, norm[i], ...P.map(p => fmt(p[i], 1))]) };
   return ask(r, 'Die Tabelle zeigt Blutwerte von vier Patientinnen. Ferritin ist ein Maß für die Eisenspeicher, steigt aber auch bei Entzündungen. CRP ist bei Entzündungen erhöht. Kreatinin steigt, wenn die Niere schlechter arbeitet. Bei einer Anämie liegt das Hämoglobin unter der Norm.', fig, [
-    tf(r, 'Die Werte von P1 passen zu einer Anämie bei leeren Eisenspeichern.', 'Die Werte von P1 passen zu einer Anämie bei vollen Eisenspeichern.', 'Hämoglobin und Ferritin sind beide erniedrigt.'),
-    ['Bei P2 beweist das hohe Ferritin übervolle Eisenspeicher.', false, 'CRP ist stark erhöht – das Ferritin könnte allein durch die Entzündung gestiegen sein.'],
-    tf(r, 'Nur bei P3 spricht der Kreatininwert für eine eingeschränkte Nierenfunktion.', 'Bei zwei Patientinnen spricht der Kreatininwert für eine eingeschränkte Nierenfunktion.', 'Nur P3 liegt über 1,0 mg/dl.'),
-    ['Bei P4 können die Eisenspeicher bereits vermindert sein, obwohl noch keine Anämie besteht.', true, 'Ferritin liegt knapp unter der Norm, Hämoglobin ist noch normal.'],
-    tf(r, 'Genau zwei der vier Patientinnen haben eine Anämie.', 'Genau drei der vier Patientinnen haben eine Anämie.', 'Hämoglobin unter 12 g/dl: P1 und P2.'),
+    tf(r, 'Die Werte von P1 passen zu einer Anämie bei leeren Eisenspeichern.', 'Die Werte von P1 passen zu einer Anämie bei vollen Eisenspeichern.', 'Hämoglobin und Ferritin sind beide erniedrigt.', [...cell(0, 1, 2), ...cell(1, 1, 2)]),
+    ['Bei P2 beweist das hohe Ferritin übervolle Eisenspeicher.', false, 'CRP ist stark erhöht – das Ferritin könnte allein durch die Entzündung gestiegen sein.', [...cell(1, 3), ...cell(2, 1, 3)]],
+    tf(r, 'Nur bei P3 spricht der Kreatininwert für eine eingeschränkte Nierenfunktion.', 'Bei zwei Patientinnen spricht der Kreatininwert für eine eingeschränkte Nierenfunktion.', 'Nur P3 liegt über 1,0 mg/dl.', cell(3, 1, 4)),
+    ['Bei P4 können die Eisenspeicher bereits vermindert sein, obwohl noch keine Anämie besteht.', true, 'Ferritin liegt knapp unter der Norm, Hämoglobin ist noch normal.', [...cell(0, 1, 5), ...cell(1, 1, 5)]],
+    tf(r, 'Genau zwei der vier Patientinnen haben eine Anämie.', 'Genau drei der vier Patientinnen haben eine Anämie.', 'Hämoglobin unter 12 g/dl: P1 und P2.', cell(0, 1, 2, 3)),
   ]);
 }, 130);
 
@@ -91,10 +98,10 @@ x.gen('alters', 2, r => {
   const mx = cases.indexOf(Math.max(...cases)), o = cases.map((c, i) => [c, i]).sort((a, b) => b[0] - a[0]);
   const eq = o[0][0] === o[1][0];
   return ask(r, 'Die Abbildung zeigt für eine Region, wie viele von je 100.000 Personen einer Altersgruppe innerhalb eines Jahres an einer bestimmten Krankheit erkranken. Die Größe der Altersgruppen ist angegeben.', fig, [
-    ['In der Gruppe ab 80 Jahren gibt es die meisten Neuerkrankungen (absolute Zahl).', mx === 3 && !eq, `Rate · Personen: ${cats.map((c, i) => `${c}: ${fmt(cases[i])}`).join(', ')} Fälle.`],
-    tf(r, 'Das Erkrankungsrisiko einer einzelnen Person ist in der Gruppe ab 80 Jahren am höchsten.', 'Das Erkrankungsrisiko einer einzelnen Person ist in der Gruppe 60–79 Jahre am höchsten.', `Die Rate ist das Risiko: ${rate[3]} je 100.000 bei ≥ 80.`),
-    tf(r, `In der Gruppe 40–59 Jahre erkranken pro Jahr etwa ${fmt(cases[1])} Personen.`, `In der Gruppe 40–59 Jahre erkranken pro Jahr etwa ${fmt(rate[1])} Personen.`, `${rate[1]} je 100.000 bei 250.000 Personen: ${rate[1]} · 2,5 = ${fmt(cases[1])}.`),
-    tf(r, `Von der Gruppe 60–79 zur Gruppe ab 80 Jahren steigt das Risiko etwa auf das Doppelte.`, `Von der Gruppe 60–79 zur Gruppe ab 80 Jahren steigt das Risiko etwa auf das Vierfache.`, `${rate[2]} → ${rate[3]}: Faktor ${f1(rate[3] / rate[2])}.`),
+    ['In der Gruppe ab 80 Jahren gibt es die meisten Neuerkrankungen (absolute Zahl).', mx === 3 && !eq, `Rate · Personen: ${cats.map((c, i) => `${c}: ${fmt(cases[i])}`).join(', ')} Fälle.`, cases.map((c, i) => bar(i, 0, `${fmt(c)} Fälle`))],
+    tf(r, 'Das Erkrankungsrisiko einer einzelnen Person ist in der Gruppe ab 80 Jahren am höchsten.', 'Das Erkrankungsrisiko einer einzelnen Person ist in der Gruppe 60–79 Jahre am höchsten.', `Die Rate ist das Risiko: ${rate[3]} je 100.000 bei ≥ 80.`, [bar(2, 0, `${rate[2]}`), bar(3, 0, `${rate[3]}`)]),
+    tf(r, `In der Gruppe 40–59 Jahre erkranken pro Jahr etwa ${fmt(cases[1])} Personen.`, `In der Gruppe 40–59 Jahre erkranken pro Jahr etwa ${fmt(rate[1])} Personen.`, `${rate[1]} je 100.000 bei 250.000 Personen: ${rate[1]} · 2,5 = ${fmt(cases[1])}.`, [bar(1, 0, `${rate[1]} je 100.000`)]),
+    tf(r, `Von der Gruppe 60–79 zur Gruppe ab 80 Jahren steigt das Risiko etwa auf das Doppelte.`, `Von der Gruppe 60–79 zur Gruppe ab 80 Jahren steigt das Risiko etwa auf das Vierfache.`, `${rate[2]} → ${rate[3]}: Faktor ${f1(rate[3] / rate[2])}.`, [bar(2, 0, `${rate[2]}`), bar(3, 0, `${rate[3]}`)]),
   ], '**Rate** = Risiko pro Person. **Fallzahl** = Rate · Gruppengröße. Eine kleine Gruppe mit hoher Rate kann weniger Fälle haben.');
 }, 150);
 
@@ -104,11 +111,11 @@ x.gen('index', 2, r => {
   const a1 = a0 * A[4] / 100, b1 = b0 * B[4] / 100;
   const fig: Figure = { k: 'line', x: { label: 'Jahr', min: 2016, max: 2024, ticks: yrs, fmt: n => String(n) }, y: { label: 'Behandlungen (Index, 2016 = 100)', min: 80, max: 180, ticks: range(80, 180, 20) }, series: [{ name: 'Klinik A', dots: true, pts: yrs.map((y, i) => [y, A[i]]) }, { name: 'Klinik B', dots: true, pts: yrs.map((y, i) => [y, B[i]]) }], note: `Behandlungen im Jahr 2016: Klinik A ${a0}.000 · Klinik B ${b0}.000` };
   return ask(r, 'Die Abbildung zeigt, wie sich die Zahl der Behandlungen in zwei Kliniken entwickelt hat. Der Wert des Jahres 2016 wurde jeweils gleich 100 gesetzt.', fig, [
-    ['Im Jahr 2024 führt Klinik A mehr Behandlungen durch als Klinik B.', a1 > b1, `A: ${a0}.000 · ${fmt(A[4] / 100)} = ${fmt(a1)}.000; B: ${b0}.000 · ${fmt(B[4] / 100)} = ${fmt(b1)}.000.`],
-    tf(r, `In Klinik A ist die Zahl der Behandlungen von 2016 bis 2024 um ${A[4] - 100} % gestiegen.`, `In Klinik A ist die Zahl der Behandlungen von 2016 bis 2024 um ${A[4]} % gestiegen.`, `Index ${A[4]} bedeutet **auf** ${A[4]} %, also **um** ${A[4] - 100} %.`),
-    ['Die Zahl der **zusätzlichen** Behandlungen von 2016 bis 2024 ist in Klinik A größer als in Klinik B.', a1 - a0 > b1 - b0, `A: + ${fmt(a1 - a0)}.000, B: + ${fmt(b1 - b0)}.000.`],
-    ['Im Jahr 2016 führten beide Kliniken gleich viele Behandlungen durch.', false, 'Beide starten bei 100, weil das der Bezugswert ist. Die absoluten Zahlen stehen unter der Abbildung.'],
-    tf(r, 'Prozentual wächst Klinik A stärker als Klinik B.', 'Prozentual wächst Klinik B stärker als Klinik A.', `Index 2024: A ${A[4]}, B ${B[4]}.`),
+    ['Im Jahr 2024 führt Klinik A mehr Behandlungen durch als Klinik B.', a1 > b1, `A: ${a0}.000 · ${fmt(A[4] / 100)} = ${fmt(a1)}.000; B: ${b0}.000 · ${fmt(B[4] / 100)} = ${fmt(b1)}.000.`, [pt(0, 2024, `${fmt(a1)}.000`), pt(1, 2024, `${fmt(b1)}.000`)]],
+    tf(r, `In Klinik A ist die Zahl der Behandlungen von 2016 bis 2024 um ${A[4] - 100} % gestiegen.`, `In Klinik A ist die Zahl der Behandlungen von 2016 bis 2024 um ${A[4]} % gestiegen.`, `Index ${A[4]} bedeutet **auf** ${A[4]} %, also **um** ${A[4] - 100} %.`, [hl(100, 'Start'), gap(2024, 100, A[4], `+ ${A[4] - 100} %`)]),
+    ['Die Zahl der **zusätzlichen** Behandlungen von 2016 bis 2024 ist in Klinik A größer als in Klinik B.', a1 - a0 > b1 - b0, `A: + ${fmt(a1 - a0)}.000, B: + ${fmt(b1 - b0)}.000.`, [pt(0, 2024, `+ ${fmt(a1 - a0)}.000`), pt(1, 2024, `+ ${fmt(b1 - b0)}.000`)]],
+    ['Im Jahr 2016 führten beide Kliniken gleich viele Behandlungen durch.', false, 'Beide starten bei 100, weil das der Bezugswert ist. Die absoluten Zahlen stehen unter der Abbildung.', [pt(0, 2016, 'gleich 100 gesetzt')]],
+    tf(r, 'Prozentual wächst Klinik A stärker als Klinik B.', 'Prozentual wächst Klinik B stärker als Klinik A.', `Index 2024: A ${A[4]}, B ${B[4]}.`, [pt(0, 2024), pt(1, 2024)]),
   ], 'Ein Index zeigt nur die **relative** Entwicklung. Für absolute Vergleiche brauchst du die Ausgangswerte.');
 }, 150);
 
@@ -118,10 +125,10 @@ x.gen('energie', 1, r => {
   const mx = fat.indexOf(Math.max(...fat));
   const fig: Figure = { k: 'bar', stacked: true, cats, y: { label: 'Energieumsatz (kJ/min)', min: 0, max: 100, ticks: range(0, 100, 10) }, series: [{ name: 'Fette', vals: fat }, { name: 'Kohlenhydrate', vals: kh }], note: 'Belastung in Prozent der maximalen Sauerstoffaufnahme' };
   return ask(r, 'Die Abbildung zeigt, wie viel Energie eine Person bei unterschiedlicher Belastung pro Minute aus Fetten und Kohlenhydraten gewinnt.', fig, [
-    tf(r, 'Mit steigender Belastung sinkt der **Anteil** der Fette an der Energiegewinnung.', 'Mit steigender Belastung steigt der **Anteil** der Fette an der Energiegewinnung.', `Anteil der Fette: ${fs.map(v => `${v * 100} %`).join(' → ')}.`),
-    [`Bei 25 % Belastung wird pro Minute am meisten Fett umgesetzt.`, mx === 0, `Fette absolut: ${fat.map(v => fmt(v)).join(' → ')} kJ/min. Am meisten bei ${cats[mx]}.`],
-    tf(r, `Bei 75 % Belastung werden etwa ${fmt(kh[2])} kJ/min aus Kohlenhydraten gewonnen.`, `Bei 75 % Belastung werden etwa ${fmt(tot[2])} kJ/min aus Kohlenhydraten gewonnen.`, `Gestapelt: Die Kohlenhydrate reichen von ${fmt(fat[2])} bis ${fmt(tot[2])}, also ${fmt(kh[2])} kJ/min.`),
-    ['Wer möglichst viel Fett umsetzen möchte, sollte nach diesen Daten so leicht wie möglich trainieren.', false, `Der **Anteil** ist dort am höchsten, die **Menge** aber nicht (${fmt(fat[0])} statt ${fmt(fat[mx])} kJ/min).`],
+    tf(r, 'Mit steigender Belastung sinkt der **Anteil** der Fette an der Energiegewinnung.', 'Mit steigender Belastung steigt der **Anteil** der Fette an der Energiegewinnung.', `Anteil der Fette: ${fs.map(v => `${v * 100} %`).join(' → ')}.`, fs.map((v, i) => bar(i, 0, `${v * 100} %`))),
+    [`Bei 25 % Belastung wird pro Minute am meisten Fett umgesetzt.`, mx === 0, `Fette absolut: ${fat.map(v => fmt(v)).join(' → ')} kJ/min. Am meisten bei ${cats[mx]}.`, fat.map((v, i) => bar(i, 0, fmt(v)))],
+    tf(r, `Bei 75 % Belastung werden etwa ${fmt(kh[2])} kJ/min aus Kohlenhydraten gewonnen.`, `Bei 75 % Belastung werden etwa ${fmt(tot[2])} kJ/min aus Kohlenhydraten gewonnen.`, `Gestapelt: Die Kohlenhydrate reichen von ${fmt(fat[2])} bis ${fmt(tot[2])}, also ${fmt(kh[2])} kJ/min.`, [bar(2, 1, fmt(kh[2]))]),
+    ['Wer möglichst viel Fett umsetzen möchte, sollte nach diesen Daten so leicht wie möglich trainieren.', false, `Der **Anteil** ist dort am höchsten, die **Menge** aber nicht (${fmt(fat[0])} statt ${fmt(fat[mx])} kJ/min).`, [bar(0, 0, fmt(fat[0])), bar(mx, 0, fmt(fat[mx]))]],
   ], 'Gestapelte Säulen: Den oberen Abschnitt nie an der Achse ablesen, sondern als Differenz.');
 }, 140);
 
@@ -131,11 +138,11 @@ x.gen('kumul', 3, r => {
   const top = Math.ceil(s / 50) * 50, mx = neu.indexOf(Math.max(...neu)) + 1;
   const fig: Figure = { k: 'line', x: { label: 'Woche', min: 0, max: 8, ticks: range(0, 8, 1) }, y: { label: 'Fälle insgesamt (kumuliert)', min: 0, max: top, ticks: range(0, top, 50) }, series: [{ name: 'Fälle', dots: true, pts: cum }], note: `Werte am Wochenende: ${cum.slice(1).map(p => p[1]).join(' · ')}` };
   return ask(r, 'Bei einem Ausbruch wurden alle seit Beginn gemeldeten Fälle fortlaufend aufsummiert.', fig, [
-    tf(r, `In Woche ${mx} wurden ${neu[mx - 1]} neue Fälle gemeldet.`, `In Woche ${mx} wurden ${cum[mx][1]} neue Fälle gemeldet.`, `Neue Fälle = Differenz: ${cum[mx][1]} − ${cum[mx - 1][1]} = ${neu[mx - 1]}.`),
-    ['Bis zur letzten Woche nimmt die Zahl der wöchentlich neuen Fälle ständig zu.', false, `Die Kurve steigt zwar, wird aber flacher. Neue Fälle: ${neu.join(', ')}.`],
-    tf(r, 'Wo die Kurve am steilsten ist, werden pro Woche die meisten neuen Fälle gemeldet.', 'Am höchsten Punkt der Kurve werden pro Woche die meisten neuen Fälle gemeldet.', 'Die **Steigung** einer kumulativen Kurve ist die Zahl der neuen Fälle.'),
-    tf(r, `Insgesamt wurden ${s} Fälle gemeldet.`, `Insgesamt wurden ${fmt(cum.reduce((q, p) => q + p[1], 0))} Fälle gemeldet.`, 'Der Endwert der Kurve ist bereits die Summe.'),
-    ['Kumulative Fallzahlen können niemals sinken, wenn keine Meldungen zurückgenommen werden.', true, 'Es kommt immer nur etwas hinzu.'],
+    tf(r, `In Woche ${mx} wurden ${neu[mx - 1]} neue Fälle gemeldet.`, `In Woche ${mx} wurden ${cum[mx][1]} neue Fälle gemeldet.`, `Neue Fälle = Differenz: ${cum[mx][1]} − ${cum[mx - 1][1]} = ${neu[mx - 1]}.`, [dy(0, mx - 1, mx, `+ ${neu[mx - 1]}`)]),
+    ['Bis zur letzten Woche nimmt die Zahl der wöchentlich neuen Fälle ständig zu.', false, `Die Kurve steigt zwar, wird aber flacher. Neue Fälle: ${neu.join(', ')}.`, [dy(0, mx - 1, mx, `+ ${neu[mx - 1]}`), dy(0, 6, 7, `+ ${neu[6]}`)]],
+    tf(r, 'Wo die Kurve am steilsten ist, werden pro Woche die meisten neuen Fälle gemeldet.', 'Am höchsten Punkt der Kurve werden pro Woche die meisten neuen Fälle gemeldet.', 'Die **Steigung** einer kumulativen Kurve ist die Zahl der neuen Fälle.', [dy(0, mx - 1, mx, 'am steilsten'), pt(0, 8, 'am höchsten')]),
+    tf(r, `Insgesamt wurden ${s} Fälle gemeldet.`, `Insgesamt wurden ${fmt(cum.reduce((q, p) => q + p[1], 0))} Fälle gemeldet.`, 'Der Endwert der Kurve ist bereits die Summe.', [pt(0, 8)]),
+    ['Kumulative Fallzahlen können niemals sinken, wenn keine Meldungen zurückgenommen werden.', true, 'Es kommt immer nur etwas hinzu.', [seg(0, 0, 8)]],
   ], 'Kumuliert = aufsummiert. Frage immer: Zeigt die Achse einen **Bestand** oder eine **Veränderung**?');
 }, 160);
 
@@ -148,10 +155,10 @@ x.gen('dosis', 2, r => {
   const xs = range(-2, 3, .1).map(p => 10 ** p);
   const fig: Figure = { k: 'line', x: { label: 'Dosis (mg, logarithmisch)', min: .01, max: 1000, ticks: [.01, .1, 1, 10, 100, 1000], log: true, fmt: logT }, y: { label: 'Wirkung (%)', min: 0, max: 100, ticks: range(0, 100, 10) }, series: [{ name: 'Wirkstoff A', pts: xs.map(c => [c, +hill(c, ea, ma).toFixed(2)]) }, { name: 'Wirkstoff B', pts: xs.map(c => [c, +hill(c, eb, mb).toFixed(2)]) }] };
   return ask(r, 'Die Abbildung zeigt den Zusammenhang zwischen Dosis und Wirkung für zwei Schmerzmittel. Als **Wirkstärke** (Potenz) bezeichnet man, wie niedrig die Dosis ist, bei der die Hälfte der jeweils eigenen Maximalwirkung erreicht wird. Als **Wirksamkeit** bezeichnet man die maximal erreichbare Wirkung.', fig, [
-    tf(r, 'A hat die höhere Wirkstärke, B die höhere Wirksamkeit.', 'A hat sowohl die höhere Wirkstärke als auch die höhere Wirksamkeit.', `A: halbe Maximalwirkung schon bei etwa ${ea} mg, Maximum aber nur ${ma} %. B: etwa ${eb} mg, Maximum 100 %.`),
-    tf(r, `Eine Wirkung von 80 % lässt sich mit A auch durch sehr hohe Dosen nicht erreichen.`, `Eine Wirkung von 80 % lässt sich mit A erreichen, wenn man die Dosis ausreichend erhöht.`, `Die Kurve von A nähert sich ${ma} % und steigt nicht weiter.`),
-    tf(r, 'Bei einer Dosis von 1 mg wirkt A stärker als B.', 'Bei einer Dosis von 1 mg wirkt B stärker als A.', 'Bei 1 mg liegt die Kurve von A deutlich über der von B.'),
-    ['Von 10 mg auf 100 mg wird die Dosis um denselben **Betrag** erhöht wie von 1 mg auf 10 mg.', false, 'Auf der logarithmischen Achse sind gleiche Abstände gleiche **Faktoren** (· 10): + 90 mg gegenüber + 9 mg.'],
+    tf(r, 'A hat die höhere Wirkstärke, B die höhere Wirksamkeit.', 'A hat sowohl die höhere Wirkstärke als auch die höhere Wirksamkeit.', `A: halbe Maximalwirkung schon bei etwa ${ea} mg, Maximum aber nur ${ma} %. B: etwa ${eb} mg, Maximum 100 %.`, [hl(ma, 'Maximum A'), pt(0, ea, `${ea} mg`), pt(1, eb, `${eb} mg`)]),
+    tf(r, `Eine Wirkung von 80 % lässt sich mit A auch durch sehr hohe Dosen nicht erreichen.`, `Eine Wirkung von 80 % lässt sich mit A erreichen, wenn man die Dosis ausreichend erhöht.`, `Die Kurve von A nähert sich ${ma} % und steigt nicht weiter.`, [hl(80, 'nie erreicht'), pt(0, 1000, `${ma} %`)]),
+    tf(r, 'Bei einer Dosis von 1 mg wirkt A stärker als B.', 'Bei einer Dosis von 1 mg wirkt B stärker als A.', 'Bei 1 mg liegt die Kurve von A deutlich über der von B.', [pt(0, 1, 'A'), pt(1, 1, 'B')]),
+    ['Von 10 mg auf 100 mg wird die Dosis um denselben **Betrag** erhöht wie von 1 mg auf 10 mg.', false, 'Auf der logarithmischen Achse sind gleiche Abstände gleiche **Faktoren** (· 10): + 90 mg gegenüber + 9 mg.', [vl(1, '+ 9 mg', 10), vl(10, '+ 90 mg', 100)]],
   ]);
 }, 160);
 
@@ -162,11 +169,11 @@ x.gen('hbo2', 2, r => {
   const s = (p: number, h: number) => Math.round(sat(p, h));
   const fig: Figure = { k: 'line', x: { label: 'O₂-Partialdruck (mmHg)', min: 0, max: 100, ticks: range(0, 100, 10) }, y: { label: 'O₂-Sättigung des Hämoglobins (%)', min: 0, max: 100, ticks: range(0, 100, 10) }, series: [{ name: cause[0], pts: xs.map(p => [p, +sat(p, p1).toFixed(1)]) }, { name: cause[1], pts: xs.map(p => [p, +sat(p, p2).toFixed(1)]) }] };
   return ask(r, `Die Abbildung zeigt, wie viel Prozent des Hämoglobins bei verschiedenen Sauerstoffpartialdrücken mit O₂ beladen sind – bei ${cause[0]} und bei ${cause[1]}. In den Lungenbläschen beträgt der Partialdruck etwa 100 mmHg, im arbeitenden Muskel etwa 20 bis 30 mmHg.`, fig, [
-    tf(r, `Bei ${cause[1]} gibt das Hämoglobin im Muskel mehr Sauerstoff ab als bei ${cause[0]}.`, `Bei ${cause[1]} gibt das Hämoglobin im Muskel weniger Sauerstoff ab als bei ${cause[0]}.`, `Bei 30 mmHg sind nur noch etwa ${s(30, p2)} % beladen statt ${s(30, p1)} % – es wurde mehr abgegeben.`),
-    tf(r, 'In den Lungenbläschen unterscheiden sich beide Kurven nur geringfügig.', 'In den Lungenbläschen unterscheiden sich beide Kurven stärker als im Muskel.', `Bei 100 mmHg liegen beide über 90 %.`),
-    tf(r, 'Sinkt der Partialdruck von 100 auf 80 mmHg, ändert sich die Sättigung kaum.', 'Sinkt der Partialdruck von 100 auf 80 mmHg, sinkt auch die Sättigung um etwa 20 Prozentpunkte.', 'Im oberen Bereich verläuft die Kurve flach.'),
-    ['Eine Verdopplung des Partialdrucks verdoppelt stets auch die Sättigung.', false, 'Die Kurve ist S-förmig, nicht proportional.'],
-    tf(r, `Die Hälfte des Hämoglobins ist bei ${cause[0]} schon bei einem niedrigeren Partialdruck beladen als bei ${cause[1]}.`, `Die Hälfte des Hämoglobins ist bei ${cause[1]} schon bei einem niedrigeren Partialdruck beladen als bei ${cause[0]}.`, `50 % werden bei etwa ${p1} mmHg bzw. ${p2} mmHg erreicht.`),
+    tf(r, `Bei ${cause[1]} gibt das Hämoglobin im Muskel mehr Sauerstoff ab als bei ${cause[0]}.`, `Bei ${cause[1]} gibt das Hämoglobin im Muskel weniger Sauerstoff ab als bei ${cause[0]}.`, `Bei 30 mmHg sind nur noch etwa ${s(30, p2)} % beladen statt ${s(30, p1)} % – es wurde mehr abgegeben.`, [pt(0, 30, `${s(30, p1)} %`), pt(1, 30, `${s(30, p2)} %`)]),
+    tf(r, 'In den Lungenbläschen unterscheiden sich beide Kurven nur geringfügig.', 'In den Lungenbläschen unterscheiden sich beide Kurven stärker als im Muskel.', `Bei 100 mmHg liegen beide über 90 %.`, [pt(0, 100, 'Lunge'), gap(30, s(30, p2), s(30, p1), 'Muskel')]),
+    tf(r, 'Sinkt der Partialdruck von 100 auf 80 mmHg, ändert sich die Sättigung kaum.', 'Sinkt der Partialdruck von 100 auf 80 mmHg, sinkt auch die Sättigung um etwa 20 Prozentpunkte.', 'Im oberen Bereich verläuft die Kurve flach.', [vl(80, undefined, 100), seg(0, 80, 100, 'flach'), seg(1, 80, 100)]),
+    ['Eine Verdopplung des Partialdrucks verdoppelt stets auch die Sättigung.', false, 'Die Kurve ist S-förmig, nicht proportional.', [pt(0, 40, `${s(40, p1)} %`), pt(0, 80, `${s(80, p1)} %`)]],
+    tf(r, `Die Hälfte des Hämoglobins ist bei ${cause[0]} schon bei einem niedrigeren Partialdruck beladen als bei ${cause[1]}.`, `Die Hälfte des Hämoglobins ist bei ${cause[1]} schon bei einem niedrigeren Partialdruck beladen als bei ${cause[0]}.`, `50 % werden bei etwa ${p1} mmHg bzw. ${p2} mmHg erreicht.`, [hl(50, 'Hälfte'), xy(p1, 50, `${p1}`), xy(p2, 50, `${p2}`)]),
   ]);
 }, 150);
 
@@ -180,11 +187,11 @@ x.gen('keime', 3, r => {
   void stop;
   const f = 10 ** (2 / g);
   return ask(r, 'Zwei Bakterienkulturen wurden gleich angesetzt. Einer Kultur wurde nach 3 Stunden ein Wirkstoff zugesetzt.', fig, [
-    tf(r, 'Der Wirkstoff tötet Bakterien ab und verhindert nicht nur ihre Vermehrung.', 'Der Wirkstoff verhindert nur die Vermehrung, ohne Bakterien abzutöten.', 'Die Keimzahl **sinkt** nach dem Zusatz. Bei reiner Hemmung bliebe sie konstant.'),
-    tf(r, `Ohne Zusatz hat sich die Keimzahl zwischen Stunde 2 und Stunde 4 auf ungefähr das ${fmt(Math.round(f))}-Fache erhöht.`, 'Ohne Zusatz hat sich die Keimzahl zwischen Stunde 2 und Stunde 4 etwa verdoppelt.', `Pro ${fmt(g)} h eine Zehnerpotenz. In 2 h: 10^${g === 1 ? '2' : '4/3'}^ ${g === 1 ? '=' : '≈'} ${fmt(Math.round(f))}.`),
-    ['Ohne Zusatz wächst die Kultur zwischen Stunde 2 und 5 linear, da die Kurve dort eine Gerade ist.', false, 'Eine Gerade auf logarithmischer Achse bedeutet **exponentielles** Wachstum.'],
-    tf(r, 'Nach dem Zusatz sinkt die Keimzahl alle zwei Stunden auf ein Zehntel.', 'Nach dem Zusatz sinkt die Keimzahl alle zwei Stunden auf die Hälfte.', 'Pro 2 h geht es eine Zehnerpotenz nach unten.'),
-    ['In der ersten Stunde vermehren sich die Bakterien kaum.', true, 'Beide Kurven verlaufen dort waagerecht.'],
+    tf(r, 'Der Wirkstoff tötet Bakterien ab und verhindert nicht nur ihre Vermehrung.', 'Der Wirkstoff verhindert nur die Vermehrung, ohne Bakterien abzutöten.', 'Die Keimzahl **sinkt** nach dem Zusatz. Bei reiner Hemmung bliebe sie konstant.', [seg(1, 3, 8, 'sinkt')]),
+    tf(r, `Ohne Zusatz hat sich die Keimzahl zwischen Stunde 2 und Stunde 4 auf ungefähr das ${fmt(Math.round(f))}-Fache erhöht.`, 'Ohne Zusatz hat sich die Keimzahl zwischen Stunde 2 und Stunde 4 etwa verdoppelt.', `Pro ${fmt(g)} h eine Zehnerpotenz. In 2 h: 10^${g === 1 ? '2' : '4/3'}^ ${g === 1 ? '=' : '≈'} ${fmt(Math.round(f))}.`, [dy(0, 2, 4, `· ${fmt(Math.round(f))}`)]),
+    ['Ohne Zusatz wächst die Kultur zwischen Stunde 2 und 5 linear, da die Kurve dort eine Gerade ist.', false, 'Eine Gerade auf logarithmischer Achse bedeutet **exponentielles** Wachstum.', [seg(0, 2, 5, 'exponentiell')]],
+    tf(r, 'Nach dem Zusatz sinkt die Keimzahl alle zwei Stunden auf ein Zehntel.', 'Nach dem Zusatz sinkt die Keimzahl alle zwei Stunden auf die Hälfte.', 'Pro 2 h geht es eine Zehnerpotenz nach unten.', [dy(1, 4, 6, ': 10')]),
+    ['In der ersten Stunde vermehren sich die Bakterien kaum.', true, 'Beide Kurven verlaufen dort waagerecht.', [vl(0, 'waagerecht', 1), seg(0, 0, 1)]],
   ], 'Logarithmische Achse: gleicher Abstand = gleicher **Faktor**.');
 }, 170);
 
@@ -192,11 +199,11 @@ x.gen('km', 3, r => {
   const ta = [0, 4, 8, 12, 16, 20, 24, 30, 36], A = [100, 92, 84, 76, 68, 60, 54, r.pick([48, 46]), 42], B = [100, 84, 68, 56, r.pick([48, 46]), 38, 30, 24, 20];
   const fig: Figure = { k: 'line', x: { label: 'Monate nach Therapiebeginn', min: 0, max: 36, ticks: range(0, 36, 4) }, y: { label: 'Überlebende (%)', min: 0, max: 100, ticks: range(0, 100, 10) }, series: [{ name: 'Therapie A', step: true, pts: ta.map((t, i) => [t, A[i]]) }, { name: 'Therapie B', step: true, pts: ta.map((t, i) => [t, B[i]]) }] };
   return ask(r, 'In einer Studie erhielten je 200 Personen Therapie A oder B. Dargestellt ist, wie viel Prozent zum jeweiligen Zeitpunkt noch leben. Der Zeitpunkt, zu dem erstmals höchstens die Hälfte noch lebt, heißt mediane Überlebenszeit.', fig, [
-    tf(r, 'Die mediane Überlebenszeit beträgt mit Therapie B 16 Monate.', 'Die mediane Überlebenszeit beträgt mit Therapie B 24 Monate.', `B fällt bei 16 Monaten von 56 % auf ${B[4]} % – unter die Hälfte.`),
-    tf(r, `Nach 12 Monaten sind in Gruppe B etwa ${200 - 2 * B[3]} Personen verstorben.`, `Nach 12 Monaten sind in Gruppe B etwa ${100 - B[3]} Personen verstorben.`, `${100 - B[3]} % von 200 Personen = ${200 - 2 * B[3]}.`),
-    tf(r, 'Ab Monat 4 leben in Gruppe A durchgehend mehr Personen als in Gruppe B.', 'Nach 24 Monaten leben in Gruppe B mehr Personen als in Gruppe A.', 'Kurve A liegt ab Monat 4 durchgehend über B, beide Gruppen sind gleich groß.'),
+    tf(r, 'Die mediane Überlebenszeit beträgt mit Therapie B 16 Monate.', 'Die mediane Überlebenszeit beträgt mit Therapie B 24 Monate.', `B fällt bei 16 Monaten von 56 % auf ${B[4]} % – unter die Hälfte.`, [hl(50, 'Hälfte'), pt(1, 16, '16 Monate')]),
+    tf(r, `Nach 12 Monaten sind in Gruppe B etwa ${200 - 2 * B[3]} Personen verstorben.`, `Nach 12 Monaten sind in Gruppe B etwa ${100 - B[3]} Personen verstorben.`, `${100 - B[3]} % von 200 Personen = ${200 - 2 * B[3]}.`, [gap(12, B[3], 100, `${100 - B[3]} %`), pt(1, 12, `${B[3]} % leben`)]),
+    tf(r, 'Ab Monat 4 leben in Gruppe A durchgehend mehr Personen als in Gruppe B.', 'Nach 24 Monaten leben in Gruppe B mehr Personen als in Gruppe A.', 'Kurve A liegt ab Monat 4 durchgehend über B, beide Gruppen sind gleich groß.', [seg(0, 4, 36, 'A'), seg(1, 4, 36, 'B')]),
     ['Mit Therapie A lebt jede Person mindestens so lange wie mit Therapie B.', false, 'Kurven beschreiben **Gruppen**, nicht einzelne Personen. Auch in A sterben manche früh.'],
-    tf(r, 'Zwischen Monat 4 und 8 sterben in Gruppe B doppelt so viele Personen wie in Gruppe A.', 'Zwischen Monat 4 und 8 sterben in beiden Gruppen gleich viele Personen.', 'A: 92 → 84 (8 %), B: 84 → 68 (16 %).'),
+    tf(r, 'Zwischen Monat 4 und 8 sterben in Gruppe B doppelt so viele Personen wie in Gruppe A.', 'Zwischen Monat 4 und 8 sterben in beiden Gruppen gleich viele Personen.', 'A: 92 → 84 (8 %), B: 84 → 68 (16 %).', [dy(0, 4, 8, '− 8 %'), dy(1, 4, 8, '− 16 %')]),
   ]);
 }, 170);
 
@@ -207,11 +214,11 @@ x.gen('streu', 1, r => {
   const out: [number, number] = [r.pick([32, 35]), r.pick([84, 88])]; pts.push(out);
   const fig: Figure = { k: 'scatter', x: { label: 'Zigaretten pro Tag', min: 0, max: 45, ticks: range(0, 45, 5) }, y: { label: 'Lungenfunktion (% des Sollwerts)', min: 0, max: 100, ticks: range(0, 100, 10) }, series: [{ name: 'Personen', pts }] };
   return ask(r, `Bei ${pts.length} Personen gleichen Alters wurden Zigarettenkonsum und Lungenfunktion gemessen. Jeder Punkt steht für eine Person.`, fig, [
-    tf(r, 'Im Mittel ist die Lungenfunktion umso schlechter, je mehr geraucht wird.', 'Im Mittel ist die Lungenfunktion umso besser, je mehr geraucht wird.', 'Die Punktwolke fällt von links oben nach rechts unten.'),
-    ['Jede Person, die mehr raucht als eine andere, hat eine schlechtere Lungenfunktion als diese.', false, `Der Zusammenhang gilt nur im Mittel. Eine Person mit ${out[0]} Zigaretten hat ${out[1]} %.`],
-    [`Eine Person weicht deutlich vom allgemeinen Trend ab.`, true, `Sie raucht ${out[0]} Zigaretten täglich und hat trotzdem ${out[1]} %.`],
+    tf(r, 'Im Mittel ist die Lungenfunktion umso schlechter, je mehr geraucht wird.', 'Im Mittel ist die Lungenfunktion umso besser, je mehr geraucht wird.', 'Die Punktwolke fällt von links oben nach rechts unten.', [{ m: 'ln', x: 5, y: b + m * 5, x2: 40, y2: b + m * 40, t: 'Trend' }]),
+    ['Jede Person, die mehr raucht als eine andere, hat eine schlechtere Lungenfunktion als diese.', false, `Der Zusammenhang gilt nur im Mittel. Eine Person mit ${out[0]} Zigaretten hat ${out[1]} %.`, [xy(out[0], out[1], `${out[1]} %`)]],
+    [`Eine Person weicht deutlich vom allgemeinen Trend ab.`, true, `Sie raucht ${out[0]} Zigaretten täglich und hat trotzdem ${out[1]} %.`, [{ m: 'ln', x: 5, y: b + m * 5, x2: 40, y2: b + m * 40 }, xy(out[0], out[1], 'Ausreißer')]],
     ['Die Daten beweisen, dass Rauchen die Ursache der schlechteren Lungenfunktion ist.', false, 'Ein Zusammenhang in einer einmaligen Messung beweist keine Ursache – auch wenn sie hier plausibel ist.'],
-    tf(r, 'Alle Personen mit weniger als 10 Zigaretten täglich erreichen mindestens 60 % des Sollwerts.', 'Alle Personen mit weniger als 10 Zigaretten täglich liegen unter 60 % des Sollwerts.', 'Links im Diagramm liegen alle Punkte weit oben.'),
+    tf(r, 'Alle Personen mit weniger als 10 Zigaretten täglich erreichen mindestens 60 % des Sollwerts.', 'Alle Personen mit weniger als 10 Zigaretten täglich liegen unter 60 % des Sollwerts.', 'Links im Diagramm liegen alle Punkte weit oben.', [vl(0, 'unter 10', 10), hl(60, '60 %')]),
   ]);
 }, 130);
 
@@ -221,11 +228,11 @@ x.gen('vier', 3, r => {
   const fig: Figure = { k: 'table', head: ['', 'krank', 'gesund', 'gesamt'], rows: [['Test positiv', fmt(tp), fmt(fpos), fmt(tp + fpos)], ['Test negativ', fmt(D - tp), fmt(H - fpos), fmt(1000 - tp - fpos)], ['gesamt', fmt(D), fmt(H), '1.000']] };
   const ppv = 100 * tp / (tp + fpos);
   return ask(r, '1.000 Personen wurden mit einem neuen Test und zusätzlich mit einem sicheren Verfahren untersucht. Sensitivität = Anteil der Kranken mit positivem Test. Spezifität = Anteil der Gesunden mit negativem Test.', fig, [
-    tf(r, `Die Sensitivität beträgt ${se} %.`, `Die Sensitivität beträgt ${fmt(Math.round(ppv))} %.`, `${fmt(tp)} von ${D} Kranken sind positiv: ${se} %. (${fmt(Math.round(ppv))} % ist der Anteil der Kranken unter den **Positiven**.)`),
-    tf(r, `Die Spezifität beträgt ${100 - fp} %.`, `Die Spezifität beträgt ${fp} %.`, `${fmt(H - fpos)} von ${H} Gesunden sind negativ: ${100 - fp} %.`),
-    [`Von den Personen mit positivem Test ist mehr als die Hälfte tatsächlich krank.`, ppv > 50, `${fmt(tp)} von ${fmt(tp + fpos)} = ${fmt(ppv, 0)} %.`],
-    ['In einer Gruppe, in der die Krankheit seltener ist, wäre bei gleicher Sensitivität und Spezifität ein kleinerer Anteil der positiven Ergebnisse richtig.', true, 'Weniger Kranke liefern weniger richtig positive, mehr Gesunde aber mehr falsch positive Ergebnisse.'],
-    ['Wer ein negatives Ergebnis hat, ist sicher gesund.', false, `${fmt(D - tp)} Kranke haben ein negatives Ergebnis.`],
+    tf(r, `Die Sensitivität beträgt ${se} %.`, `Die Sensitivität beträgt ${fmt(Math.round(ppv))} %.`, `${fmt(tp)} von ${D} Kranken sind positiv: ${se} %. (${fmt(Math.round(ppv))} % ist der Anteil der Kranken unter den **Positiven**.)`, [...cell(0, 1), ...cell(2, 1)]),
+    tf(r, `Die Spezifität beträgt ${100 - fp} %.`, `Die Spezifität beträgt ${fp} %.`, `${fmt(H - fpos)} von ${H} Gesunden sind negativ: ${100 - fp} %.`, [...cell(1, 2), ...cell(2, 2)]),
+    [`Von den Personen mit positivem Test ist mehr als die Hälfte tatsächlich krank.`, ppv > 50, `${fmt(tp)} von ${fmt(tp + fpos)} = ${fmt(ppv, 0)} %.`, cell(0, 1, 3)],
+    ['In einer Gruppe, in der die Krankheit seltener ist, wäre bei gleicher Sensitivität und Spezifität ein kleinerer Anteil der positiven Ergebnisse richtig.', true, 'Weniger Kranke liefern weniger richtig positive, mehr Gesunde aber mehr falsch positive Ergebnisse.', cell(0, 1, 2)],
+    ['Wer ein negatives Ergebnis hat, ist sicher gesund.', false, `${fmt(D - tp)} Kranke haben ein negatives Ergebnis.`, cell(1, 1)],
   ], 'Immer zuerst fragen: Anteil **wovon**? Spalte (krank/gesund) oder Zeile (positiv/negativ)?');
 }, 170);
 
@@ -235,10 +242,10 @@ x.gen('simpson', 3, r => {
   const pc = (a: number, b: number) => `${fmt(100 * a / b, 1)} %`;
   const fig: Figure = { k: 'table', head: ['', 'Klinik A', 'Klinik B'], rows: [['leichte Fälle: Patienten', String(lan), String(lbn)], ['leichte Fälle: Komplikationen', String(la), String(lb)], ['schwere Fälle: Patienten', String(san), String(sbn)], ['schwere Fälle: Komplikationen', String(sa), String(sb)]] };
   return ask(r, 'Zwei Kliniken führen denselben Eingriff durch. Die Tabelle unterscheidet leichte und schwere Fälle.', fig, [
-    tf(r, 'Bei leichten **und** bei schweren Fällen hat Klinik A die niedrigere Komplikationsrate.', 'Bei schweren Fällen hat Klinik B die niedrigere Komplikationsrate.', `Leicht: A ${pc(la, lan)}, B ${pc(lb, lbn)}. Schwer: A ${pc(sa, san)}, B ${pc(sb, sbn)}.`),
-    tf(r, 'Fasst man alle Fälle zusammen, hat Klinik A die höhere Komplikationsrate.', 'Fasst man alle Fälle zusammen, hat Klinik A die niedrigere Komplikationsrate.', `Gesamt: A ${la + sa} von ${lan + san} = ${pc(la + sa, lan + san)}, B ${lb + sb} von ${lbn + sbn} = ${pc(lb + sb, lbn + sbn)}.`),
-    ['Klinik A behandelt einen größeren Anteil schwerer Fälle.', true, `A: ${san} von ${lan + san}, B: ${sbn} von ${lbn + sbn}.`],
-    ['Die Gesamtrate zeigt, dass der Eingriff in Klinik B für **jede** Patientengruppe sicherer ist.', false, 'In beiden Gruppen ist A besser. Die Gesamtrate wird durch die Mischung verzerrt.'],
+    tf(r, 'Bei leichten **und** bei schweren Fällen hat Klinik A die niedrigere Komplikationsrate.', 'Bei schweren Fällen hat Klinik B die niedrigere Komplikationsrate.', `Leicht: A ${pc(la, lan)}, B ${pc(lb, lbn)}. Schwer: A ${pc(sa, san)}, B ${pc(sb, sbn)}.`, [0, 1, 2, 3].flatMap(i => cell(i, 1, 2))),
+    tf(r, 'Fasst man alle Fälle zusammen, hat Klinik A die höhere Komplikationsrate.', 'Fasst man alle Fälle zusammen, hat Klinik A die niedrigere Komplikationsrate.', `Gesamt: A ${la + sa} von ${lan + san} = ${pc(la + sa, lan + san)}, B ${lb + sb} von ${lbn + sbn} = ${pc(lb + sb, lbn + sbn)}.`, [0, 1, 2, 3].flatMap(i => cell(i, 1, 2))),
+    ['Klinik A behandelt einen größeren Anteil schwerer Fälle.', true, `A: ${san} von ${lan + san}, B: ${sbn} von ${lbn + sbn}.`, [...cell(0, 1, 2), ...cell(2, 1, 2)]],
+    ['Die Gesamtrate zeigt, dass der Eingriff in Klinik B für **jede** Patientengruppe sicherer ist.', false, 'In beiden Gruppen ist A besser. Die Gesamtrate wird durch die Mischung verzerrt.', [...cell(0, 2), ...cell(2, 1)]],
   ], 'Das ist das **Simpson-Paradoxon**: Ein Trend in allen Teilgruppen kann sich in der Summe umkehren.');
 }, 180);
 
@@ -246,11 +253,11 @@ x.gen('gruppe', 1, r => {
   const t = ['Woche 0', 'Woche 4', 'Woche 8'], V = [160, r.pick([146, 148]), r.pick([134, 136])], P = [160, r.pick([154, 155]), r.pick([152, 150])];
   const fig: Figure = { k: 'bar', cats: t, y: { label: 'systolischer Blutdruck (mmHg)', min: 100, max: 170, ticks: range(100, 170, 10) }, series: [{ name: 'Medikament', vals: V }, { name: 'Placebo', vals: P }], note: 'Beachte: Die Achse beginnt bei 100.' };
   return ask(r, 'In einer Studie erhielt eine Gruppe ein blutdrucksenkendes Medikament, die andere ein Placebo. Dargestellt sind Mittelwerte.', fig, [
-    ['In der Medikamentengruppe hat sich der Blutdruck bis Woche 8 mehr als halbiert.', false, `Die Achse beginnt bei 100! ${V[0]} → ${V[2]} mmHg sind nur ${fmt(100 * (V[0] - V[2]) / V[0], 0)} % weniger.`],
-    tf(r, `Gegenüber Placebo beträgt der zusätzliche Effekt in Woche 8 etwa ${P[2] - V[2]} mmHg.`, `Gegenüber Placebo beträgt der zusätzliche Effekt in Woche 8 etwa ${V[0] - V[2]} mmHg.`, `Senkung Medikament ${V[0] - V[2]}, Placebo ${P[0] - P[2]}. Differenz: ${P[2] - V[2]} mmHg.`),
-    tf(r, 'Auch in der Placebogruppe ist der mittlere Blutdruck gesunken.', 'In der Placebogruppe blieb der mittlere Blutdruck unverändert.', `${P.join(' → ')} mmHg.`),
+    ['In der Medikamentengruppe hat sich der Blutdruck bis Woche 8 mehr als halbiert.', false, `Die Achse beginnt bei 100! ${V[0]} → ${V[2]} mmHg sind nur ${fmt(100 * (V[0] - V[2]) / V[0], 0)} % weniger.`, [{ m: 'base', t: 'Start bei 100' }, bar(0, 0, `${V[0]}`), bar(2, 0, `${V[2]}`)]],
+    tf(r, `Gegenüber Placebo beträgt der zusätzliche Effekt in Woche 8 etwa ${P[2] - V[2]} mmHg.`, `Gegenüber Placebo beträgt der zusätzliche Effekt in Woche 8 etwa ${V[0] - V[2]} mmHg.`, `Senkung Medikament ${V[0] - V[2]}, Placebo ${P[0] - P[2]}. Differenz: ${P[2] - V[2]} mmHg.`, [bar(2, 0, `${V[2]}`), bar(2, 1, `${P[2]}`)]),
+    tf(r, 'Auch in der Placebogruppe ist der mittlere Blutdruck gesunken.', 'In der Placebogruppe blieb der mittlere Blutdruck unverändert.', `${P.join(' → ')} mmHg.`, P.map((v, i) => bar(i, 1, `${v}`))),
     ['Bei jeder einzelnen Person der Medikamentengruppe ist der Blutdruck gesunken.', false, 'Mittelwerte sagen nichts über jede einzelne Person.'],
-    tf(r, 'Zu Beginn der Studie hatten beide Gruppen denselben mittleren Blutdruck.', 'Zu Beginn der Studie war der mittlere Blutdruck in der Placebogruppe höher.', 'Woche 0: jeweils 160 mmHg.'),
+    tf(r, 'Zu Beginn der Studie hatten beide Gruppen denselben mittleren Blutdruck.', 'Zu Beginn der Studie war der mittlere Blutdruck in der Placebogruppe höher.', 'Woche 0: jeweils 160 mmHg.', [bar(0, 0), bar(0, 1, '160')]),
   ], 'Erster Blick immer auf den **Achsenanfang**. Abgeschnittene Achsen lassen kleine Unterschiede riesig wirken.');
 }, 130);
 
@@ -266,7 +273,8 @@ x.gen('clear', 2, r => {
       const w: [string, string, Trap][] = [[say(c, true), 'Richtig gerechnet, aber falsch mit dem Normbereich verglichen.', 'ablesen'], [say(p * v / u * 1000), 'U und P sind vertauscht.', 'umkehr'], [say(c * 2), 'Rechenfehler um den Faktor 2.', 'formel'], [say(u / (v * p)), 'V gehört in den Zähler.', 'formel'], [say(u * p / v), 'P gehört in den Nenner.', 'formel'], [say(c / 2), 'Rechenfehler um den Faktor 2.', 'formel']];
       return { a: say(c), w: w.filter((y, i) => y[0] !== say(c) && w.findIndex(z => z[0] === y[0]) === i).slice(0, 4) };
     })(),
-    ex: `C = ${u} · ${fmt(v)} : ${fmt(p)} = ${fmt(c)} ml/min. mg/dl kürzt sich, übrig bleibt ml/min.` };
+    ex: `C = ${u} · ${fmt(v)} : ${fmt(p)} = ${fmt(c)} ml/min. mg/dl kürzt sich, übrig bleibt ml/min.`,
+    look: { steps: [{ head: 'Ablesen', t: `U = ${u}, V = ${fmt(v)}, P = ${fmt(p)}. Nur P steht in der Formel unter dem Bruchstrich.`, marks: [0, 1, 2].flatMap(i => cell(i, 1, 2)) }, { head: 'Rechnen', t: `C = ${u} · ${fmt(v)} : ${fmt(p)} = **${fmt(c)} ml/min**. mg/dl kürzt sich weg.`, marks: [0, 1, 2].flatMap(i => cell(i, 2)) }, trap(`Der Normbereich steht im Text, nicht in der Tabelle: 90 bis 140 ml/min. ${fmt(c)} liegt ${c > 140 ? 'darüber' : c < 90 ? 'darunter' : 'darin'}.`, [])] } };
 }, 130);
 
 x.gen('anstieg', 1, r => {
@@ -275,7 +283,8 @@ x.gen('anstieg', 1, r => {
   const fig: Figure = { k: 'bar', cats: yr.map(String), y: { label: 'Fälle pro Jahr', min: 0, max: 140, ticks: range(0, 140, 10) }, series: [{ name: 'Fälle', vals: ys }] };
   return { q: 'Die Abbildung zeigt die jährlich gemeldeten Fälle einer Erkrankung in einer Region.', ask: `Um wie viel Prozent ist die Zahl von ${yr[i]} bis ${yr[j]} gestiegen?`, fig,
     ...numeric(r, p, [[ys[j] - ys[i], 'Das ist die Zunahme in Fällen, nicht in Prozent.', 'absolut'], [100 * (ys[j] - ys[i]) / ys[j], 'Bezugswert ist der **alte** Wert.', 'prozentbasis'], [100 * ys[j] / ys[i], 'Das ist „gestiegen **auf**“, gefragt ist „**um**“.', 'prozentbasis'], [p / 5, none(), 'teilschritt']] as [number, string, Trap][], n => `${fmt(n, 0)} %`),
-    ex: `${ys[i]} → ${ys[j]}: + ${ys[j] - ys[i]} Fälle. ${ys[j] - ys[i]} : ${ys[i]} = ${fmt(p / 100, 2)} = ${fmt(p, 0)} %.` };
+    ex: `${ys[i]} → ${ys[j]}: + ${ys[j] - ys[i]} Fälle. ${ys[j] - ys[i]} : ${ys[i]} = ${fmt(p / 100, 2)} = ${fmt(p, 0)} %.`,
+    look: { steps: [{ head: 'Ablesen', t: `${yr[i]}: ${ys[i]} Fälle. ${yr[j]}: ${ys[j]} Fälle.`, marks: [bar(i, 0, `${ys[i]}`), bar(j, 0, `${ys[j]}`)] }, { head: 'Rechnen', t: `Zunahme: ${ys[j]} − ${ys[i]} = ${ys[j] - ys[i]}. Geteilt durch den **alten** Wert: ${ys[j] - ys[i]} : ${ys[i]} = ${fmt(p / 100, 2)} = **${fmt(p, 0)} %**`, marks: [bar(i, 0, `alt: ${ys[i]}`), bar(j, 0, `+ ${ys[j] - ys[i]}`)] }, trap(`Wer durch ${ys[j]} teilt, nimmt den falschen Bezugswert. „Gestiegen um“ geht immer vom Anfang aus.`, [bar(j, 0, `${ys[j]}`)])] } };
 }, 100);
 function none() { return undefined as unknown as string; }
 
@@ -285,7 +294,8 @@ x.gen('steigung', 2, r => {
   const v0 = a[1] / 10, v2 = (a[3] - a[2]) / 10, f = v0 / v2;
   return { q: 'Ein Enzym setzt eine begrenzte Menge Substrat um. Dargestellt ist die Menge des gebildeten Produkts.', fig, ask: 'Wievielmal so hoch ist die mittlere Reaktionsgeschwindigkeit in den ersten 10 Minuten wie zwischen Minute 20 und 30?',
     ...numeric(r, f, [[a[1] / a[3], 'Verglichen wurden die Produktmengen, nicht die Geschwindigkeiten.', 'ablesen'], [a[3] / a[1], 'Höhe statt Steigung abgelesen.', 'ablesen'], [1 / f, 'Kehrwert.', 'kehrwert'], [a[2] / (a[3] - a[2]), 'Die ersten **10** Minuten sind gefragt, nicht 20.', 'detail']] as [number, string, Trap][], n => `${fmt(n, 1)}-mal`),
-    ex: `Geschwindigkeit = Steigung. 0–10 min: ${a[1]} : 10 = ${fmt(v0)} µmol/min. 20–30 min: (${a[3]} − ${a[2]}) : 10 = ${fmt(v2)} µmol/min. Verhältnis: ${fmt(f, 1)}.` };
+    ex: `Geschwindigkeit = Steigung. 0–10 min: ${a[1]} : 10 = ${fmt(v0)} µmol/min. 20–30 min: (${a[3]} − ${a[2]}) : 10 = ${fmt(v2)} µmol/min. Verhältnis: ${fmt(f, 1)}.`,
+    look: { steps: [{ head: 'Anfang', t: `0 bis 10 min: ${a[1]} µmol in 10 min = ${fmt(v0)} µmol/min`, marks: [dy(0, 0, 10, `+ ${a[1]}`)] }, { head: 'Später', t: `20 bis 30 min: ${a[3]} − ${a[2]} = ${a[3] - a[2]} µmol in 10 min = ${fmt(v2)} µmol/min`, marks: [dy(0, 20, 30, `+ ${a[3] - a[2]}`)] }, { head: 'Vergleichen', t: `${fmt(v0)} : ${fmt(v2)} = **${fmt(f, 1)}-mal** so schnell`, marks: [dy(0, 0, 10, `+ ${a[1]}`), dy(0, 20, 30, `+ ${a[3] - a[2]}`)] }, trap(`Bei Minute 30 ist mehr Produkt da als bei Minute 10 (${a[3]} statt ${a[1]} µmol), trotzdem läuft die Reaktion dort langsamer. Tempo ist die **Steigung**, nicht die Höhe.`, [pt(0, 10, `${a[1]}`), pt(0, 30, `${a[3]}`)])] } };
 }, 130);
 
 x.gen('naehr', 2, r => {
@@ -294,10 +304,10 @@ x.gen('naehr', 2, r => {
   const pf = (v: number[]) => 100 * 9 * v[2] / kc(v);
   const fig: Figure = { k: 'table', head: ['je 100 g', 'Produkt A', 'Produkt B'], rows: [['Eiweiß (g)', ...[A, B].map(v => fmt(v[0]))], ['Kohlenhydrate (g)', ...[A, B].map(v => fmt(v[1]))], ['Fett (g)', ...[A, B].map(v => fmt(v[2]))]], note: 'Energiegehalt: Eiweiß und Kohlenhydrate je 4 kcal/g, Fett 9 kcal/g' };
   return ask(r, 'Die Tabelle zeigt die Nährstoffe zweier Lebensmittel.', fig, [
-    [`Produkt A liefert pro 100 g mehr Energie als Produkt B.`, ka > kb, `A: ${ka} kcal, B: ${kb} kcal.`],
-    tf(r, `Bei Produkt B stammt mehr als ein Drittel der Energie aus Fett.`, `Bei Produkt B stammen ${B[2]} % der Energie aus Fett.`, `Fett: 9 · ${B[2]} = ${9 * B[2]} von ${kb} kcal = ${fmt(pf(B), 0)} %. (${B[2]} % ist der Anteil an der **Masse**.)`),
-    tf(r, `Für ${B[0]} g Eiweiß müsste man etwa ${fmt(100 * B[0] / A[0], 0)} g von Produkt A essen.`, `Für ${B[0]} g Eiweiß müsste man etwa ${fmt(100 * A[0] / B[0] , 0)} g von Produkt A essen.`, `${B[0]} : ${A[0]} · 100 g = ${fmt(100 * B[0] / A[0], 0)} g.`),
-    ['Produkt A enthält kein Wasser.', false, `Die Nährstoffe ergeben nur ${A[0] + A[1] + A[2]} g von 100 g. Woraus der Rest besteht, steht nicht da – Wasser ist jedenfalls nicht ausgeschlossen.`],
+    [`Produkt A liefert pro 100 g mehr Energie als Produkt B.`, ka > kb, `A: ${ka} kcal, B: ${kb} kcal.`, [0, 1, 2].flatMap(i => cell(i, 1, 2))],
+    tf(r, `Bei Produkt B stammt mehr als ein Drittel der Energie aus Fett.`, `Bei Produkt B stammen ${B[2]} % der Energie aus Fett.`, `Fett: 9 · ${B[2]} = ${9 * B[2]} von ${kb} kcal = ${fmt(pf(B), 0)} %. (${B[2]} % ist der Anteil an der **Masse**.)`, cell(2, 2)),
+    tf(r, `Für ${B[0]} g Eiweiß müsste man etwa ${fmt(100 * B[0] / A[0], 0)} g von Produkt A essen.`, `Für ${B[0]} g Eiweiß müsste man etwa ${fmt(100 * A[0] / B[0] , 0)} g von Produkt A essen.`, `${B[0]} : ${A[0]} · 100 g = ${fmt(100 * B[0] / A[0], 0)} g.`, cell(0, 1, 2)),
+    ['Produkt A enthält kein Wasser.', false, `Die Nährstoffe ergeben nur ${A[0] + A[1] + A[2]} g von 100 g. Woraus der Rest besteht, steht nicht da – Wasser ist jedenfalls nicht ausgeschlossen.`, [0, 1, 2].flatMap(i => cell(i, 1))],
   ]);
 }, 160);
 
@@ -321,6 +331,7 @@ export const diagramme: AreaContent = {
       { k: 'check', q: 'Kumulierte Fälle: Woche 3: 70, Woche 4: 130, Woche 5: 170. Wann gab es die meisten neuen Fälle?', opts: ['Woche 4', 'Woche 5', 'Woche 3', 'Nicht ablesbar'], a: 0, ex: 'Woche 4: +60, Woche 5: +40.' } ] },
     { id: 'kurven', title: 'Kurven lesen', sub: 'Höhe, Steigung, Schnittpunkt', skills: ['kurven'], learn: [
       { k: 'text', title: 'Fünf Dinge an jeder Kurve', body: '1. **Startwert** und Endwert\n2. **Maximum/Minimum** – wo und wie hoch?\n3. **Steigung** – schnell oder langsam?\n4. **Sättigung** – flacht sie ab?\n5. **Schnittpunkte** – ab hier kehrt sich der Vergleich um' },
+      { k: 'widget', title: 'Höhe oder Steigung?', body: 'Der häufigste Lesefehler überhaupt: die Höhe ablesen, wenn nach der Veränderung gefragt ist. Schieb den Punkt über die Kurve und beobachte beides.', w: 'film-steigung' },
       { k: 'widget', title: 'Linear oder logarithmisch?', body: 'Dieselben Daten auf zwei Achsen. Schalte um und beobachte, wie aus der Kurve eine Gerade wird.', w: 'logaxis' },
       { k: 'check', q: 'Auf einer logarithmischen Achse steigt eine Kurve als Gerade. Das Wachstum ist …', opts: ['exponentiell', 'linear', 'gesättigt', 'quadratisch'], a: 0, ex: 'Gleiche Strecke = gleicher Faktor pro Zeit = exponentiell.' },
       { k: 'text', title: 'Verschoben oder gestaucht?', body: 'Zwei S-Kurven nebeneinander:\n\n- **Nach rechts verschoben**: Man braucht mehr, um dieselbe Wirkung zu erzielen.\n- **Niedrigeres Maximum**: Man kommt nie so hoch – egal wie viel man gibt.\n\nDas sind zwei verschiedene Eigenschaften. Beurteile sie getrennt.' },

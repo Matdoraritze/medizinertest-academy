@@ -16,9 +16,11 @@ import { getTask, hasTask } from '../core/tasks';
 import type { AreaId, Trap } from '../core/types';
 import { longDate, shortDate } from '../lib/date';
 import { clock, duration, pct } from '../lib/format';
+import { useStage } from '../lib/ambient';
 import { go } from '../lib/router';
 import { play } from '../lib/sound';
 import { deleteExam, doneExams, examOf, finishExam, hold, openExam, saveExam, startExam, useStore } from '../state/store';
+import { FinaleDoor } from './finale';
 import { Gone } from './lesson';
 
 const dur = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`);
@@ -30,6 +32,7 @@ export function ExamHub() {
     <a class="alt dayl" href="#/pruefungstag" style={{ '--h': 350 } as Record<string, number>}><span class="ai"><Icon n="flag" /></span><span><b>Prüfungstag</b><small>Checkliste, Zeitplan und Antwortbogen zum Ausdrucken</small></span><Icon n="chev" s={18} /></a>
     {oe && <section class="card resume"><Me mood="focus" size={84} /><div><h2>{oe.title} läuft noch</h2><p class="mut">{sectionTitle(oe.sections[oe.cur])}{!oe.intro && `, noch ${clock(oe.left)}`}</p><div class="btns"><Btn small to={`/exam/run/${oe.id}`}>Fortsetzen</Btn><Btn small kind="ghost" onClick={() => deleteExam(oe.id)}>Verwerfen</Btn></div></div></section>}
     <div class="exs-l">{EXAMS.map(e => <Row key={e.kind} e={e} />)}</div>
+    <FinaleDoor />
     <h2 class="sec">Ablauf des TMSnat</h2><p class="mut secp">Geplante Zusammensetzung (Stand 26.06.2026). 176 Aufgaben, 156 davon zählen.</p>
     <ol class="flow">{([['natwi', 60], ['mednat', 50], ['quanti', 50], null, ['fakten', 6], ['text', 50], ['fakten', 7], ['diagramme', 50], ['arith', 25]] as ([AreaId, number] | null)[]).map((x, i) => x ? <li key={i} data-w={x[0]} style={{ '--w': x[1] } as Record<string, number>}><AreaIcon a={x[0]} s={20} /><span>{x[0] === 'fakten' ? (x[1] === 6 ? 'Fakten einprägen' : 'Fakten abrufen') : AREA[x[0]].name}</span><b>{x[1]} min</b></li> : <li key={i} class="pause"><span>Mittagspause</span><b>60 min</b></li>)}</ol>
     <h2 class="sec">Einzelne Untertests</h2><div class="chips ar singles">{EXAM_AREAS.map(a => <button type="button" key={a.id} data-w={a.id} onClick={() => setAsk(singleInfo(a.id))}><AreaIcon a={a.id} s={18} />{a.short}<small>{a.mins + (a.id === 'fakten' ? 12 : 0)} min</small></button>)}</div>
@@ -60,6 +63,8 @@ function Transfer({ e, save, done }: { e: Exam; save: () => void; done: () => vo
 function Running({ e0 }: { e0: Exam }) {
   const ref = useRef<Exam>({ ...e0, ans: { ...e0.ans }, mark: { ...e0.mark }, time: { ...e0.time }, used: [...e0.used] }), e = ref.current, [, tick] = useState(0), [j, setJ] = useState(0), [quit, setQuit] = useState(false), [ask, setAsk] = useState(false), re = () => tick(x => x + 1), over = useRef(false);
   const s = e.sections[e.cur], key = `${e.cur}:${j}`, jr = useRef(key); jr.current = key;
+  // Im echten Test ist es still
+  useStage('aus');
   const save = () => { if (!over.current) saveExam({ ...ref.current }); };
   useEffect(() => { hold(true); const f = () => save(); addEventListener('pagehide', f); document.addEventListener('visibilitychange', f); return () => { hold(false); f(); removeEventListener('pagehide', f); document.removeEventListener('visibilitychange', f); }; }, []);
   const next = () => { setAsk(false); setQuit(false); e.used[e.cur] = Math.round(s.secs - Math.max(0, e.left)); if (e.paper && !e.xfer && s.kind !== 'break' && sheetEnds(e)) { e.xfer = true; save(); re(); scrollTo(0, 0); return; } e.xfer = false; if (e.cur + 1 >= e.sections.length) { over.current = true; const d = finishExam(e); play('pass'); go(`/exam/result/${d.id}`, true); return; } e.cur++; e.left = e.sections[e.cur].secs; e.intro = e.sections[e.cur].kind !== 'break'; setJ(0); save(); re(); scrollTo(0, 0); };

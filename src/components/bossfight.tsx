@@ -99,7 +99,7 @@ function Stage({ mood, end, act, shots = 1, ...s }: SP & { mood: BMood; end?: 'w
   return <div class={`stageb ${mood} ${act ? `act-${act}` : ''} ${end ?? ''}`}><div class="cam"><div class="bossbox" data-b={s.area}>{end === 'won' && <Bubbles n={16} burst />}<BossArt area={s.area} mood={face} name={BOSSES[s.area].name} size={360} rage={s.rage} t={s.area === 'quanti' ? (end === 'won' ? 0 : s.press) : 1 - s.hp} arms={s.area === 'natwi' ? A.map(x => !x.free) : undefined} patches={Array.from({ length: 10 }, (_, i) => i < pn)} />
     {!quick && act === 'in' && <><span class="veil" /><Peep area={s.area} /></>}{!quick && (act === 'in' || act === 'rage') && <span class="rings" aria-hidden="true"><i /><i /><i /></span>}
     {!quick && act === 'hit' && <>{Array.from({ length: Math.min(3, Math.max(1, shots)) }, (_, i) => <span key={i} class={`shot n${i}`} aria-hidden="true"><b /></span>)}<Impact /></>}{!quick && act === 'last' && <><span class="shot last" aria-hidden="true"><b /></span><Impact big /></>}
-    <div class="b-lotte"><Me mood={me} size={104} /></div></div></div>{!quick && act === 'last' && <Lines />}{!quick && act === 'atk' && <Attack area={s.area} />}{!end && act !== 'in' && <Mech {...s} />}</div>;
+    <div class="b-lotte"><Me fight mood={me} size={104} /></div></div></div>{!quick && act === 'last' && <Lines />}{!quick && act === 'atk' && <Attack area={s.area} />}{!end && act !== 'in' && <Mech {...s} />}</div>;
 }
 /** Anzeige der Mechanik, klein über der Aufgabe oder groß auf der Bühne */
 function Mech({ mini, ...s }: SP & { mini?: boolean }) {

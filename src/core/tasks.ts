@@ -32,7 +32,7 @@ export function getTask(id: string): Task {
   return {
     id, tpl, seed, area: t.area, skill: t.skill, diff: d.diff ?? t.diff, secs: d.secs ?? t.secs ?? AREA[t.area].secs,
     stem: d.q, ask: d.ask, figure: d.fig, statements: d.statements,
-    options, answer: options.findIndex(o => o.ok), explain: d.ex,
+    options, answer: options.findIndex(o => o.ok), explain: d.ex, look: d.look,
   };
 }
 

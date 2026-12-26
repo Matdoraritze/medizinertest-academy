@@ -4,6 +4,7 @@ import { upgrade, type Attempt, type Day, type Profile, type ReviewItem } from '
 import type { Exam } from '../core/exam';
 import { dayKey } from '../lib/date';
 import * as db from '../lib/db';
+import { CLAUDE, hostSave } from '../lib/host';
 import { flushed, load, patch, today } from './store';
 import { setSettings, settings, type Settings } from './settings';
 
@@ -37,6 +38,7 @@ export async function restore(d: Backup) {
   await load();
 }
 export async function download(): Promise<string> {
+  if (CLAUDE) { const d = await makeBackup(), n = `medizinertest-academy-${today()}.json`; if (!await hostSave(n, JSON.stringify(d))) return ''; patch({ backupAt: today() }); return n; }
   patch({ backupAt: today() });
   const data = await makeBackup(), name = `medizinertest-academy-${today()}.json`, blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
   const file = new File([blob], name, { type: 'application/json' });

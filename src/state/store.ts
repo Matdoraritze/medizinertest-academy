@@ -23,10 +23,10 @@ export function useStore(): State { const [, set] = useState(ver); useEffect(() 
 export const today = () => dayKey();
 export const dayOf = (k: string): Day => S.days.get(k) ?? { day: k, xp: 0, n: 0, ok: 0, secs: 0, lessons: 0 };
 
-/** Schreibvorgänge laufen strikt nacheinander. */
+/** Schreibvorgänge gehen sofort an die Datenbank; sie hält die Reihenfolge ein. So geht auch beim Schließen direkt danach nichts verloren. */
 let chain: Promise<unknown> = Promise.resolve();
 const tabs = typeof document !== 'undefined' && 'BroadcastChannel' in window ? new BroadcastChannel('mta') : null;
-const save = (ops: db.Write[]) => (chain = chain.then(() => db.write(ops)).then(() => tabs?.postMessage(1)).catch(e => { S.error = `Speichern fehlgeschlagen: ${(e as Error)?.message ?? e}`; emit(); }));
+const save = (ops: db.Write[]) => { const w = db.write(ops).then(() => tabs?.postMessage(1)).catch(e => { S.error = `Speichern fehlgeschlagen: ${(e as Error)?.message ?? e}`; emit(); }); const before = chain; return (chain = before.then(() => w)); };
 export const flushed = () => chain;
 const pOp = (): db.Write => ({ s: 'kv', k: 'profile', v: S.p });
 const dOp = (d: string): db.Write => ({ s: 'days', v: dayOf(d) });

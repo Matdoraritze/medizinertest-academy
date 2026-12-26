@@ -17,10 +17,14 @@ function offline(): Plugin {
     },
   };
 }
-export default defineConfig({
+/** Ausgabe für claude.ai: Der Rahmen bringt eigene Sicherheitsregeln mit, Manifest und Symbole entfallen. */
+function claudePage(): Plugin {
+  return { name: 'claude-page', transformIndexHtml: { order: 'post', handler: h => h.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>\n/, '').replace(/<link rel="(manifest|icon|apple-touch-icon)"[^>]*>\n/g, '').replace(/<meta (property="og:|name="apple-)[^>]*>\n/g, '').replace(/ crossorigin/g, '').replace('</title>', '</title>\n<meta name="claude:search" content="Lern-App zur Vorbereitung auf den Medizinertest TMSnat, früher TMS. Lernpfade mit Lektionen, Übungen und Abschlusstests, freies Training, Prüfungssimulationen mit Uhr, Fehleranalyse und Lernplan. Spielerisch wie Duolingo, mit einem Axolotl, XP, Stufen und Trophäen.">') } };
+}
+export default defineConfig(({ mode }) => ({
   base: './',
   define: { __VERSION__: JSON.stringify(version) },
-  plugins: [offline()],
-  build: { target: ['es2022', 'safari16'], assetsInlineLimit: 0, chunkSizeWarningLimit: 900 },
+  plugins: [mode === 'claude' ? claudePage() : offline()],
+  build: { outDir: mode === 'claude' ? 'dist-claude' : 'dist', copyPublicDir: mode !== 'claude', target: ['es2022', 'safari16'], assetsInlineLimit: 0, chunkSizeWarningLimit: 900 },
   test: { environment: 'node', include: ['tests/*.test.ts'], testTimeout: 120_000 },
-});
+}));

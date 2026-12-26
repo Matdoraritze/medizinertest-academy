@@ -45,4 +45,6 @@ Neue Aufgabe: im passenden Bereich `x.gen(id, schwierigkeit, r => …)` ergänze
 
 ## Veröffentlichen
 
+`npm run build:claude` erzeugt in `dist-claude/` eine zweite Ausgabe für claude.ai: ohne Service Worker, Downloads über die Funktion der Plattform. `node tests/e2e/claude.mjs` prüft sie in einem abgeschotteten Rahmen.
+
 Jeder Push auf `main` prüft, baut und veröffentlicht über GitHub Pages (`.github/workflows/pages.yml`). Einmalig nötig: **Settings → Pages → Source: GitHub Actions**.

@@ -46,6 +46,7 @@ export async function write(ops: Write[]): Promise<void> {
   }
   const t = d.transaction([...new Set(ops.map(o => o.s))], 'readwrite');
   for (const o of ops) { const st = t.objectStore(o.s); if (o.del !== undefined) st.delete(o.del); else if (o.k !== undefined) st.put(o.v, o.k); else st.put(o.v); }
+  t.commit?.();
   await new Promise<void>((ok, no) => { t.oncomplete = () => ok(); t.onerror = () => no(t.error); t.onabort = () => no(t.error); });
 }
 export async function clearAll(): Promise<void> {

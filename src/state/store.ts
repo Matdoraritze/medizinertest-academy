@@ -1,8 +1,9 @@
 import { albKey, albSterne, ALB_PASS } from '../core/alb';
 import { useEffect, useState } from 'preact/hooks';
+import { lessonsOf } from '../content';
 import { AREA } from '../core/areas';
 import { getTask, hasTask } from '../core/tasks';
-import { detectTrap, INTERVALS, levelOf, scheduleSkill, updateSkill } from '../core/engine';
+import { areaProgress, detectTrap, INTERVALS, levelOf, scheduleSkill, updateSkill } from '../core/engine';
 import { DEKO_BY, dekoLock, MEAL_PEARLS, owns, slotsFree } from '../core/tank';
 import { buildDay, buildEvening, stepAt, viewOf, withOpen, type DayInput, type PlanView } from '../core/day';
 import { answerXp, BONUS, itemLock, itemOf, MAX_DEFIS, newTrophies, PEARLS, rollFind, type Find, type Trophy } from '../core/game';
@@ -20,7 +21,7 @@ import { newSeed } from '../lib/rng';
 import { path } from '../lib/router';
 import { applySettings } from './settings';
 
-export type Celebration = { k: 'level'; level: number } | { k: 'trophy'; t: Trophy } | { k: 'streak'; n: number } | { k: 'goal' } | { k: 'find'; find: Find } | { k: 'grow'; step: number };
+export type Celebration = { k: 'level'; level: number } | { k: 'trophy'; t: Trophy } | { k: 'streak'; n: number } | { k: 'goal' } | { k: 'find'; find: Find } | { k: 'grow'; step: number } | { k: 'welt'; area: AreaId } | { k: 'figur'; area: AreaId };
 interface State { ready: boolean; error?: string; p: Profile; days: Map<string, Day>; review: Map<string, ReviewItem>; exams: Exam[]; attempts: Attempt[]; party: Celebration[]; hold: boolean }
 const S: State = { ready: false, p: emptyProfile(dayKey()), days: new Map(), review: new Map(), exams: [], attempts: [], party: [], hold: false };
 const subs = new Set<() => void>();
@@ -93,7 +94,7 @@ function trophies() {
   const g = growStep(S.p, today()); if (g > lotteStep(S.p)) { S.p = { ...S.p, rec: { ...S.p.rec, lotte: g } }; S.party.push({ k: 'grow', step: g }); }
   for (const t of newTrophies(S.p, today())) { S.p = { ...S.p, trophies: { ...S.p.trophies, [t.id]: today() }, pearls: S.p.pearls + PEARLS.trophy * t.tier }; S.party.push({ k: 'trophy', t }); }
 }
-const BIG = new Set(['level', 'streak', 'find', 'grow']);
+const BIG = new Set(['level', 'streak', 'find', 'grow', 'welt', 'figur']);
 /** Große Feiern zuerst – sie gehören zum Ergebnis. Hinweise am Rand folgen danach. */
 export const nextParty = (): Celebration | undefined => S.party.find(c => BIG.has(c.k)) ?? S.party[0];
 export function dropParty() { const c = nextParty(); S.party = S.party.filter(x => x !== c); emit(); }
@@ -189,6 +190,12 @@ export function testDone(a: AreaId, l: Lesson, share: number, pass: number, rs: 
   if (a === 'fakten' && (l.id === 'voll' || l.id === 'experte' || boss)) S.p = { ...S.p, best: { ...S.p.best, fakten: Math.max(S.p.best.fakten, share) } };
   if (first) { const d = dayOf(today()); S.days.set(today(), { ...d, lessons: d.lessons + 1 }); }
   gain(xp, pearls); reschedule(rs); if (passed) tick();
+  if (first) {
+    // Die neue Perle wird beim nächsten Blick auf den Pfad aufgefädelt
+    S.p = { ...S.p, rec: { ...S.p.rec, [`perle:${a}`]: lessonsOf(a).findIndex(x => x.id === l.id) + 1 } };
+    if (boss) S.party.push({ k: 'figur', area: a });
+    if (areaProgress(S.p, a) === 1) S.party.push({ k: 'welt', area: a });
+  }
   // Überraschung nach etwa jeder vierten bestandenen Lektion
   if (first && !boss && (c.lessons % 4 === 2 || Math.random() < .08)) { const f = rollFind(S.p, Math.random); applyFind(f); S.party.push({ k: 'find', find: f }); }
   trophies(); save([pOp(), dOp(today())]); emit();

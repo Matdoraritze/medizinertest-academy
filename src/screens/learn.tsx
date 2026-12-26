@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { Icon } from '../components/icons';
+import { Icon, Pearl } from '../components/icons';
 import { Lotte } from '../components/lotte';
 import { Stars } from '../components/result';
 import { Bar, Btn, Bubbles, Head, Sheet, useWidth } from '../components/ui';
@@ -18,8 +18,8 @@ import type { Area, AreaId } from '../core/types';
 import { pct } from '../lib/format';
 import { irisMs } from '../lib/iris';
 import { play } from '../lib/sound';
-import { reduced } from '../state/settings';
-import { recentAreas, today, useStore } from '../state/store';
+import { feierStufe, reduced } from '../state/settings';
+import { patch, recentAreas, state, today, useStore } from '../state/store';
 import { useNext } from './home';
 
 /** Bullauge eines Bereichs: der Rand zeigt, wie viel vom Pfad geschafft ist */
@@ -53,10 +53,25 @@ function Ledge({ y, right, z }: { y: number; right: boolean; z: number }) {
 /** Lernpfad als Tauchgang: Über Wasser hell, mit jeder Lektion tiefer und dunkler. Geschafftes reiht sich zur Perlenkette. */
 export function AreaPath({ id }: { id: AreaId }) {
   const { p } = useStore(), a = AREA[id], ls = lessonsOf(id), cur = nextLesson(p, id)?.i ?? -1, [open, set] = useState<number | null>(null), [ref, W] = useWidth(360), at = useRef<HTMLButtonElement>(null);
+  // Eine frisch geschaffte Lektion fädelt ihre Perle sichtbar auf
+  const [neu] = useState(() => (feierStufe() >= 2 ? (p.rec[`perle:${id}`] ?? 0) - 1 : -1)), [da, setDa] = useState(neu < 0), perle = useRef<HTMLSpanElement>(null), ziel = neu >= 0 ? neu : cur;
   // Erst die Seite, dann abtauchen bis zur aktuellen Lektion
-  useEffect(() => { if (cur < 2) { scrollTo(0, 0); return; } const ms = irisMs(), dive = (smooth: boolean) => at.current?.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' }); if (!ms || reduced()) { dive(!reduced() && scrollY < 10); return; } const t = setTimeout(() => dive(true), ms); return () => clearTimeout(t); }, [id]);
+  useEffect(() => { if (ziel < 2) { scrollTo(0, 0); return; } const ms = irisMs(), dive = (smooth: boolean) => at.current?.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' }); if (!ms || reduced()) { dive(!reduced() && scrollY < 10); return; } const t = setTimeout(() => dive(true), ms); return () => clearTimeout(t); }, [id]);
   const n = ls.length, step = 136, amp = Math.min(100, W * .24), X = (i: number) => W / 2 + (i === n - 1 ? 0 : Math.sin(i * 1.050 + .6) * amp), Y = (i: number) => 104 + i * step + (i === n - 1 ? 56 : 0), H = Y(n - 1) + 250, z = (i: number) => Math.min(4, Math.floor(i / Math.ceil(n / 5)));
   const seg = (i: number) => `M${X(i)} ${Y(i)}C${X(i)} ${Y(i) + step * .55} ${X(i + 1)} ${Y(i + 1) - step * .55} ${X(i + 1)} ${Y(i + 1)}`;
+  // Punkt auf dem Seil vor Lektion j, t von 0 bis 1
+  const punkt = (j: number, t: number): [number, number] => { if (j === 0) return [X(0), t * Y(0)]; const u = 1 - t, b = (p0: number, c0: number, c1: number, p1: number) => u * u * u * p0 + 3 * u * u * t * c0 + 3 * u * t * t * c1 + t * t * t * p1; return [b(X(j - 1), X(j - 1), X(j), X(j)), b(Y(j - 1), Y(j - 1) + step * .55, Y(j) - step * .55, Y(j))]; };
+  const weg = useRef(punkt); weg.current = punkt;
+  useEffect(() => {
+    if (p.rec[`perle:${id}`]) patch({ rec: { ...state().p.rec, [`perle:${id}`]: 0 } });
+    if (neu < 0) return; let lauf: Animation | undefined;
+    const t = setTimeout(() => {
+      play('thread');
+      lauf = perle.current?.animate(Array.from({ length: 25 }, (_, k) => { const [x, y] = weg.current(neu, k / 24); return { transform: `translate(${x}px,${y}px)`, opacity: 1 }; }), { duration: 1300, easing: 'cubic-bezier(.45,0,.4,1)', fill: 'both' });
+      if (lauf) lauf.onfinish = () => setDa(true);
+    }, irisMs() + 700);
+    return () => { clearTimeout(t); lauf?.cancel(); };
+  }, []);
   return (
     <div class="dive" data-w={id}>
       <div class="dive-top"><a class="round" href={a.exam ? '#/lernen' : '#/klassik'} aria-label="Zurück zu allen Bereichen"><Icon n="left" s={22} /></a><div><h1>{a.name}</h1><p>{a.official}</p></div>{id === 'natwi' ? <a class="round" href="#/themen" aria-label="Themenkarte"><Icon n="map" s={22} /></a> : null}</div>
@@ -70,11 +85,12 @@ export function AreaPath({ id }: { id: AreaId }) {
         {ls.map((_, i) => i % Math.ceil(n / 5) === 0 && i < n - 1 && <span class={`depthm ${W < 700 && i > 0 && (X(i - 1) + X(i)) / 2 < W / 2 ? 'r' : ''}`} key={`d${i}`} style={{ top: `${Y(i) - 66}px` }}>{i * 5} m, {ZONES[z(i)]}</span>)}
         {ls.map((l, i) => {
           const s = lessonState(p, id, i), st = p.lessons[lessonKey(id, l.id)], boss = l.id === 'boss', side = X(i) > W / 2 + 8 ? 'l' : 'r';
-          return <div key={l.id} class={`nodew ${s} ${i === cur ? 'cur' : ''} ${boss ? 'boss' : ''}`} style={{ left: `${X(i)}px`, top: `${Y(i)}px` }}>
-            <button type="button" ref={i === cur ? at : undefined} onClick={() => { play('bubble'); set(i); }} aria-label={`${boss ? 'Finale' : `Lektion ${i + 1}`}: ${l.title}, ${s === 'locked' ? 'gesperrt' : s === 'passed' ? 'bestanden' : 'offen'}`}>{boss ? <BossArt area={id} size={150} still name={BOSSES[id].name} {...(s === 'passed' && !albSterne(p, id) ? { alb: 'gestalt' as const } : { mood: s === 'passed' ? 'calm' as const : 'idle' as const })} t={id === 'quanti' ? .5 : .1} /> : <span class="num">{i + 1}</span>}</button>
+          return <div key={l.id} class={`nodew ${s} ${i === cur ? 'cur' : ''} ${boss ? 'boss' : ''} ${i === neu ? (da ? 'neu' : 'kommt') : ''}`} style={{ left: `${X(i)}px`, top: `${Y(i)}px` }}>
+            <button type="button" ref={i === ziel ? at : undefined} onClick={() => { play('bubble'); set(i); }} aria-label={`${boss ? 'Finale' : `Lektion ${i + 1}`}: ${l.title}, ${s === 'locked' ? 'gesperrt' : s === 'passed' ? 'bestanden' : 'offen'}`}>{boss ? <BossArt area={id} size={150} still name={BOSSES[id].name} {...(s === 'passed' && !albSterne(p, id) ? { alb: 'gestalt' as const } : { mood: s === 'passed' ? 'calm' as const : 'idle' as const })} t={id === 'quanti' ? .5 : .1} /> : <span class="num">{i + 1}</span>}</button>
             <span class={`nl ${boss ? 'b' : side}`}><b>{boss ? BOSSES[id].name : l.title}</b>{boss && <small>{s !== 'passed' ? l.title : albSterne(p, id) ? 'Auch als Albtraum besiegt' : 'Als Albtraum zurück'}</small>}{id === 'natwi' && SUBJECT[l.id] && <small>{SUBJECT[l.id]}</small>}{s === 'passed' && <Stars n={st!.stars} />}</span>
           </div>;
         })}
+        {neu >= 0 && !da && <span class="perle-lauf" ref={perle} aria-hidden="true"><Pearl s={32} /></span>}
         {cur >= 0 && cur < n - 1 && <div class="diver" style={{ left: `${Math.max(4, Math.min(W - 88, X(cur) + (X(cur) > W / 2 ? 44 : -130)))}px`, top: `${Y(cur) - 112}px` }}><Lotte size={84} morph={p.avatar.morph} item={p.avatar.item} mood="happy" /></div>}
       </div>
       {open !== null && <LessonSheet id={id} i={open} close={() => set(null)} />}

@@ -51,3 +51,35 @@
 .lz-say{position:absolute;left:calc(50% + 62px);top:calc(108px + var(--sat));max-width:min(150px,calc(50% - 68px));margin:0;padding:8px 12px;border-radius:var(--r2) var(--r2) var(--r2) 4px;background:#fff;color:#0c2a31;font-family:var(--hd);font-size:.88rem;font-weight:650;line-height:1.25;text-align:left;animation:pop .4s 1.45s var(--spring) both}
 .lz-herz i{position:absolute;left:50%;bottom:100px;width:12px;height:12px;border-radius:50% 0 50% 50%;background:#ef6c8c;opacity:0;rotate:45deg;animation:lz-herz 2.6s 1.6s 2 ease-out}.lz-herz i:nth-child(1){margin-left:-96px}.lz-herz i:nth-child(2){margin-left:-70px;animation-delay:2.2s;width:8px;height:8px}.lz-herz i:nth-child(3){margin-left:-112px;animation-delay:2.8s;width:9px;height:9px}
 @keyframes lz-herz{20%{opacity:.95}100%{opacity:0;transform:translate(-40px,-40px)}}
+/* Große Momente (components/szenen.tsx) */
+.party>.party-in>*{position:relative}
+.sz-fish{position:fixed;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:-1}.party .sz-1{fill:#ffffff8c}.sz-fish circle{fill:#06222c}
+.sz-fish.hoch>g{animation:sz-hoch 2.6s cubic-bezier(.3,.1,.6,1) both}@keyframes sz-hoch{from{transform:translateY(340px)}to{transform:translateY(-360px)}}
+.party.p-tauchen{background:linear-gradient(#bfeaf0,#3a9fb0 26%,#146079 55%,#06293b 80%,#03141f) 0 100%/100% 300% no-repeat}
+.party.p-tauchen.an{animation:tg-ab 2.2s cubic-bezier(.45,0,.2,1) both}@keyframes tg-ab{from{background-position:0 0;opacity:0}12%{opacity:1}to{background-position:0 100%}}
+.party-in .sz-fish{z-index:-1}
+.an .tg-l{animation:tg-lotte 1.9s .2s cubic-bezier(.25,.7,.3,1) both}@keyframes tg-lotte{0%{transform:translateY(-52vh) rotate(160deg)}55%{transform:translateY(24px) rotate(-12deg)}78%{transform:translateY(-8px) rotate(5deg)}100%{transform:none}}
+.tg-m{margin:0;color:#c4f1f6;font-family:var(--hd);font-size:1rem}.tg-m b{font-size:1.32rem;font-variant-numeric:tabular-nums}
+.tg-t{margin:0;font-size:1.12rem}
+.party.p-jubel{background:linear-gradient(#16335c,#0c1f3d 55%,#050c1c)}.party.p-jubel.gold{background:linear-gradient(#7a5200,#3d2900 60%,#1c1200)}
+.ju-z{display:grid;place-items:center;width:244px;height:244px}.ju-l{position:absolute;left:50%;top:50%;width:0;height:0}.ju-l i{position:absolute;width:10px;height:10px;margin:-5px;border-radius:50%;background:#aef6ff;box-shadow:0 0 14px 4px #56d8f066;transform:rotate(var(--a)) translateY(-114px);animation:ju-an .5s both}
+.ju-l.sieben i{width:18px;height:18px;margin:-9px}.gold .ju-l i{background:#ffe69a;box-shadow:0 0 14px 4px #ffc23d70}@keyframes ju-an{from{opacity:0;transform:rotate(var(--a)) translateY(-40px) scale(.2)}}
+.sz-wal{position:fixed!important;left:0;top:4%;z-index:-1;animation:wal 7s .4s cubic-bezier(.25,.4,.6,.8) both}@keyframes wal{from{transform:translate(105vw,30px)}to{transform:translate(-250px,-40px)}}
+.wa-b{fill:#5d86b8}.wa-u{fill:#c9dcf0}.wa-l{fill:none;stroke:#93b3d4;stroke-width:2;stroke-linecap:round}.wa-f{fill:#46699a}.wa-e{fill:#08131f}
+.sz-wal.gold .wa-b{fill:#f0b429}.sz-wal.gold .wa-u{fill:#ffeaa8}.sz-wal.gold .wa-l{stroke:#d99a17}.sz-wal.gold .wa-f{fill:#c98f12}
+.party.p-welt{background:linear-gradient(#0d3c4c,#062430 60%,#03151e)}
+.er-w{width:min(100%,360px);height:236px;border-radius:var(--r3);overflow:hidden;background:linear-gradient(var(--w1),var(--w2));margin-bottom:12px}.er-w .sc{position:absolute;inset:0}.er-w .sz-fish{position:absolute;z-index:1}.er-w .sz-1{fill:#fff}
+.an .er-w{animation:er-farbe 2.6s .3s cubic-bezier(.4,0,.3,1) both}@keyframes er-farbe{from{filter:grayscale(1) brightness(.55)}45%{filter:grayscale(1) brightness(.8)}to{filter:none}}
+.sz-fish.rein>g{animation:sz-rein 1.8s 1.2s cubic-bezier(.2,.7,.3,1) both}@keyframes sz-rein{from{transform:translateX(420px);opacity:0}}
+.party.p-figur{background:linear-gradient(#2a3f55,#152332 60%,#0a121c)}
+.fg-v{display:grid;justify-items:center;min-height:196px;margin-bottom:14px}.fg-v .boss-art{opacity:0}.fg-v.da .boss-art{opacity:1;transform-origin:50% 100%}.an .fg-v.da .boss-art{animation:fg-fall .75s cubic-bezier(.4,0,.7,1) both}
+@keyframes fg-fall{0%{transform:translateY(-240px) scale(.9);opacity:0}20%{opacity:1}62%{transform:translateY(0) scale(1.1,.86)}78%{transform:translateY(-12px) scale(.96,1.05)}100%{transform:none}}
+.fg-s{display:block;width:240px;height:22px;border-radius:50%;margin-top:-14px;z-index:-1;background:linear-gradient(#e8c470,#8a6420);box-shadow:0 14px 0 -2px #5c4112,0 24px 30px #0009}
+.fg-v+h1{margin-top:22px}
+/* Tagesziel: Ring wird zur Perle */
+.zr{position:relative;flex:none;width:52px;height:52px}.zr svg{fill:none;stroke-width:5;stroke-linecap:round}.zr-bg{stroke:var(--soft)}.zr-fg{stroke:var(--brand);stroke-dasharray:132;stroke-dashoffset:0;animation:zr-zu 1s .25s var(--ease) both,zr-weg .25s 1.3s both}@keyframes zr-zu{from{stroke-dashoffset:46}}@keyframes zr-weg{to{opacity:0}}.zr-bg{animation:zr-weg .25s 1.3s both}
+.zr-p{position:absolute;inset:0;display:grid;place-items:center;animation:pop .55s 1.3s var(--spring) both}
+/* Neue Perle auf dem Lernpfad */
+.perle-lauf{position:absolute;left:0;top:0;z-index:3;margin:-16px;opacity:0;pointer-events:none;filter:drop-shadow(0 0 10px #fff)}
+.nodew.passed.kommt>button{color:#fff;background:transparent;box-shadow:inset 0 0 0 2px #ffffff80}
+.nodew.neu>button{animation:neu-perle .6s var(--spring)}@keyframes neu-perle{0%{transform:scale(1.35);box-shadow:0 0 0 0 #ffffffcc}100%{transform:none;box-shadow:0 0 0 22px #fff0}}

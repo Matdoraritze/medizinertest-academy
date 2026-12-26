@@ -52,3 +52,5 @@ async function offer(name: string, blob: Blob): Promise<string> {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   return name;
 }
+/** Ein Bild zum Speichern anbieten */
+export const saveBlob = (name: string, blob: Blob): Promise<string> => offer(name, blob);

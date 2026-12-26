@@ -11,6 +11,8 @@ import { areaMastery, areaProgress, fading, isGap, isPassed, masteryNow, readine
 import { lessonKey, skillKey } from '../core/model';
 import { practisable } from '../core/rounds';
 import { timeUse } from '../core/tempo';
+import { buildWeek, reviewWeek, weekCount } from '../core/week';
+import { Erfolg } from '../components/erfolg';
 import type { AreaId } from '../core/types';
 import { addDays, diffDays, fromKey, longDate, monthName, shortDate, weekday, weekStart } from '../lib/date';
 import { duration, fmt, pct, plural } from '../lib/format';
@@ -40,11 +42,13 @@ function Verlauf() {
   const S = useStore(), { p } = S, t = today(), [span, setSpan] = useState<'w' | 'm'>('w');
   const ks = useMemo(() => (span === 'w' ? Array.from({ length: 7 }, (_, i) => addDays(t, i - 6)) : Array.from({ length: 8 }, (_, i) => addDays(weekStart(t), (i - 7) * 7))), [span, t]);
   const agg = ks.map(k => (span === 'w' ? [dayOf(k)] : Array.from({ length: 7 }, (_, i) => dayOf(addDays(k, i)))).reduce((a, d) => ({ xp: a.xp + d.xp, n: a.n + d.n, ok: a.ok + d.ok, secs: a.secs + d.secs }), { xp: 0, n: 0, ok: 0, secs: 0 })), sum = agg.reduce((a, d) => ({ n: a.n + d.n, ok: a.ok + d.ok, secs: a.secs + d.secs, xp: a.xp + d.xp }), { n: 0, ok: 0, secs: 0, xp: 0 });
+  const woche = weekCount(S.days, weekStart(t)) ? weekStart(t) : reviewWeek(t), W = useMemo(() => buildWeek(S.days, S.attempts, woche, t), [woche, p.count.answers]);
   const cats = ks.map(k => (span === 'w' ? weekday(k) : shortDate(k))), quote = agg.map((a, i) => [i + 1, a.n >= 5 ? Math.round(a.ok / a.n * 100) : -1] as [number, number]).filter(q => q[1] >= 0);
   return <>
     <section class="card"><div class="row"><h2>Aktivität</h2><Seg label="Zeitraum" opts={[['w', '7 Tage'], ['m', '8 Wochen']]} v={span} set={setSpan} /></div><div class="tiles in"><div><b>{fmt(sum.n)}</b><small>Aufgaben</small></div><div><b>{sum.n ? pct(sum.ok / sum.n) : '–'}</b><small>richtig</small></div><div><b>{duration(sum.secs)}</b><small>Lernzeit</small></div></div>
       <Chart hover h={210} f={{ k: 'bar', cats, y: { label: 'XP', min: 0, max: Math.max(p.goal, ...agg.map(a => a.xp)) * 1.1 }, series: [{ name: 'XP', vals: agg.map(a => a.xp) }] }} />
       {quote.length >= 2 && <Chart hover h={190} f={{ k: 'line', x: { label: span === 'w' ? 'Tag' : 'Woche ab', min: 1, max: ks.length, ticks: ks.map((_, i) => i + 1), fmt: n => cats[n - 1] ?? '' }, y: { label: 'Richtige Antworten (%)', min: 0, max: 100, ticks: [0, 25, 50, 75, 100] }, series: [{ name: 'Trefferquote', dots: true, pts: quote }] }} />}<Btn full kind="soft" to="/woche">Wochenrückblick ansehen</Btn></section>
+    {W.n > 0 && <section class="card"><h2>Deine Woche als Bild</h2><p class="mut sm">Eine Erfolgskarte zum Sichern oder Zeigen.</p><Erfolg W={W} /></section>}
     <Calendar />
     <section class="card"><h2>Persönliche Bestwerte</h2><ul class="bests"><li><span>Blitzrunde</span><b>{p.best.blitz || '–'}</b></li><li><span>Simulation</span><b>{p.best.exam ? pct(p.best.exam) : '–'}</b></li><li><span>Stärkster Tag</span><b>{p.best.day ? `${fmt(p.best.day)} XP` : '–'}</b></li><li><span>Richtige in Folge</span><b>{p.count.bestRun || '–'}</b></li><li><span>Volle Personenliste</span><b>{p.best.fakten ? pct(p.best.fakten) : '–'}</b></li><li><span>Konzentration</span><b>{p.best.konz ? pct(p.best.konz) : '–'}</b></li></ul></section></>;
 }

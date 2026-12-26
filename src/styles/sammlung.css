@@ -34,3 +34,4 @@
 .gast.rein>span{animation:herein 2.4s cubic-bezier(.2,.7,.3,1) both}@keyframes herein{from{opacity:0;translate:-60vw 0}}
 .thing[data-neu] .drift>*{animation:herein 2.4s .3s cubic-bezier(.2,.7,.3,1) both}.thing.z-floor[data-neu] .drift>*{animation:sinkt 1.6s .3s cubic-bezier(.3,.6,.4,1) both}
 @keyframes sinkt{from{opacity:0;translate:0 -240px}}
+.erfolg{display:block;width:100%;max-width:300px;height:auto;margin:0 auto;border-radius:var(--r2);box-shadow:0 10px 30px -12px #04161c80}

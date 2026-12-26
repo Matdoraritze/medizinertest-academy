@@ -11,6 +11,7 @@ import { dayNum } from '../core/bilder';
 import { corals, fading } from '../core/engine';
 import { GROW, growNext, lotteStep } from '../core/grow';
 import { buildWeek, reviewWeek, weekCount } from '../core/week';
+import { Erfolg } from '../components/erfolg';
 import { TRAPS } from '../core/coach';
 import { diffDays, shortDate, weekday, weekStart } from '../lib/date';
 import { duration, pct, plural } from '../lib/format';
@@ -42,10 +43,10 @@ export function Woche() {
       {fade.length > 0 && <a class="alt" href="#/play/riff"><Icon n="reef" s={26} /><span><b>Riff auffrischen</b><small>{fade.slice(0, 2).map(c => c.name).join(', ')}</small></span><Icon n="chev" s={18} /></a>}
       {W.stuck && W.stuck.area !== 'fakten' && W.stuck.area !== 'figuren' && <a class="alt" href={`#/play/skill/${W.stuck.area}/${W.stuck.skill}`}><Icon n="target" s={26} /><span><b>{W.stuck.name}</b><small>Gezielt üben, was hakt</small></span><Icon n="chev" s={18} /></a>}
       {lesson && <a class="alt" href={`#${lesson.to}`}><Icon n="learn" s={26} /><span><b>{lesson.title}</b><small>{lesson.sub}</small></span><Icon n="chev" s={18} /></a>}
-      {!lesson && !fade.length && !W.stuck && <a class="alt" href="#/exam"><Icon n="clipboard" s={26} /><span><b>Volle Simulation</b><small>Zeigt, was wirklich sitzt</small></span><Icon n="chev" s={18} /></a>}</div></div> },
+      <Erfolg W={W} cls="btn b-white full" />{!lesson && !fade.length && !W.stuck && <a class="alt" href="#/exam"><Icon n="clipboard" s={26} /><span><b>Volle Simulation</b><small>Zeigt, was wirklich sitzt</small></span><Icon n="chev" s={18} /></a>}</div></div> },
   ];
   const N = parts.length, step2 = (k: number) => { if (k < 0) return; if (k >= N) { go('/'); return; } play(k === N - 1 ? 'pearl' : 'bubble'); set(k); };
-  useEffect(() => { const f = (e: KeyboardEvent) => { if (e.key === 'ArrowRight') step2(i + 1); else if (e.key === 'ArrowLeft') step2(i - 1); else if (e.key === 'Escape') go('/'); else if (e.key === ' ' && !(e.target as HTMLElement).closest('button,a')) { e.preventDefault(); setStop(s => !s); } }; addEventListener('keydown', f); return () => removeEventListener('keydown', f); });
+  useEffect(() => { const f = (e: KeyboardEvent) => { if (document.querySelector('.sheet')) return; if (e.key === 'ArrowRight') step2(i + 1); else if (e.key === 'ArrowLeft') step2(i - 1); else if (e.key === 'Escape') go('/'); else if (e.key === ' ' && !(e.target as HTMLElement).closest('button,a')) { e.preventDefault(); setStop(s => !s); } }; addEventListener('keydown', f); return () => removeEventListener('keydown', f); });
   if (!W.n) return <Gone text="Noch gibt es nichts zurückzublicken. Nach deiner ersten Lernwoche erzähle ich dir hier, was sich getan hat." to="/" />;
   const c = parts[i], end = i === N - 1;
   return <div class={`woche ${stop ? 'halt' : ''}`} data-w={c.w}><Scene key={`${i}`} w={c.w} rays wide cls="wo-sc" />

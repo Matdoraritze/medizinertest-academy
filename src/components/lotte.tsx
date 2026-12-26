@@ -93,5 +93,5 @@ export function LiveLotte({ mood = 'happy', size = 140, morph, item, step }: { m
   const [act, set] = useState(-1), n = useRef(0), t = useRef(0);
   useEffect(() => () => clearTimeout(t.current), []);
   const poke = () => { play('bubble'); set(n.current++ % ACTS.length); clearTimeout(t.current); t.current = window.setTimeout(() => set(-1), 1300); };
-  return <button type="button" class={`poke ${act >= 0 ? ACTS[act][0] : ''}`} aria-label="Lotte antippen" onClick={poke}><Lotte mood={act >= 0 ? ACTS[act][1] : mood} size={size} morph={morph} item={item} step={step} />{act >= 0 && <span class="pk" key={n.current} aria-hidden="true"><i /><i /><i /><i /></span>}</button>;
+  return <button type="button" class={`poke ${act >= 0 ? ACTS[act][0] : ''}`} data-fly="lotte" aria-label="Lotte antippen" onClick={poke}><Lotte mood={act >= 0 ? ACTS[act][1] : mood} size={size} morph={morph} item={item} step={step} />{act >= 0 && <span class="pk" key={n.current} aria-hidden="true"><i /><i /><i /><i /></span>}</button>;
 }

@@ -9,7 +9,8 @@ interface Tap { x: number; y: number; r: number; w: string; t: number }
 interface Plan { kind: 'open' | 'close'; ghost: HTMLElement; tap?: Tap; key: string }
 const DEEP = /^\/(lernen\/|lesson\/|play\/|exam\/run|aquarium)/, OUT = 'cubic-bezier(.42,.04,.22,1)', MS = 440;
 let tap: Tap | null = null, from = '', plan: Plan | null = null, stop: (() => void) | null = null;
-const seen = new Map<string, number>();
+const seen = new Map<string, number>(), flug = new Map<string, DOMRect>();
+const sichtbar = (r: DOMRect) => r.width > 0 && r.bottom > 0 && r.top < innerHeight;
 /** Läuft gerade ein Wechsel? Dann warten andere Bewegungen, etwa das Hinabtauchen im Lernpfad */
 export const irisMs = () => (plan || stop ? MS + 60 : 0);
 
@@ -21,7 +22,10 @@ const click = (e: MouseEvent) => {
 const change = () => {
   const old = from, to = path(); from = to; if (old === to) return;
   seen.set(old, scrollY); stop?.(); plan = null;
+  flug.clear();
   if (reduced() || document.hidden) return;
+  // Merken, wo Lotte und Perlen gerade sind: Auf der neuen Seite wandern sie von hier an ihren Platz
+  document.querySelectorAll<HTMLElement>('.app [data-fly]').forEach(e => { const r = e.getBoundingClientRect(); if (sichtbar(r)) flug.set(e.dataset.fly!, r); });
   const dir = dirOf(old, to), app = document.querySelector<HTMLElement>('.app'), key = /^\/lernen\/(\w+)$/.exec(old)?.[1] ?? '';
   const open = dir === 'fwd' && DEEP.test(to) && tap && Date.now() - tap.t < 900, close = dir === 'bwd' && key && to === '/lernen';
   if (!app || !(open || close)) return;
@@ -35,7 +39,7 @@ export const lastScroll = (p: string) => seen.get(p) ?? 0;
 
 /** Nach dem Zeichnen der neuen Seite aufrufen: startet den vorbereiteten Wechsel */
 export function runIris(view: HTMLElement | null) {
-  const p = plan; if (!p || !view) { plan = null; return; }
+  const p = plan; if (!p || !view) { plan = null; if (view) wandern(view); flug.clear(); return; }
   const { ghost } = p, root = document.documentElement, W = innerWidth, H = innerHeight, anims: Animation[] = [];
   view.style.animation = 'none';
   const end = () => { stop = null; plan = null; clearTimeout(late); anims.forEach(a => a.cancel()); ghost.remove(); tint?.remove(); root.classList.remove('iris'); };
@@ -54,5 +58,14 @@ export function runIris(view: HTMLElement | null) {
     anims.push(ghost.animate([{ clipPath: `circle(${far}px at ${x}px ${y}px)`, opacity: 1 }, { opacity: 1, offset: .8 }, { clipPath: `circle(${r}px at ${x}px ${y}px)`, opacity: 0 }], { duration: MS, easing: OUT, fill: 'forwards' }));
   }
   void anims[0].finished.then(end, () => { });
+}
+/** Was auf beiden Seiten vorkommt, gleitet an seinen neuen Platz, statt zu verschwinden */
+function wandern(view: HTMLElement) {
+  if (!flug.size) return; let erst = true;
+  view.querySelectorAll<HTMLElement>('[data-fly]').forEach(e => {
+    const a = flug.get(e.dataset.fly!); if (!a) return; if (erst) { view.style.animation = 'none'; erst = false; }
+    const b = e.getBoundingClientRect(); if (!sichtbar(b)) return;
+    e.animate([{ transformOrigin: '0 0', transform: `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width}, ${a.height / b.height})` }, { transformOrigin: '0 0', transform: 'none' }], { duration: 460, easing: OUT });
+  });
 }
 export function startIris() { from = path(); addEventListener('click', click, true); addEventListener('hashchange', change); }

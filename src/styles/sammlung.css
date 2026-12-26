@@ -67,3 +67,13 @@
 :root[data-mode=dark] [data-tz=morgen] .air{background:linear-gradient(transparent 20%,#4a2b33)}:root[data-mode=dark] [data-tz=abend] .air{background:linear-gradient(transparent 20%,#46233a)}:root[data-mode=dark] [data-tz=nacht] .air,:root[data-mode=dark] [data-tz=tag] .air{background:none}
 :root[data-mode=dark] [data-tz=nacht] .himmel{box-shadow:inset -9px 5px 0 0 #e8ecff,0 0 20px 2px #aab6ff40}:root[data-mode=dark] :is([data-tz=morgen],[data-tz=abend],[data-tz=tag]) .himmel{opacity:.75}
 .home.eve .himmel{display:none}
+/* Wasser-Berührung und Tauchen */
+.wring{position:fixed;z-index:15;width:150px;height:150px;margin:-75px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 14px #9beeff66,inset 0 0 14px #9beeff66;opacity:0;pointer-events:none}
+:root:not([data-mode=dark]) .wring{border-color:#fff;box-shadow:0 0 0 1px #0d5c6b40,inset 0 0 0 1px #0d5c6b40}
+html:has(.home){overscroll-behavior-y:contain}
+.dive-hero{--roll:0;--zug:0}
+.dive-hero .sea .sc{translate:0 calc(var(--roll)*.22px + var(--zug)*14px)}.dive-hero .sea .hills{translate:0 calc(var(--zug)*12px)}
+.dive-hero .dh-l{translate:0 calc(var(--roll)*.1px + var(--zug)*10px)}.dive-hero .poke{translate:0 calc(var(--zug)*30px)}
+.dive-hero .sea::after{content:'';position:absolute;inset:14px 0 0;background:linear-gradient(transparent,#02131f);opacity:calc(var(--zug)*.45 + var(--roll)*.0006);pointer-events:none}
+.dive-hero .sea>.dh-l,.dive-hero .sea>.poke,.dive-hero .sea>#next{z-index:2}
+.dive-hero.los .sea :is(.sc,.hills,.dh-l,.poke),.dive-hero.los .sea::after{transition:translate .5s var(--spring),opacity .5s}

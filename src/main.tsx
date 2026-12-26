@@ -22,6 +22,7 @@ import './styles/feier.css';
 import './styles/sammlung.css';
 import { App, Guard } from './app';
 import { armAmbient } from './lib/ambient';
+import { startWater } from './lib/water';
 import { startIris } from './lib/iris';
 import { registerSW } from './pwa';
 import { applySettings } from './state/settings';
@@ -31,6 +32,7 @@ let theme = 'standard'; try { theme = localStorage.getItem('mta.theme') ?? theme
 applySettings(theme);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applySettings());
 startIris();
+startWater();
 armAmbient();
 render(<Guard><App /></Guard>, document.getElementById('app')!);
 void load();

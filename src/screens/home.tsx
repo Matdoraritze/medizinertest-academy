@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icon, Pearl } from '../components/icons';
 import { LiveLotte } from '../components/lotte';
 import { DayList, skipEvening, useDay } from '../components/tag';
@@ -10,6 +10,7 @@ import { weekWaiting } from '../core/week';
 import { diffDays } from '../lib/date';
 import { fmt, plural } from '../lib/format';
 import { play } from '../lib/sound';
+import { reduced } from '../state/settings';
 import { canFeed, dayInput, dayOf, openExam, patch, today, useStore } from '../state/store';
 
 const hello = (h: number) => (h < 5 ? 'Noch wach' : h < 11 ? 'Guten Morgen' : h < 17 ? 'Hallo' : 'Guten Abend');
@@ -17,7 +18,7 @@ export function useNext() { useStore(); return nextActivities(dayInput()); }
 /** Anzeige über dem Wasser: Stufe, Serie, Perlen */
 export function TopStats() {
   const { p } = useStore(), l = levelOf(p.xp);
-  return <div class="top-stats"><span class="lv"><Ring v={l.into / l.need} size={44} w={5}><b>{l.level}</b></Ring><span><b>{titleOf(l.level)}</b><small>{fmt(p.xp)} XP</small></span></span><span class="pls"><a href="#/profil" class="pearls" aria-label={`Lernserie: ${plural(p.streak.cur, 'Tag', 'Tage')}, zum Profil`}><Icon n="pulse" s={22} />{p.streak.cur}</a><a href="#/shop" class="pearls" aria-label={`${p.pearls} Perlen, zum Shop`}><Pearl s={20} />{fmt(p.pearls)}</a></span></div>;
+  return <div class="top-stats"><span class="lv"><Ring v={l.into / l.need} size={44} w={5}><b>{l.level}</b></Ring><span><b>{titleOf(l.level)}</b><small>{fmt(p.xp)} XP</small></span></span><span class="pls"><a href="#/profil" class="pearls" data-fly="perlen" aria-label={`Lernserie: ${plural(p.streak.cur, 'Tag', 'Tage')}, zum Profil`}><Icon n="pulse" s={22} />{p.streak.cur}</a><a href="#/shop" class="pearls" data-fly="perlen" aria-label={`${p.pearls} Perlen, zum Shop`}><Pearl s={20} />{fmt(p.pearls)}</a></span></div>;
 }
 /** Einmalige Übersicht für alle, die schon mit einer früheren Fassung gelernt haben */
 const FRESH: [string, string, string][] = [
@@ -42,11 +43,27 @@ function Notice({ eve, left }: { eve: boolean; left: number }) {
 }
 /** Das Licht über dem Wasser folgt der Uhrzeit */
 const tageszeit = (h: number) => (h >= 5 && h < 11 ? 'morgen' : h >= 11 && h < 17 ? 'tag' : h >= 17 && h < 22 ? 'abend' : 'nacht');
+/** Ziehen zum Tauchen: Beim Scrollen und beim Wischen nach unten bekommt das Wasser Tiefe */
+function useTauchen() {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = ref.current; if (!el || reduced()) return; let von: number | null = null, zug = 0, warte = 0;
+    const setze = () => { warte = 0; el.style.setProperty('--roll', String(Math.max(0, Math.min(320, scrollY)))); el.style.setProperty('--zug', zug.toFixed(3)); };
+    const bald = () => { warte ||= requestAnimationFrame(setze); };
+    const start = (e: TouchEvent) => { von = scrollY <= 0 && e.touches.length === 1 ? e.touches[0].clientY : null; el.classList.remove('los'); };
+    const zieh = (e: TouchEvent) => { if (von === null) return; zug = Math.max(0, Math.min(1, (e.touches[0].clientY - von) / 170)); bald(); };
+    const ende = () => { if (von === null) return; von = null; if (zug > .55) play('drip'); zug = 0; el.classList.add('los'); bald(); };
+    addEventListener('scroll', bald, { passive: true }); el.addEventListener('touchstart', start, { passive: true }); el.addEventListener('touchmove', zieh, { passive: true }); el.addEventListener('touchend', ende); el.addEventListener('touchcancel', ende);
+    return () => { cancelAnimationFrame(warte); removeEventListener('scroll', bald); el.removeEventListener('touchstart', start); el.removeEventListener('touchmove', zieh); el.removeEventListener('touchend', ende); el.removeEventListener('touchcancel', ende); };
+  }, []);
+  return ref;
+}
 export function Home() {
   const { p } = useStore(), { eve, v } = useDay(), day = today(), d = dayOf(day), s = v.steps[v.cur], left = p.exam ? diffDays(day, p.exam) : -1, fresh = p.count.answers === 0, w = eve ? 'see' : s?.area ?? 'see';
+  const hero = useTauchen();
   return (
     <div class={`home ${eve ? 'eve' : ''}`}>
-      <section class="dive-hero" data-w={w} data-tz={tageszeit(new Date().getHours())}>
+      <section class="dive-hero" ref={hero} data-w={w} data-tz={tageszeit(new Date().getHours())}>
         <div class="air"><span class="himmel" aria-hidden="true" /><TopStats /><p class="hi">{hello(new Date().getHours())}{p.name ? `, ${p.name}` : ''}{left > 0 && <small>Noch {left} {left === 1 ? 'Tag' : 'Tage'} bis zum Test</small>}</p></div>
         <div class="sea"><Scene w={w} rays={!eve} wide>{eve ? <span class="moon" /> : <Bubbles n={5} />}</Scene><Waterline />
           {s ? <div class="dh-l"><h1>{s.title}</h1><p class="sub">{s.sub}</p></div> : <div class="dh-l"><h1>{eve ? 'Feierabend' : 'Für heute geschafft'}</h1><p class="sub">{eve ? 'Schlaf festigt, was du heute gelernt hast.' : `${plural(d.n, 'Aufgabe', 'Aufgaben')}, ${fmt(d.xp)} XP`}</p></div>}

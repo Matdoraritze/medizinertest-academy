@@ -23,7 +23,7 @@ function Coral({ x, y, h, c, a = 0, w = 13 }: { x: number; y: number; h: number;
 }
 const Rock = ({ d, c }: { d: string; c: string }) => <path class={c} d={d} />;
 /** Kleiner Fisch, schaut nach links */
-export const Fish = ({ x, y, s = 1, c, flip }: { x: number; y: number; s?: number; c: string; flip?: boolean }) => <g class={c} transform={`translate(${x} ${y}) scale(${flip ? -s : s} ${s})`}><path d="M-17 0C-11-9 4-10 13-1.500L23-9c1.600 5 1.600 13 0 18L13 1.500C4 10-11 9-17 0Z" /><circle cx="-9" cy="-1.800" r="1.900" class="kw" /></g>;
+export const Fish = ({ x, y, s = 1, c, flip }: { x: number; y: number; s?: number; c: string; flip?: boolean }) => <g class="fl"><g class={c} transform={`translate(${x} ${y}) scale(${flip ? -s : s} ${s})`}><path d="M-17 0C-11-9 4-10 13-1.500L23-9c1.600 5 1.600 13 0 18L13 1.500C4 10-11 9-17 0Z" /><circle cx="-9" cy="-1.800" r="1.900" class="kw" /></g></g>;
 
 const ART: Record<WorldId, () => ComponentChildren> = {
   natwi: () => <>

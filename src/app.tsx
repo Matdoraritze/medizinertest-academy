@@ -7,6 +7,7 @@ import { AREA } from './core/areas';
 import type { AreaId } from './core/types';
 import { lastScroll, runIris } from './lib/iris';
 import { dirOf, usePath, type Dir } from './lib/router';
+import { unsplash } from './lib/splash';
 import { applyUpdate, onUpdate } from './pwa';
 import { Aquarium } from './screens/aquarium';
 import { Analysis, Plan } from './screens/analysis';
@@ -58,7 +59,7 @@ export class Guard extends Component<{ children: preact.ComponentChildren }, { e
   static getDerivedStateFromError(e: Error) { return { e }; }
   render() {
     if (!this.state.e) return this.props.children;
-    return <div class="gone"><Lotte mood="sad" size={140} /><h1>Da ist etwas schiefgelaufen</h1><p>Dein Lernstand ist gespeichert. Lade die Seite neu, um weiterzumachen.</p><button type="button" class="btn b-main" onClick={() => { location.hash = '#/'; location.reload(); }}>Neu laden</button><button type="button" class="link" onClick={() => void download().catch(() => { })}>Lernstand sichern</button><small>{this.state.e.message}</small></div>;
+    unsplash(); return <div class="gone"><Lotte mood="sad" size={140} /><h1>Da ist etwas schiefgelaufen</h1><p>Dein Lernstand ist gespeichert. Lade die Seite neu, um weiterzumachen.</p><button type="button" class="btn b-main" onClick={() => { location.hash = '#/'; location.reload(); }}>Neu laden</button><button type="button" class="link" onClick={() => void download().catch(() => { })}>Lernstand sichern</button><small>{this.state.e.message}</small></div>;
   }
 }
 export function App() {
@@ -68,7 +69,8 @@ export function App() {
   const view$ = useRef<HTMLDivElement>(null);
   useEffect(() => { document.title = `${title} · Medizinertest Academy`; }, [title]);
   useLayoutEffect(() => { scrollTo(0, was.current.dir === 'bwd' ? lastScroll(p) : 0); runIris(view$.current); }, [p]);
-  if (!S.ready) return <div class="boot"><Lotte size={140} /></div>;
+  useEffect(() => { if (S.ready) unsplash(first); }, [S.ready]);
+  if (!S.ready) return <div class="boot" />;
   const due = dueReviews().length;
   return <div class={`app ${tabs ? 'tabs' : 'full'}`}>
     {tabs && <nav class="tabbar" aria-label="Hauptnavigation"><a href="#/" class="logo"><Lotte still size={42} morph={S.p.avatar.morph} /><b>Medizinertest<br />Academy</b></a>{TABS.map(([to, ic, l, re]) => { const on = re.test(p); return <a key={to} href={`#${to}`} class={on ? 'on' : ''} aria-current={on ? 'page' : undefined}><span class="ti"><Icon n={ic} s={26} w={on ? 2.500 : 2} />{to === '/training' && due > 0 && <em>{due > 9 ? '9+' : due}</em>}</span><span>{l}</span></a>; })}</nav>}

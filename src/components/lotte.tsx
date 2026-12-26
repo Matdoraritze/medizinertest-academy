@@ -40,7 +40,7 @@ export function Lotte({ mood = 'happy', morph = 'rosa', item = 'ohne', size = 12
     const r = up ? 10.500 : mood === 'focus' ? 8 : 8.800, dx = think ? 2.500 : 0, dy = think ? -2.500 : 0;
     return <g class="eye" style={{ transformOrigin: `${x}px ${eyeY}px` }}><g class="pup"><circle cx={x + dx} cy={eyeY + dy} r={r} fill={p.eye} /><circle cx={x + dx + 3} cy={eyeY + dy - 3.500} r={r * .33} fill="#fff" /><circle cx={x + dx - 3} cy={eyeY + dy + 3.500} r={r * .17} fill="#fff" opacity=".7" /></g></g>;
   };
-  const mouth = { happy: <path d="M83 101q17 15 34 0" />, think: <path d="M91 106q9-5 18 1" />, wow: <path d="M91 104q9-6 18 0c3 14-21 14-18 0Z" fill="#8A2B45" />, joy: <><path d="M84 99q16-3 32 0c0 22-32 22-32 0Z" fill="#8A2B45" /><path d="M91 111q9-5 18 0-9 7-18 0Z" fill="#F08BA3" stroke="none" /></>, sad: <path d="M88 110q12-10 24 0" />, sleep: <path d="M93 104q7 5 14 0" />, focus: <path d="M88 105q12 5 24-1" /> }[mood];
+  const mouth = { happy: <path d="M83 101q17 15 34 0" />, think: <path d="M91 104q9 4 18-2" />, wow: <path d="M91 104q9-6 18 0c3 14-21 14-18 0Z" fill="#8A2B45" />, joy: <><path d="M84 99q16-3 32 0c0 22-32 22-32 0Z" fill="#8A2B45" /><path d="M91 111q9-5 18 0-9 7-18 0Z" fill="#F08BA3" stroke="none" /></>, sad: <path d="M88 110q12-10 24 0" />, sleep: <path d="M93 104q7 5 14 0" />, focus: <path d="M88 105q12 5 24-1" /> }[mood];
   return (
     <svg ref={ref} class={`lotte ${still ? 'still' : ''} m-${mood}`} width={size} height={size} viewBox="0 0 200 200" role="img" aria-label="Lotte, das Axolotl">
       {split && <defs><linearGradient id={`s${id}`} gradientUnits="userSpaceOnUse" x1="99.500" x2="100.500" y1="0" y2="0"><stop offset="0" stop-color="#FBE1E0" /><stop offset="1" stop-color="#4A4660" /></linearGradient></defs>}

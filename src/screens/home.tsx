@@ -25,18 +25,18 @@ export function TopStats() {
   const { p } = useStore(), l = levelOf(p.xp);
   return <div class="top-stats"><a href="#/profil" class="lv" aria-label={`Stufe ${l.level}, ${titleOf(l.level)}`}><Ring v={l.into / l.need} size={44} w={5}><b>{l.level}</b></Ring><span><b>{titleOf(l.level)}</b><small>{p.xp.toLocaleString('de-DE')} XP</small></span></a><a href="#/shop" class="pearls" aria-label={`${p.pearls} Perlen, zum Shop`}><Pearl s={20} />{p.pearls.toLocaleString('de-DE')}</a></div>;
 }
-/** Einmalige Übersicht für alle, die schon mit der ersten Fassung gelernt haben */
+/** Einmalige Übersicht für alle, die schon mit einer früheren Fassung gelernt haben */
 const FRESH: [string, string, string, string][] = [
-  ['heart', 'Bosskämpfe', 'Am Ende jedes Pfads wartet ein Gegner', '/lernen'],
-  ['fish', 'Lottes Aquarium', 'Es wächst mit deinen Lektionen', '/aquarium'],
-  ['map', 'Themenkarte und Nachschlagen', 'Alle Naturwissenschaften auf einen Blick', '/themen'],
-  ['brain', 'Tempo, Kopfrechnen, Merktechniken', 'Drei neue Trainer', '/training'],
-  ['flag', 'Prüfungstag', 'Checkliste, Zeitplan und Antwortbogen', '/pruefungstag'],
+  ['map', 'Elf Orte im See', 'Jeder Bereich hat jetzt seine eigene Welt', '/lernen'],
+  ['bolt', 'Bosskämpfe, neu inszeniert', 'Auftritt, Angriff, Wut, letzter Schlag', '/lernen/natwi'],
+  ['brush', 'Drei Designs für deine Perlen', 'Korallenriff, Tiefsee und Polarmeer', '/shop'],
+  ['fish', 'Lotte lebt auf', 'Tipp sie im Aquarium an', '/aquarium'],
+  ['sun', 'Lieber ruhig?', 'Hell, dunkel und weniger Bewegung', '/einstellungen'],
 ];
 function News() {
   const { p } = useStore(), close = () => patch({ rec: { ...p.rec, [NEWS]: 1 } });
   return <section class="card news"><h2>Neu in der Academy</h2><ul>{FRESH.map(([n, t, s, to]) => <li key={to}><a href={`#${to}`}><Icon n={n} /><span><b>{t}</b><small>{s}</small></span><Icon n="chev" s={18} /></a></li>)}</ul>
-    <p class="mut sm">Die Naturwissenschaften haben jetzt {lessonsOf('natwi').length} Lektionen. Deshalb steht dein Fortschritt dort vielleicht etwas tiefer. Verloren ist nichts.</p><Btn full kind="soft" onClick={close}>Alles klar</Btn></section>;
+    {!p.rec['neu:2'] && <p class="mut sm">Die Naturwissenschaften haben jetzt {lessonsOf('natwi').length} Lektionen. Deshalb steht dein Fortschritt dort vielleicht etwas tiefer. Verloren ist nichts.</p>}<Btn full kind="soft" onClick={close}>Alles klar</Btn></section>;
 }
 /** Auf breiten Bildschirmen ist Platz für alles, auf dem Telefon bleibt der Rest hinter „Mehr“ */
 function useWide() {

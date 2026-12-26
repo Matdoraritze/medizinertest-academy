@@ -6,8 +6,13 @@ Spielerische Vorbereitung auf den TMSnat, den Nachfolger des TMS ab Mai 2027. Di
 
 ## Was drin ist
 
-- Lernpfade für alle sieben Bereiche des TMSnat und vier „Klassik“-Bereiche aus dem früheren TMS
+- Lernpfade für alle sieben Bereiche des TMSnat und vier „Klassik“-Bereiche aus dem früheren TMS, zusammen 101 Lektionen samt Bosskämpfen und über 500 Aufgabenvorlagen
 - Jede Lektion in drei Phasen: Lernen, Üben mit Erklärung zu jeder Antwort, Abschlusstest auf Zeit. Erst das Bestehen öffnet die nächste Lektion.
+- Naturwissenschaften nach dem HAM-Nat-Themenkatalog, mit Themenkarte, bedienbaren Grafiken und Nachschlagewerk
+- Selbsteinschätzung bei jeder Antwort (sicher, unsicher, geraten) und Lösungswege, die sich Schritt für Schritt aufdecken lassen
+- Trainer für Tempo, Kopfrechnen und Merktechniken
+- Ein Bosskampf mit eigener Spielregel am Ende jedes Pfads, dazu Lottes Aquarium, das mit dem Lernstand wächst
+- Prüfungstag: Checkliste, Zeitplan, Pausenplan und Antwortbogen als PDF zum Ausdrucken
 - Simulationen nach der veröffentlichten TMSnat-Planung (Stand 26.06.2026), einzelne Untertests, Auswertung und Vergleich
 - Wiederholung mit wachsenden Abständen, Fehleranalyse, regelbasierter Coach, Lernplan bis zum Testtag
 - XP, Stufen, Puls (Serie), Trophäen, Perlen, Shop, Tages-Challenge, Blitzrunde
@@ -43,7 +48,7 @@ Gegen die veröffentlichte Seite: `MTA_URL=https://matdoraritze.github.io/medizi
 | `src/lib` | Datenbank, Zufall, Router, Figuren |
 | `scripts/sw.js` | Vorlage des Service Workers; `vite.config.ts` trägt Dateiliste und Version ein |
 
-Neue Aufgabe: im passenden Bereich `x.gen(id, schwierigkeit, r => …)` ergänzen. Aus derselben Kennung entsteht immer dieselbe Aufgabe, deshalb sollten veröffentlichte Kennungen bestehen bleiben. `npm test` prüft jede Vorlage mit 160 Zufallswerten.
+Neue Aufgabe: im passenden Bereich `x.gen(id, schwierigkeit, r => …)` ergänzen. Aus derselben Kennung entsteht immer dieselbe Aufgabe, deshalb sollten veröffentlichte Kennungen bestehen bleiben. `npm test` prüft jede Vorlage mit 160 Zufallswerten. `tests/solve.test.ts` rechnet Zahlenaufgaben zusätzlich auf einem zweiten, unabhängigen Weg nach.
 
 ## Veröffentlichen
 

@@ -25,6 +25,6 @@ export default defineConfig(({ mode }) => ({
   base: './',
   define: { __VERSION__: JSON.stringify(version) },
   plugins: [mode === 'claude' ? claudePage() : offline()],
-  build: { outDir: mode === 'claude' ? 'dist-claude' : 'dist', copyPublicDir: mode !== 'claude', target: ['es2022', 'safari16'], assetsInlineLimit: 0, chunkSizeWarningLimit: 900 },
+  build: { outDir: mode === 'claude' ? 'dist-claude' : 'dist', copyPublicDir: mode !== 'claude', target: ['es2022', 'safari16'], cssTarget: ['safari16', 'chrome111', 'firefox114'], assetsInlineLimit: 0, chunkSizeWarningLimit: 900 },
   test: { environment: 'node', include: ['tests/*.test.ts'], testTimeout: 120_000 },
 }));

@@ -8,9 +8,10 @@ import { AREA, EXAM_AREAS } from '../core/areas';
 import { insights } from '../core/coach';
 import { areaProgress, levelOf, nextActivities, nextLesson, skillViews, strengths, titleOf, totalProgress, weaknesses } from '../core/engine';
 import { DAILY } from '../core/game';
+import { NEWS } from '../core/model';
 import { diffDays, fromKey, longDate } from '../lib/date';
 import { pct } from '../lib/format';
-import { canFeed, dayOf, doneExams, dueReviews, openExam, PULSE_MIN, recentAreas, today, useStore } from '../state/store';
+import { canFeed, dayOf, doneExams, dueReviews, openExam, patch, PULSE_MIN, recentAreas, today, useStore } from '../state/store';
 
 const hello = (h: number) => (h < 5 ? 'Noch wach' : h < 11 ? 'Guten Morgen' : h < 17 ? 'Hallo' : 'Guten Abend');
 export function useNext() {
@@ -20,6 +21,19 @@ export function useNext() {
 export function TopStats() {
   const { p } = useStore(), l = levelOf(p.xp);
   return <div class="top-stats"><a href="#/profil" class="lv" aria-label={`Stufe ${l.level}, ${titleOf(l.level)}`}><Ring v={l.into / l.need} size={44} w={5}><b>{l.level}</b></Ring><span><b>{titleOf(l.level)}</b><small>{p.xp.toLocaleString('de-DE')} XP</small></span></a><a href="#/shop" class="pearls" aria-label={`${p.pearls} Perlen, zum Shop`}><Pearl s={20} />{p.pearls.toLocaleString('de-DE')}</a></div>;
+}
+/** Einmalige Übersicht für alle, die schon mit der ersten Fassung gelernt haben */
+const FRESH: [string, string, string, string][] = [
+  ['heart', 'Bosskämpfe', 'Am Ende jedes Pfads wartet ein Gegner', '/lernen'],
+  ['fish', 'Lottes Aquarium', 'Es wächst mit deinen Lektionen', '/aquarium'],
+  ['map', 'Themenkarte und Nachschlagen', 'Alle Naturwissenschaften auf einen Blick', '/themen'],
+  ['brain', 'Tempo, Kopfrechnen, Merktechniken', 'Drei neue Trainer', '/training'],
+  ['flag', 'Prüfungstag', 'Checkliste, Zeitplan und Antwortbogen', '/pruefungstag'],
+];
+function News() {
+  const { p } = useStore(), close = () => patch({ rec: { ...p.rec, [NEWS]: 1 } });
+  return <section class="card news"><h2>Neu in der Academy</h2><ul>{FRESH.map(([n, t, s, to]) => <li key={to}><a href={`#${to}`}><Icon n={n} /><span><b>{t}</b><small>{s}</small></span><Icon n="chev" s={18} /></a></li>)}</ul>
+    <p class="mut sm">Die Naturwissenschaften haben jetzt {lessonsOf('natwi').length} Lektionen. Deshalb steht dein Fortschritt dort vielleicht etwas tiefer. Verloren ist nichts.</p><Btn full kind="soft" onClick={close}>Alles klar</Btn></section>;
 }
 export function Home() {
   const S = useStore(), { p } = S, day = today(), acts = useNext(), a = acts[0], more = acts.slice(1, 4), d = dayOf(day), v = skillViews(p, day), st = strengths(v).slice(0, 3), wk = weaknesses(v).slice(0, 3), hue = a.area ? AREA[a.area].hue : 215;
@@ -36,6 +50,7 @@ export function Home() {
         <Btn id="next" full kind="white" to={a.to}>{fresh ? 'Los geht’s' : a.kind === 'exam-resume' ? 'Fortsetzen' : 'Weiterlernen'} <span class="mins">{a.mins} min</span></Btn>
       </section>
 
+      {!fresh && !p.rec[NEWS] && <News />}
       {more.length > 0 && <section class="more"><h2 class="sec">Oder lieber …</h2><ul class="alts">{more.map(m => <li key={m.to}><a class="alt" href={`#${m.to}`} style={{ '--h': m.area ? AREA[m.area].hue : 215 } as Record<string, number>}><span class="ai">{m.area ? <AreaIcon a={m.area} /> : <Icon n={m.kind === 'review' ? 'loop' : m.kind === 'daily' ? 'calendar' : 'clipboard'} />}</span><span><b>{m.title}</b><small>{m.kind === 'daily' ? daily.name : m.sub}</small></span><span class="mins">{m.mins} min</span></a></li>)}</ul></section>}
 
       <section class="card depth"><div class="row"><h2>Wie tief bist du?</h2><b>{pct(prog)}</b></div><p class="mut">Jede Säule ist ein Prüfungsbereich, so breit wie sein Anteil am Test.</p>
@@ -49,6 +64,7 @@ export function Home() {
         <Pulse p={p} days={S.days} day={day} />
       </section>
 
+      {left >= 0 && left <= 14 && <a class="alt feed" href="#/pruefungstag" style={{ '--h': 350 } as Record<string, number>}><span class="ai"><Icon n="flag" /></span><span><b>{left === 0 ? 'Heute ist dein Test' : left === 1 ? 'Morgen ist dein Test' : `Noch ${left} Tage: Prüfungstag vorbereiten`}</b><small>Checkliste, Zeitplan und Antwortbogen</small></span><Icon n="chev" s={18} /></a>}
       {canFeed() && <a class="alt feed" href="#/aquarium" style={{ '--h': 215 } as Record<string, number>}><span class="ai"><Icon n="fish" /></span><span><b>Futterzeit bei Lotte</b><small>Dein Lernen für heute zählt schon</small></span><Icon n="chev" s={18} /></a>}
       <div class="duo">
         <section class="card goal"><Ring v={d.xp / p.goal} size={92} w={10}><b>{d.xp}</b><small>/ {p.goal}</small></Ring><div><h2>Tagesziel</h2><p class="mut">{d.xp >= p.goal ? 'Geschafft! Alles Weitere ist Zugabe.' : `Noch ${p.goal - d.xp} XP`}</p></div></section>

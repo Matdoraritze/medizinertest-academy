@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { AreaIcon, Icon } from '../components/icons';
 import { Bar, Btn, Head, Sheet } from '../components/ui';
-import { AREA } from '../core/areas';
+import { AREA, EXAM_AREAS } from '../core/areas';
 import { AT_HOME, BREAK, CHECK_N, CHECKS, DATES, dayPlan, focusOf, hm, RULES, stateOf } from '../core/examday';
 import { examFolder } from '../core/sheet';
 import { diffDays, longDate, weekday } from '../lib/date';
@@ -39,5 +39,5 @@ export function ExamDay() {
     <section class="card prn"><div class="sheets" aria-hidden="true">{[0, 1].map(k => <i key={k}>{Array.from({ length: 24 }, (_, i) => <u key={i} class={(i * 7 + k * 5) % 11 < 3 ? 'x' : ''} />)}</i>)}</div><div><h2>Antwortbogen zum Ausdrucken</h2><p class="mut">Zwei Bögen wie am Testtag, dazu deine Checkliste und dein Zeitplan. Ein selbst gestalteter Übungsbogen, kein offizielles Dokument.</p><Btn onClick={() => void print()}>PDF speichern</Btn>{msg && <p class="mut sm" role="status">{msg}</p>}</div></section>
 
     <section class="card"><h2>So zählt es am Ende</h2><ul class="rules">{RULES.map(r => <li key={r}><Icon n="check" s={18} w={3} /><span>{r}</span></li>)}</ul></section>
-    {ask && <Sheet label="Voller Probelauf" onClose={() => setAsk(false)}><span class="tag">5 h netto · 176 Aufgaben</span><h2>Voller Probelauf</h2><p>Alle sieben Untertests in Originallänge, mit einer Stunde Mittagspause. Am meisten bringt er morgens am Stück.</p><ul class="facts"><li><Icon n="lock" /><span>Handy auf „Nicht stören“, Tisch leer, Tür zu.</span></li><li><Icon n="clipboard" /><span>Bleistift, Radiergummi, Notizpapier und Wasser bereitlegen.</span></li><li><Icon n="loop" /><span>Musst du unterbrechen, wird alles gespeichert.</span></li></ul><PaperRow on={paper} set={setPaper} />{paper && <button type="button" class="link" onClick={() => void print()}>Bogen jetzt speichern und drucken</button>}{msg && <p class="mut sm" role="status">{msg}</p>}{oe && <p class="warn">Deine laufende Simulation „{oe.title}“ wird dabei verworfen.</p>}<Btn full onClick={start}>Probelauf starten</Btn></Sheet>}</div>;
+    {ask && <Sheet label="Voller Probelauf" onClose={() => setAsk(false)}><span class="tag">5 h netto · {EXAM_AREAS.reduce((s, a) => s + a.n, 0)} Aufgaben</span><h2>Voller Probelauf</h2><p>Alle sieben Untertests in Originallänge, mit einer Stunde Mittagspause. Am meisten bringt er morgens am Stück.</p><ul class="facts"><li><Icon n="lock" /><span>Handy auf „Nicht stören“, Tisch leer, Tür zu.</span></li><li><Icon n="clipboard" /><span>Bleistift, Radiergummi, Notizpapier und Wasser bereitlegen.</span></li><li><Icon n="loop" /><span>Musst du unterbrechen, wird alles gespeichert.</span></li></ul><PaperRow on={paper} set={setPaper} />{paper && <button type="button" class="link" onClick={() => void print()}>Bogen jetzt speichern und drucken</button>}{msg && <p class="mut sm" role="status">{msg}</p>}{oe && <p class="warn">Deine laufende Simulation „{oe.title}“ wird dabei verworfen.</p>}<Btn full onClick={start}>Probelauf starten</Btn></Sheet>}</div>;
 }

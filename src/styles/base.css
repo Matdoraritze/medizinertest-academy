@@ -33,7 +33,7 @@ svg{display:block;flex:none}svg text{font-family:var(--tx);fill:var(--ink)}
 /* Rahmen */
 .view{animation:fade .22s}
 .app.tabs{padding:calc(14px + var(--sat)) 16px calc(96px + var(--sab));max-width:720px;margin:auto}
-.tabbar{position:fixed;z-index:20;left:0;right:0;bottom:0;display:flex;justify-content:space-around;padding:7px 6px calc(7px + var(--sab));background:color-mix(in srgb,var(--card) 90%,transparent);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);border-top:1px solid var(--line)}
+.tabbar{position:fixed;z-index:20;left:0;right:0;bottom:0;display:flex;justify-content:space-around;padding:7px 6px calc(7px + var(--sab));background:color-mix(in srgb,var(--card) 93%,transparent);backdrop-filter:blur(18px) saturate(1.5);border-top:1px solid var(--line)}
 .tabbar .logo{display:none}.tabbar a:not(.logo){flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:.72rem;font-weight:560;color:var(--ink2);padding:4px 0;border-radius:14px}
 .tabbar .ti{position:relative;padding:3px 15px;border-radius:12px;transition:background .2s}.tabbar a.on{color:var(--brand)}:root[data-mode=dark] .tabbar a.on{color:color-mix(in oklab,var(--brand) 55%,#fff)}.tabbar a.on .ti{background:var(--brand-s)}
 .tabbar em{position:absolute;top:-3px;right:3px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--brand);color:#fff;font-style:normal;font-size:.7rem;line-height:19px;text-align:center}

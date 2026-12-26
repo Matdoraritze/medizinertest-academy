@@ -1,15 +1,16 @@
 import { useState } from 'preact/hooks';
 import { Lotte } from '../components/lotte';
 import { Bubbles, Btn } from '../components/ui';
+import { NEWS } from '../core/model';
 import { diffDays } from '../lib/date';
 import { go } from '../lib/router';
 import { play } from '../lib/sound';
-import { patch, startExam, today } from '../state/store';
+import { patch, startExam, state, today } from '../state/store';
 import { GOALS } from './settings';
 
 export function Onboarding() {
   const [i, set] = useState(0), [name, setName] = useState(''), t = today(), [exam, setExam] = useState(t < '2027-05-08' ? '2027-05-08' : ''), [goal, setGoal] = useState(60), next = () => { play('bubble'); set(i + 1); scrollTo(0, 0); };
-  const done = (check: boolean) => { patch({ name: name.trim(), exam, goal, onboarded: true }); void navigator.storage?.persist?.().catch(() => { }); play('pass'); if (check) go(`/exam/run/${startExam('check').id}`); else go('/', true); };
+  const done = (check: boolean) => { patch({ name: name.trim(), exam, goal, onboarded: true, rec: { ...state().p.rec, [NEWS]: 1 } }); void navigator.storage?.persist?.().catch(() => { }); play('pass'); if (check) go(`/exam/run/${startExam('check').id}`); else go('/', true); };
   const left = exam ? diffDays(t, exam) : 0;
   return <div class="onb"><Bubbles n={14} /><div class="onb-in" key={i}><Lotte size={i ? 150 : 210} mood={['happy', 'think', 'focus', 'happy'][i] as 'happy'} />
     {i === 0 && <><h1>Hallo, ich bin Lotte.</h1><p>Bei mir wachsen Beine nach. Bei dir Wissen. Zusammen tauchen wir durch alle sieben Bereiche des TMSnat.</p><label class="field"><span class="sr">Dein Name</span><input value={name} maxLength={24} placeholder="Wie heißt du? (freiwillig)" autocomplete="given-name" onInput={e => setName(e.currentTarget.value)} onKeyDown={e => e.key === 'Enter' && next()} /></label><Btn full kind="white" onClick={next}>Los geht’s</Btn><small>Ohne Konto. Alles bleibt auf diesem Gerät.</small></>}

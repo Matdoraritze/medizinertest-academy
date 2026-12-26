@@ -35,3 +35,12 @@ Leitplanken
 4. Spiel: Bosskämpfe, Aquarium
 5. Prüfungstag
 6. Komplettprüfung, Veröffentlichung, Live-Prüfung
+
+## Stand
+Alle Bausteine der Tabelle sind umgesetzt (Version 2.0.0).
+
+Bei der Gegenprüfung gefunden und behoben: mehrdeutige Stammbaumfrage, eine doppelt richtige Aussage bei
+Sensitivität/Spezifität, unscharfe Ortsangaben bei Nervenbahnen, unrealistische Altersangaben und einige Formulierungen.
+Geprüft wurde durch Nachrechnen und Gegenlesen, nicht durch Lehrkräfte oder Prüfungsfachleute.
+
+Der Wechsel von Version 1 auf 2 wurde mit echtem Lernstand und laufender Prüfung getestet.

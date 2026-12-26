@@ -41,7 +41,12 @@ export async function download(): Promise<string> {
   if (CLAUDE) { const d = await makeBackup(), n = `medizinertest-academy-${today()}.json`; if (!await hostSave(n, JSON.stringify(d))) return ''; patch({ backupAt: today() }); return n; }
   patch({ backupAt: today() });
   const data = await makeBackup(), name = `medizinertest-academy-${today()}.json`, blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
-  const file = new File([blob], name, { type: 'application/json' });
+  return await offer(name, blob);
+}
+/** Bietet eine Datei zum Speichern an; leere Antwort heißt abgebrochen */
+export async function saveText(name: string, data: string, type: string): Promise<string> { return CLAUDE ? ((await hostSave(name, data)) ? name : '') : offer(name, new Blob([data], { type })); }
+async function offer(name: string, blob: Blob): Promise<string> {
+  const file = new File([blob], name, { type: blob.type });
   // Auf iPhone/iPad ist „Teilen“ der zuverlässigste Weg in die Dateien-App
   if (/iPhone|iPad/.test(navigator.userAgent) && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: name }); return name; } catch (e) { if ((e as Error).name === 'AbortError') return ''; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);

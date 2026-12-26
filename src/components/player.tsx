@@ -88,7 +88,7 @@ export function Memo({ s, onDone, mode }: { s: Step; onDone: (r: Res | null, xp:
 }
 
 /** Blättern durch zusammenhängende Aufgaben: Überspringen, Markieren, Zurückgehen */
-export function Pager({ tasks, cur, setCur, ans, choose, mark, toggle, end, endLabel }: { tasks: Task[]; cur: number; setCur: (i: number) => void; ans: (number | undefined)[]; choose: (i: number) => void; mark: boolean[]; toggle: () => void; end: () => void; endLabel: string }) {
+export function Pager({ tasks, cur, setCur, ans, choose, mark, toggle, end, endLabel }: { tasks: Task[]; cur: number; setCur: (i: number) => void; ans: (number | undefined)[]; choose?: (i: number) => void; mark: boolean[]; toggle: () => void; end: () => void; endLabel: string }) {
   const [grid, setGrid] = useState(false), strip = useRef<HTMLDivElement>(null), t = tasks[cur], was = useRef(cur), dir = cur > was.current ? 'fwd' : cur < was.current ? 'bwd' : '';
   const swipe = useSwipe({ left: cur < tasks.length - 1 ? () => setCur(cur + 1) : undefined, right: cur ? () => setCur(cur - 1) : undefined });
   useEffect(() => { was.current = cur; }, [cur]);
@@ -98,7 +98,7 @@ export function Pager({ tasks, cur, setCur, ans, choose, mark, toggle, end, endL
   return <>
     <div class="strip-w"><div class="strip" ref={strip}>{tasks.map((x, i) => <button type="button" key={x.id} class={cls(i)} aria-label={`Aufgabe ${i + 1}${ans[i] !== undefined ? ', beantwortet' : ''}${mark[i] ? ', markiert' : ''}`} aria-current={i === cur ? 'step' : undefined} onClick={() => setCur(i)}>{i + 1}</button>)}</div>{tasks.length > 8 && <button type="button" class="round plain" aria-label="Übersicht" onClick={() => setGrid(true)}><Icon n="grid" s={20} /></button>}</div>
     <main class={`play-main ${dir}`} key={t.id} ref={swipe}><TaskView task={t} choice={ans[cur] ?? null} choose={choose} /></main>
-    <div class="dock pager"><button type="button" class="round" aria-label="Vorige Aufgabe" disabled={!cur} onClick={() => setCur(cur - 1)}><Icon n="left" /></button><button type="button" class={`round ${mark[cur] ? 'on' : ''}`} aria-pressed={mark[cur]} aria-label="Zum späteren Ansehen markieren" onClick={toggle}><Icon n="bookmark" s={20} fill={mark[cur]} /></button>{cur < tasks.length - 1 ? <Btn full onClick={() => setCur(cur + 1)}>{ans[cur] === undefined ? 'Überspringen' : 'Weiter'}</Btn> : <Btn full onClick={end}>{endLabel}</Btn>}</div>
+    <div class="dock pager"><button type="button" class="round" aria-label="Vorige Aufgabe" disabled={!cur} onClick={() => setCur(cur - 1)}><Icon n="left" /></button><button type="button" class={`round ${mark[cur] ? 'on' : ''}`} aria-pressed={mark[cur]} aria-label="Zum späteren Ansehen markieren" onClick={toggle}><Icon n="bookmark" s={20} fill={mark[cur]} /></button>{cur < tasks.length - 1 ? <Btn full onClick={() => setCur(cur + 1)}>{ans[cur] === undefined && choose ? 'Überspringen' : 'Weiter'}</Btn> : <Btn full onClick={end}>{endLabel}</Btn>}</div>
     {grid && <Sheet label="Aufgabenübersicht" onClose={() => setGrid(false)}><h2>Übersicht</h2><div class="ov">{tasks.map((x, i) => <button type="button" key={x.id} class={cls(i)} onClick={() => { setCur(i); setGrid(false); }}>{i + 1}</button>)}</div><p class="mut ov-l"><i class="a" /> beantwortet <i class="m" /> markiert <i /> offen</p><Btn full kind="soft" onClick={() => { setGrid(false); end(); }}>{endLabel}</Btn></Sheet>}
   </>;
 }

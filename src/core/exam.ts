@@ -18,6 +18,8 @@ export interface Exam {
   /** Antworten, Markierungen, Bearbeitungszeit – Schlüssel „Abschnitt:Aufgabe“ */
   ans: Record<string, number>; mark: Record<string, boolean>; time: Record<string, number>; used: number[];
   score?: ExamScore;
+  /** Papiermodus: angekreuzt wird auf dem ausgedruckten Bogen, übertragen vor der Pause und am Ende */
+  paper?: boolean; xfer?: boolean;
 }
 export interface ExamScore { ok: number; n: number; share: number; areas: { area: AreaId; ok: number; n: number; open: number; secs: number; budget: number }[] }
 
@@ -60,6 +62,11 @@ export function buildExam(info: { kind: ExamKind; area?: AreaId }, day: string, 
   const title = info.kind === 'single' ? AREA[info.area!].name : EXAMS.find(e => e.kind === info.kind)!.title;
   return { id: `${day}-${now.toString(36)}`, kind: info.kind, area: info.area, title, sections, started: now, day, cur: 0, left: secsOf(sections[0]), intro: true, ans: {}, mark: {}, time: {}, used: [] };
 }
+/** Aufgabengruppen, die auf dem gerade abgegebenen Bogen stehen: alles seit der letzten Pause */
+export const sheetSections = (e: Exam): number[] => { const out: number[] = []; for (let i = e.cur; i >= 0 && e.sections[i].kind !== 'break'; i--) if (e.sections[i].kind === 'tasks') out.unshift(i); return out; };
+/** Ende eines Bogens: vor der Pause oder nach dem letzten Teil */
+export const sheetEnds = (e: Exam) => e.cur + 1 >= e.sections.length || e.sections[e.cur + 1].kind === 'break';
+export const PAPER: ExamKind[] = ['full', 'vormittag', 'nachmittag'];
 export const secsOf = (s: Section) => s.secs;
 export const sectionTitle = (s: Section) => s.kind === 'break' ? 'Mittagspause' : s.kind === 'persons' ? 'Fakten lernen – Einprägen' : s.area === 'fakten' ? 'Fakten lernen – Abfrage' : AREA[s.area].name;
 

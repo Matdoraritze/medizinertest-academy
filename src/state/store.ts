@@ -192,8 +192,8 @@ export function recentTexts(): string[] { const out: string[] = []; for (const a
 export function recentAreas(): AreaId[] { const out: AreaId[] = []; for (let i = S.attempts.length - 1; i >= 0 && out.length < 4; i--) { const a = S.attempts[i]; if (a.mode !== 'exam' && !out.includes(a.area)) out.push(a.area); } return out; }
 
 /* ── Simulationen ── */
-export function startExam(kind: ExamKind, area?: AreaId): Exam {
-  const e = buildExam({ kind, area }, today(), Date.now(), newSeed(), recentTemplates(400), recentTexts());
+export function startExam(kind: ExamKind, area?: AreaId, paper = false): Exam {
+  const e: Exam = { ...buildExam({ kind, area }, today(), Date.now(), newSeed(), recentTemplates(400), recentTexts()), ...(paper ? { paper } : {}) };
   S.exams.push(e); save([{ s: 'exams', v: e }]); emit(); return e;
 }
 export const examOf = (id: string) => S.exams.find(e => e.id === id);

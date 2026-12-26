@@ -55,3 +55,36 @@ export function Comeback({ area, kind }: { area: AreaId; kind: number }) {
     <div class="cb-a" aria-hidden="true">{an && [1, 2, 3].map(i => <span key={i} class={`cb-s cbs${i}`}><CoralArt kind={kind} m={.7} v={0} /></span>)}<span class="cb-n"><CoralArt kind={kind} m={.9} v={1} /></span></div>
     <p><b>Comeback!</b>Das war früher falsch. Jetzt sitzt es.</p></div>;
 }
+
+/* ── Ende einer Runde ── */
+
+/** Zählt hoch und lässt dabei jeden Schritt ein wenig höher klingen */
+export function Zaehlen({ to, pre = '', ab = 0, ton }: { to: number; pre?: string; /** Halbtöne, bei denen die Leiter beginnt */ ab?: number; ton: boolean }) {
+  const [v, set] = useState(feierStufe() ? 0 : to);
+  useEffect(() => {
+    if (!feierStufe()) { set(to); return; } let k = 0; const schritte = Math.max(1, Math.min(12, to)), ms = Math.min(1000, 120 + schritte * 75);
+    const id = setInterval(() => { k++; set(Math.round(to * k / schritte)); if (ton && to > 0) play('count', 0, ab + k); if (k >= schritte) clearInterval(id); }, ms / schritte);
+    return () => clearInterval(id);
+  }, [to]);
+  return <span class="cnt">{pre}{v.toLocaleString('de-DE')}</span>;
+}
+
+/** Die Muschel nach jeder Runde: antippen, dann zeigt sie, was drin ist */
+export function Muschel({ onOpen }: { onOpen: () => void }) {
+  const [auf, set] = useState(false), t = useRef(0);
+  useEffect(() => () => clearTimeout(t.current), []);
+  const open = () => { if (auf) return; set(true); play('shell'); t.current = window.setTimeout(onOpen, 520); };
+  return <button type="button" class={`muschel ${auf ? 'auf' : ''}`} onClick={open}><svg viewBox="0 0 160 116" width="132" height="96" aria-hidden="true">
+    <g class="ms-in"><circle cx="80" cy="66" r="15" /><circle class="ms-gl" cx="74" cy="60" r="4" /></g>
+    <g class="ms-top"><path d="M14 62C14 24 46 6 80 6s66 18 66 56Z" /><path class="ms-l" d="M80 8v52M52 14l12 46M108 14 96 60M28 32l24 28M132 32l-24 28" /></g>
+    <path class="ms-bot" d="M14 64h132c0 30-30 48-66 48S14 94 14 64Z" /></svg><span>Muschel öffnen</span></button>;
+}
+
+/** Wie Lotte auf das Ergebnis reagiert: je drei Varianten fürs Tanzen, Staunen und Trösten */
+export const REAKTION = {
+  tanz: { mood: 'joy', say: ['Tanz mit mir!', 'Alles richtig. Wow!', 'Das war perfekt!'] },
+  staun: { mood: 'wow', say: ['Oh, stark!', 'Schau dich an!', 'Das sitzt!'] },
+  trost: { mood: 'sad', say: ['Ich bleib bei dir.', 'Jeder Fehler zählt mit.', 'Morgen sitzt mehr.'] },
+} as const;
+export type Reaktion = keyof typeof REAKTION;
+export const reaktion = (share: number, passed?: boolean): Reaktion => (passed === false || (passed === undefined && share < .6) ? 'trost' : share >= .999 ? 'tanz' : 'staun');

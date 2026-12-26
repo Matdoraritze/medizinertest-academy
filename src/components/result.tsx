@@ -6,8 +6,10 @@ import { analyseRound, TRAPS } from '../core/coach';
 import { levelOf } from '../core/engine';
 import { duration, fmt, pct } from '../lib/format';
 import { fly } from '../lib/fx';
-import { reduced } from '../state/settings';
-import { state } from '../state/store';
+import { play } from '../lib/sound';
+import { feierStufe, reduced } from '../state/settings';
+import { Muschel, REAKTION, reaktion, Zaehlen } from './feier';
+import { hold, state } from '../state/store';
 import type { WorldId } from './world';
 import { Icon, Pearl, Star } from './icons';
 import type { Outcome, Res } from './player';
@@ -27,25 +29,38 @@ export function TaskList({ rs, title = 'Alle Aufgaben' }: { rs: Res[]; title?: s
     {o && <Sheet label="Lösung" onClose={() => set(null)}><div class="solv"><TaskView task={o.task!} choice={o.choice} solved bare={!!o.task!.look} /><div class={`solv-b ${o.ok ? 'ok' : 'no'}`}><Solution task={o.task!} choice={o.choice} /></div><button type="button" class="btn b-soft full" onClick={() => set(null)}>Schließen</button></div></Sheet>}
   </section>;
 }
-export function Stars({ n, big }: { n: number; big?: boolean }) { return <div class={`stars ${big ? 'big' : ''}`} role="img" aria-label={`${n} von 3 Sternen`}>{[1, 2, 3].map(i => <Star key={i} on={i <= n} s={big ? (i === 2 ? 62 : 50) : 16} />)}</div>; }
+export function Stars({ n, big }: { n: number; big?: boolean }) {
+  // Jeder verdiente Stern schlägt hörbar ein
+  useEffect(() => { if (!big || !n || !feierStufe()) return; const ids = Array.from({ length: n }, (_, i) => setTimeout(() => play('star', 0, i * 4), 1360 + i * 340)); return () => ids.forEach(clearTimeout); }, []);
+  return <div class={`stars ${big ? 'big' : ''}`} role="img" aria-label={`${n} von 3 Sternen`}>{[1, 2, 3].map(i => <Star key={i} on={i <= n} s={big ? (i === 2 ? 62 : 50) : 16} />)}</div>;
+}
 
 const DROPS: [number, number][] = [[-128, -92], [-92, -138], [-56, -112], [-24, -156], [22, -148], [58, -118], [96, -134], [130, -88], [-150, -40], [150, -46]];
 /** Anzeige oben: Hierhin fliegen XP und Perlen, dann zählen Stufe und Perlen hoch */
-function Wallet({ xp, pearls }: { xp: number; pearls: number }) {
+function Wallet({ xp, pearls, go }: { xp: number; pearls: number; go: boolean }) {
   const p = state().p, [end] = useState(() => ({ xp: p.xp, pearls: p.pearls })), quick = reduced(), [gotX, setX] = useState(quick), [gotP, setP] = useState(quick), box = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (quick) return; const root = box.current!.parentElement!, q = (s: string) => root.querySelector(s); const id = setTimeout(() => { fly(q('.r-xp'), q('.w-xp'), { n: xp > 0 ? Math.min(8, 3 + Math.floor(xp / 20)) : 1, cls: 'xpd', spread: 90, land: () => setX(true) }); if (pearls > 0) setTimeout(() => fly(q('.r-pe'), q('.w-pe'), { n: Math.min(8, Math.max(3, pearls)), spread: 80, land: () => setP(true) }), 260); else setP(true); }, 1500); return () => clearTimeout(id); }, []);
+  useEffect(() => { if (quick || !go) return; const root = box.current!.parentElement!, q = (s: string) => root.querySelector(s); const id = setTimeout(() => { fly(q('.r-xp'), q('.w-xp'), { n: xp > 0 ? Math.min(8, 3 + Math.floor(xp / 20)) : 1, cls: 'xpd', spread: 90, land: () => setX(true) }); if (pearls > 0) setTimeout(() => fly(q('.r-pe'), q('.w-pe'), { n: Math.min(8, Math.max(3, pearls)), spread: 80, land: () => setP(true) }), 260); else setP(true); }, feierStufe() < 2 ? 1500 : 1100); return () => clearTimeout(id); }, [go]);
   const at = Math.max(0, end.xp - (gotX ? 0 : xp)), l = levelOf(at);
   return <div class="wallet" ref={box}><span class="w-xp" aria-label={`Stufe ${levelOf(end.xp).level}`}><Ring v={l.into / l.need} size={42} w={4}><b>{l.level}</b></Ring><Count from={at} to={gotX ? end.xp : at} suf=" XP" /></span><span class="pearls w-pe" aria-label={`${fmt(end.pearls)} Perlen`}><Pearl s={20} /><Count from={Math.max(0, end.pearls - pearls)} to={gotP ? end.pearls : Math.max(0, end.pearls - pearls)} /></span></div>;
 }
 
 export function ResultView({ o, title, sub, stars, passed, need, xp, pearls, children, actions, record, hue, w = 'see', art }: { w?: WorldId; art?: ComponentChildren; o: Outcome; title: string; sub?: string; stars?: number; passed?: boolean; need?: number; xp: number; pearls?: number; children?: ComponentChildren; actions: ComponentChildren; record?: boolean; hue?: number }) {
   const an = analyseRound({ results: o.results, share: o.share, passed }), tasks = o.results.filter(r => r.task), good = passed !== false, perfect = o.share >= .999;
+  // Die Muschel wartet auf den Tipp; wer ruhig feiert, sieht den Inhalt sofort
+  const stufe = feierStufe(), [auf, setAuf] = useState(stufe < 2 || !(xp || pearls)), getippt = useRef(false);
+  const selten = good && perfect && o.results.length >= 5, art_ = reaktion(o.share, passed), [wahl] = useState(() => Math.floor(Math.random() * 3)), R = REAKTION[art_];
+  // Erst die Muschel, dann die großen Feiern
+  useEffect(() => { if (auf) return; hold(true); return () => hold(false); }, [auf]);
+  useEffect(() => { if (!selten || !stufe) return; const t = setTimeout(() => play('perfect'), 1500); return () => clearTimeout(t); }, []);
   return (
-    <div class={`result ${good ? 'good' : 'again'}`} style={hue !== undefined ? { '--h': hue } as Record<string, number> : undefined}>
-      <div class="res-top" data-w={w}><Wallet xp={xp} pearls={pearls ?? 0} />
-        <div class="finale"><span class="sun" /><div class="fin-a">{art ?? <Me mood={passed === false ? 'think' : perfect ? 'joy' : 'happy'} size={184} />}</div>{good && [0, 1].map(k => <span key={k} class={`drops ${k ? 'b' : ''}`} aria-hidden="true">{DROPS.map(([x, y], i) => <i key={i} style={{ '--x': `${k ? x * .7 : x}px`, '--y': `${k ? y * .45 : y}px`, '--d': `${i * .02}s` } as Record<string, string>} />)}</span>)}<Waterline />{stars !== undefined && good && <Stars n={stars} big />}</div>
-        <div class="res-tx">{good && <Bubbles n={14} burst />}<h1>{title}</h1>{sub && <p>{sub}</p>}
-        <div class="res-n"><div><Ring v={o.share} size={84} w={9}><b><Count to={Math.round(o.share * 100)} suf=" %" /></b></Ring><small>{need !== undefined ? `nötig: ${pct(need)}` : 'richtig'}</small></div><div><b class="big r-xp"><Count to={xp} pre="+" /></b><small>XP</small></div>{!!pearls && <div><b class="big r-pe"><Pearl s={24} /> <Count to={pearls} /></b><small>Perlen</small></div>}{o.used !== undefined && <div><b class="big">{duration(o.used)}</b><small>gebraucht</small></div>}</div>
+    <div class={`result ${good ? 'good' : 'again'} ${selten ? 'perfekt' : ''}`} style={hue !== undefined ? { '--h': hue } as Record<string, number> : undefined}>
+      <div class="res-top" data-w={w}><Wallet xp={xp} pearls={pearls ?? 0} go={auf} />
+        <div class="finale"><span class="sun" /><div class="fin-a">{art ?? <div class={`lz lz-${art_}${wahl}`}><Me mood={R.mood} size={184} /></div>}</div>{!art && stufe > 0 && <p class="lz-say" aria-hidden="true">{R.say[wahl]}</p>}{art_ === 'trost' && !art && <span class="lz-herz" aria-hidden="true">{[0, 1, 2].map(i => <i key={i} />)}</span>}{good && [0, 1].map(k => <span key={k} class={`drops ${k ? 'b' : ''}`} aria-hidden="true">{DROPS.map(([x, y], i) => <i key={i} style={{ '--x': `${k ? x * .7 : x}px`, '--y': `${k ? y * .45 : y}px`, '--d': `${i * .02}s` } as Record<string, string>} />)}</span>)}{selten && stufe > 0 && <span class="pf-gold" aria-hidden="true">{Array.from({ length: stufe === 3 ? 36 : 22 }, (_, i) => <i key={i} style={{ left: `${(i * 41 + 7) % 98}%`, animationDelay: `${.4 + (i * 37 % 150) / 100}s` }} />)}</span>}<Waterline />{stars !== undefined && good && <Stars n={stars} big />}</div>
+        <div class="res-tx">{good && <Bubbles n={14} burst />}<h1>{title}</h1>{sub && <p>{sub}</p>}{selten && <p class="tag gold">Alles richtig</p>}
+        <div class="res-n"><div><Ring v={o.share} size={84} w={9}><b><Count to={Math.round(o.share * 100)} suf=" %" /></b></Ring><small>{need !== undefined ? `nötig: ${pct(need)}` : 'richtig'}</small></div>
+          {auf ? <><div><b class="big r-xp">{getippt.current ? <Zaehlen to={xp} pre="+" ton /> : <Count to={xp} pre="+" />}</b><small>XP</small></div>{!!pearls && <div><b class="big r-pe"><Pearl s={24} /> {getippt.current ? <Zaehlen to={pearls} ab={12} ton /> : <Count to={pearls} />}</b><small>Perlen</small></div>}</>
+            : <Muschel onOpen={() => { getippt.current = true; setAuf(true); }} />}
+          {o.used !== undefined && <div><b class="big">{duration(o.used)}</b><small>gebraucht</small></div>}</div>
         {record && <span class="tag gold">Neuer persönlicher Rekord</span>}{o.timeout && <p class="tag">Die Zeit war um. Offene Aufgaben zählen als falsch.</p>}
       </div></div>
       <div class="res-body">

@@ -3,6 +3,7 @@ import { SHOP, type Trophy } from '../core/game';
 import { levelOf, nextTitle, titleOf } from '../core/engine';
 import { GROW } from '../core/grow';
 import { play } from '../lib/sound';
+import { feierStufe } from '../state/settings';
 import { dropParty, nextParty, useStore, type Celebration } from '../state/store';
 import { Icon, Pearl } from './icons';
 import { Lotte } from './lotte';
@@ -13,7 +14,7 @@ export const Medal = ({ t, got = true, size = 64 }: { t: Trophy; got?: boolean; 
 export function PartyHost() {
   const S = useStore(), [calm, setCalm] = useState(true), c = S.hold || calm ? undefined : nextParty(), small = c?.k === 'trophy' || c?.k === 'goal';
   // Erst das Ergebnis wirken lassen, dann feiern
-  useEffect(() => { if (S.hold) { setCalm(true); return; } const id = setTimeout(() => setCalm(false), 1500); return () => clearTimeout(id); }, [S.hold]);
+  useEffect(() => { if (S.hold) { setCalm(true); return; } const id = setTimeout(() => setCalm(false), feierStufe() >= 2 ? 2600 : 1500); return () => clearTimeout(id); }, [S.hold]);
   useEffect(() => {
     if (!c) return; play(c.k === 'level' ? 'level' : c.k === 'streak' ? 'pass' : c.k === 'grow' ? 'grow' : 'trophy');
     if (small) { const id = setTimeout(dropParty, 4200); return () => clearTimeout(id); }

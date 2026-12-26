@@ -22,3 +22,32 @@
 .comeback.an .cb-s{animation:cb-s .75s .38s cubic-bezier(.5,0,.8,.4) both}.cb-s.cbs1{clip-path:polygon(0 0,58% 0,40% 55%,0 62%)}.cb-s.cbs2{clip-path:polygon(58% 0,100% 0,100% 64%,40% 55%);--x:18px;--a:38deg}.cb-s.cbs3{clip-path:polygon(0 62%,40% 55%,100% 64%,100% 100%,0 100%);--x:2px;--a:0deg}
 @keyframes cb-s{30%{transform:translate(calc(var(--x,-18px)*.3),-3px) rotate(calc(var(--a,-34deg)*.15))}100%{transform:translate(var(--x,-18px),34px) rotate(var(--a,-34deg));opacity:0}}
 .comeback.an .cb-n{transform-origin:50% 100%;animation:cb-n .7s .95s var(--spring) both}@keyframes cb-n{from{transform:scale(.1);opacity:0}}
+/* Muschel, die man öffnet */
+.muschel{display:grid;justify-items:center;gap:2px;min-width:150px;padding:4px 10px 6px;border-radius:var(--r2);color:#fff;font-family:var(--hd);font-weight:650}
+.muschel .ms-top path:first-child{fill:#ffb7c6;stroke:#fff;stroke-width:4}.muschel .ms-l{fill:none;stroke:#e57f98;stroke-width:4;stroke-linecap:round}.muschel .ms-bot{fill:#f390a8;stroke:#fff;stroke-width:4}
+.muschel .ms-in circle{fill:var(--pearl)}.muschel .ms-in .ms-gl{fill:#fff}
+.muschel svg{overflow:visible}.muschel .ms-top{transform-origin:80px 62px;transition:transform .45s var(--spring)}.muschel:not(.auf) svg{animation:ms-wink 2.4s 1.6s 3 ease-in-out}
+.muschel.auf .ms-top{transform:translateY(-30px) scaleY(.45)}.muschel.auf .ms-in{transform-origin:80px 66px;animation:ms-perle .5s var(--spring) both}
+@keyframes ms-wink{0%,70%,100%{transform:none}76%{transform:rotate(-4deg)}84%{transform:rotate(4deg)}92%{transform:rotate(-2deg)}}
+@keyframes ms-perle{to{transform:translateY(-18px) scale(1.5)}}
+/* Alles richtig: goldenes Wasser */
+.perfekt .finale{background:linear-gradient(#fff3c9,#ffd663 60%,#f2ab1f)}:root[data-mode=dark] .perfekt .finale{background:linear-gradient(#4a3200,#7a5200 60%,#9a6a08)}
+.perfekt .finale .wl .wl-b{fill:#d08d0c}.perfekt .finale .wl .wl-f{fill:#8a5a00}.perfekt .res-tx{background:linear-gradient(#8a5a00,#4a2f00 94%)}.perfekt .res-tx .ring{--hue-m:#ffd663}
+.pf-gold i{position:absolute;top:-10px;width:8px;height:8px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 18%,#ffe27a 55%,#e89a0c);opacity:0;animation:pf-fall 2.2s cubic-bezier(.3,.2,.6,1) both}.pf-gold i:nth-child(3n){width:5px;height:5px}
+@keyframes pf-fall{0%{opacity:0;transform:translateY(0)}15%{opacity:1}80%{opacity:1}100%{opacity:0;transform:translateY(270px)}}
+/* Lotte reagiert: läuft nach ihrem Sprung dreimal und hält dann still */
+.lz{transform-origin:50% 90%}
+.lz-tanz0{animation:lz-wiege .7s 1.5s 4 ease-in-out}.lz-tanz1{animation:lz-dreh 1.1s 1.6s 2 ease-in-out}.lz-tanz2{animation:lz-huepf .55s 1.5s 5 ease-in-out}
+.lz-staun0{animation:lz-zittern .45s 1.6s 3 ease-in-out}.lz-staun1{animation:lz-gross 1s 1.5s 2 var(--spring)}.lz-staun2{animation:lz-nick .7s 1.6s 3 ease-in-out}
+.lz-trost0{animation:lz-wiege 2.4s 1.2s 2 ease-in-out}.lz-trost1{animation:lz-neig 2.2s 1.2s 2 ease-in-out}.lz-trost2{animation:lz-atem 2.6s 1.2s 2 ease-in-out}
+@keyframes lz-wiege{25%{transform:rotate(-9deg) translateX(-6px)}75%{transform:rotate(9deg) translateX(6px)}}
+@keyframes lz-dreh{50%{transform:translateY(-24px) rotate(180deg)}100%{transform:rotate(360deg)}}
+@keyframes lz-huepf{40%{transform:translateY(-26px) scale(.94,1.08)}70%{transform:translateY(2px) scale(1.08,.9)}}
+@keyframes lz-zittern{25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}
+@keyframes lz-gross{40%{transform:scale(1.14)}}
+@keyframes lz-nick{40%{transform:translateY(8px) scale(1.04,.95)}}
+@keyframes lz-neig{50%{transform:rotate(-11deg)}}
+@keyframes lz-atem{50%{transform:scale(1.05)}}
+.lz-say{position:absolute;left:calc(50% + 62px);top:calc(108px + var(--sat));max-width:min(150px,calc(50% - 68px));margin:0;padding:8px 12px;border-radius:var(--r2) var(--r2) var(--r2) 4px;background:#fff;color:#0c2a31;font-family:var(--hd);font-size:.88rem;font-weight:650;line-height:1.25;text-align:left;animation:pop .4s 1.45s var(--spring) both}
+.lz-herz i{position:absolute;left:50%;bottom:100px;width:12px;height:12px;border-radius:50% 0 50% 50%;background:#ef6c8c;opacity:0;rotate:45deg;animation:lz-herz 2.6s 1.6s 2 ease-out}.lz-herz i:nth-child(1){margin-left:-96px}.lz-herz i:nth-child(2){margin-left:-70px;animation-delay:2.2s;width:8px;height:8px}.lz-herz i:nth-child(3){margin-left:-112px;animation-delay:2.8s;width:9px;height:9px}
+@keyframes lz-herz{20%{opacity:.95}100%{opacity:0;transform:translate(-40px,-40px)}}

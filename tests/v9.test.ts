@@ -1,3 +1,7 @@
+import { raffer, PLAETZE, SPANNE } from '../src/core/zeitraffer';
+import { vorschau } from '../src/core/montag';
+import { corals, scheduleSkill, updateSkill } from '../src/core/engine';
+import { skillKey, type Attempt, type Profile, type SkillStat } from '../src/core/model';
 import { dayNum } from '../src/core/bilder';
 import { himmel } from '../src/core/himmel';
 import { wurfVon } from '../src/core/schatten';
@@ -21,7 +25,7 @@ import { kann, schreibe } from '../src/lib/handschrift';
 import { Rng } from '../src/lib/rng';
 import { CONTENT } from '../src/content';
 import { setze } from '../src/components/brief';
-import { AREAS } from '../src/core/areas';
+import { AREAS, EXAM_AREAS } from '../src/core/areas';
 import { besuch, freunde, SPRUCH } from '../src/core/besuch';
 import { GEFUEHL } from '../src/core/gefuehle';
 import { emptyProfile, type Day } from '../src/core/model';
@@ -137,11 +141,11 @@ describe('Flaschenpost', () => {
 
 describe('Lebendige Welt', () => {
   it('Schatten fallen morgens nach rechts, abends nach links und sind mittags am kürzesten', () => {
-    const w = (h: number, m = 0) => wurfVon(himmel(new Date(Date.UTC(2026, 5, 21, h - 2, m)))), frueh = w(7), mittag = w(13, 20), spaet = w(20);
+    const w = (h: number, m = 0) => wurfVon(himmel(new Date(Date.UTC(2026, 5, 21, h - 2, m)), false)), frueh = w(7), mittag = w(13, 20), spaet = w(20);
     expect(frueh.x).toBeGreaterThan(.4); expect(spaet.x).toBeLessThan(-.4); expect(Math.abs(mittag.x)).toBeLessThan(.25); expect(mittag.l).toBeLessThan(frueh.l); expect(mittag.l).toBeLessThan(spaet.l);
   });
   it('bleibt zu jeder Stunde des Jahres in vernünftigen Grenzen', () => {
-    for (let d = 0; d < 365; d += 9) for (let h = 0; h < 24; h++) { const q = wurfVon(himmel(new Date(Date.UTC(2026, 0, 1 + d, h, 20)))); expect(Math.abs(q.x)).toBeLessThanOrEqual(1); expect(q.l).toBeGreaterThanOrEqual(.7); expect(q.l).toBeLessThanOrEqual(2.1); expect(q.a).toBeGreaterThan(.3); expect(q.a).toBeLessThanOrEqual(1); }
+    for (let d = 0; d < 365; d += 9) for (let h = 0; h < 24; h++) { const q = wurfVon(himmel(new Date(Date.UTC(2026, 0, 1 + d, h, 20)), false)); expect(Math.abs(q.x)).toBeLessThanOrEqual(1); expect(q.l).toBeGreaterThanOrEqual(.7); expect(q.l).toBeLessThanOrEqual(2.1); expect(q.a).toBeGreaterThan(.3); expect(q.a).toBeLessThanOrEqual(1); }
   });
   it('Seegras steht unten fest und biegt sich oben', () => {
     const f = (b: number) => tangPfad(100, 300, 120, 1, 6, b)[0].slice(1).split('L').map(q => q.split(' ').map(Number)), a = f(0), b = f(60);
@@ -149,5 +153,35 @@ describe('Lebendige Welt', () => {
   });
   it('Das Glas wächst erst nach drei Tagen Pause zu und nur, bis es geputzt oder gelernt wurde', () => {
     const t = '2026-12-29', n = dayNum(t); expect(zugewachsen('', t, 0, {})).toBe(0); expect(zugewachsen('2026-12-27', t, 0, {})).toBe(0); expect(zugewachsen('2026-12-26', t, 0, {})).toBe(3); expect(zugewachsen('2026-12-20', t, 4, {})).toBe(0); expect(zugewachsen('2026-12-20', t, 0, { alge: n })).toBe(0); expect(zugewachsen('2026-12-20', t, 0, { alge: n - 1 })).toBe(9);
+  });
+});
+
+/** Vier Wochen Lernen, wie die App sie speichert */
+function lernzeit(day: string, wochen = 5): { p: Profile; days: Map<string, Day>; l: Attempt[] } {
+  const r = new Rng(5), ts = templates().filter(t => ['natwi', 'quanti', 'text', 'diagramme'].includes(t.area)), sk = [...new Set(ts.map(t => skillKey(t.area, t.skill)))], S: Record<string, SkillStat> = {}, days = new Map<string, Day>(), l: Attempt[] = [], von = wochen * 7;
+  for (let d = von; d >= 0; d--) { const k = addDays(day, -d); if (d % 6 === 4) continue; let n = 0; for (let q = 0; q < 3; q++) { const key = sk[r.int(0, Math.min(sk.length - 1, 2 + (von - d)))], t = ts.find(x => skillKey(x.area, x.skill) === key)!; let ok = 0; for (let i = 0; i < 4; i++) { const a: Attempt = { at: n, day: k, task: `${t.id}#${i}`, area: t.area, skill: t.skill, diff: t.diff, ok: r.next() < .7, secs: 40, budget: 90, mode: 'free' }; l.push(a); S[key] = updateSkill(S[key], a); ok += +a.ok; n++; } S[key] = scheduleSkill(S[key], ok / 4, k); } days.set(k, { day: k, xp: n * 5, n, ok: n / 2, secs: 60 * n, lessons: 0 }); }
+  return { p: { ...emptyProfile(addDays(day, -von)), skills: S, onboarded: true, count: { ...emptyProfile(day).count, answers: l.length } }, days, l };
+}
+describe('Riff im Zeitraffer', () => {
+  const day = '2026-12-28', { p, days, l } = lernzeit(day), R = raffer(p, days, l, day)!;
+  it('hat für jeden Tag ein Bild und endet genau beim Riff von heute', () => {
+    expect(R.bilder).toHaveLength(SPANNE + 1); expect(R.bilder[SPANNE].day).toBe(day); expect(R.k.length).toBeLessThanOrEqual(PLAETZE);
+    R.k.forEach((k, i) => { const c = corals(p, k.area, day).find(x => x.skill === k.skill)!; expect(R.bilder[SPANNE].m[i]).toBeCloseTo(c.m, 6); expect(R.bilder[SPANNE].v[i]).toBeCloseTo(c.v, 6); });
+  });
+  it('rechnet den Tag davor genauso wie die App damals', () => { const g = addDays(day, -1), S: Record<string, SkillStat> = {}; for (const [d] of days) { if (d > g) continue; const h: Record<string, [number, number]> = {}; for (const a of l.filter(a => a.day === d)) { const k = skillKey(a.area, a.skill); S[k] = updateSkill(S[k], a); (h[k] ??= [0, 0])[0] += +a.ok; h[k][1]++; } for (const [k, [ok, n]] of Object.entries(h)) S[k] = scheduleSkill(S[k], ok / n, d); } const q = { ...p, skills: S }; R.k.forEach((k, i) => { const c = corals(q, k.area, g).find(x => x.skill === k.skill)!; expect(R.bilder[SPANNE - 1].m[i]).toBeCloseTo(c.n ? c.m : -1, 6); }); });
+  it('Themen kommen nur dazu, und ohne zwei Lerntage gibt es keinen Film', () => {
+    for (let i = 1; i <= SPANNE; i++) expect(R.bilder[i].themen).toBeGreaterThanOrEqual(R.bilder[i - 1].themen); expect(R.themen[1]).toBeGreaterThan(R.themen[0]);
+    expect(raffer(emptyProfile(day), new Map(), [], day)).toBeNull(); const eins = l.filter(a => a.day === day); expect(raffer(p, new Map([[day, days.get(day)!]]), eins, day)).toBeNull();
+  });
+});
+describe('Montagsfilm', () => {
+  const montag = '2026-12-28', { p, days } = lernzeit(montag), ein = (day: string, q = p) => ({ p: q, day, due: [], now: Date.parse(`${day}T12:00:00Z`) });
+  it('zeigt sieben Tage, jede Lektion nur einmal und sonntags Lottes Post', () => {
+    for (const start of [0, 2, 6]) { const V = vorschau(ein(addDays(montag, start)), days, []), l = V.tage.filter(t => t.was.k === 'lektion').map(t => t.was.t + t.was.area); expect(V.tage).toHaveLength(7); expect(V.from).toBe(montag); expect(V.tage.filter(t => t.vorbei)).toHaveLength(start); expect(V.tage.findIndex(t => t.heute)).toBe(start); expect(new Set(l).size).toBe(l.length); expect(V.lektionen).toBe(l.length); expect(V.tage[6].dazu.some(d => d.k === 'post')).toBe(true); for (const t of V.tage) { expect(t.was.t).toBeTruthy(); expect(t.dazu.length).toBeLessThanOrEqual(2); } }
+  });
+  it('zählt jedes Thema an dem Tag, an dem es fällig wird', () => { const V = vorschau(ein(montag), days, []), n = EXAM_AREAS.flatMap(a => corals(p, a.id, montag)).filter(c => c.n && c.due! <= V.to).length; expect(V.auffrischen).toBe(n); });
+  it('kennt den Testtag und kommt mit einem leeren Profil zurecht', () => {
+    const V = vorschau(ein(montag, { ...p, exam: addDays(montag, 4) }), days, []); expect(V.tage[4].was.k).toBe('test'); expect(V.left).toBe(4);
+    const L = vorschau(ein(montag, emptyProfile(montag)), new Map(), []); expect(L.tage.every(t => t.was.t)).toBe(true); expect(L.tage[0].was.k).toBe('lektion');
   });
 });

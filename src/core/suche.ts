@@ -54,6 +54,8 @@ Analyse|Stärken, Schwächen und Verlauf|/analyse|statistik fortschritt auswertu
 Themenkarte|Alle Themen der Naturwissenschaften|/themen|übersicht stoff katalog
 Gedächtnisriff|Welche Themen gerade verblassen|/riff|vergessen auffrischen korallen
 Einstufungstest|Bekanntes überspringen|/play/einstufung|einstufen niveau
+Riff im Zeitraffer|Vier Wochen Lernen in zehn Sekunden|/riff/zeitraffer|wachsen korallen film rückblick
+Montagsfilm|Zehn Sekunden Vorschau auf deine Woche|/montag|vorschau woche plan trailer
 Wochenrückblick|Deine Woche in Bildern|/woche|bericht zusammenfassung
 Lottes Aquarium|Füttern und einrichten|/aquarium|axolotl fische deko
 Sammlung|Pokale, Karten und besiegte Bosse|/trophaeen|trophäen album abzeichen

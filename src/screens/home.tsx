@@ -16,7 +16,7 @@ import { NEWS } from '../core/model';
 import { anLand } from '../core/post';
 import { truhen } from '../core/hoehle';
 import { weekWaiting } from '../core/week';
-import { diffDays } from '../lib/date';
+import { diffDays, fromKey } from '../lib/date';
 import { fmt, plural } from '../lib/format';
 import { beiKippen } from '../lib/kippen';
 import { play } from '../lib/sound';
@@ -48,6 +48,7 @@ function Notice({ eve, left }: { eve: boolean; left: number }) {
   if (left >= 0 && left <= 14) return row('flag', left === 0 ? 'Heute ist dein Test' : left === 1 ? 'Morgen ist dein Test' : `Noch ${left} Tage: Prüfungstag vorbereiten`, 'Checkliste, Zeitplan und Antwortbogen', '/pruefungstag');
   if (eve) { const oe = openExam(); return oe ? row('exam', 'Deine Simulation läuft noch', `${oe.title}, die Uhr steht so lange still`, `/exam/run/${oe.id}`) : null; }
   if (new Date().getHours() >= 18 && p.rec['abend:frage'] !== dayNum(day) && heutige(p, S.attempts, day).length) return row('bulb', 'Abendfrage', 'Was weißt du von heute noch? Zwei Minuten', '/abendfrage');
+  if (fromKey(day).getDay() === 1 && p.count.answers && p.rec.montag !== dayNum(day)) return row('film', 'Montagsfilm', 'Zehn Sekunden Vorschau auf deine Woche', '/montag');
   if (truhen(p, S.days, day).length) return row('chest', 'Deine Schatztruhe ist da', 'Drei Lerntage geschafft. Sie wartet am Meeresgrund', '/truhe');
   if (weekWaiting(p, S.days, day)) return row('story', 'Dein Wochenrückblick', 'Was besser wurde und was als Nächstes kommt', '/woche');
   if (canFeed()) return row('fish', 'Futterzeit bei Lotte', 'Dein Lernen für heute zählt schon', '/aquarium');

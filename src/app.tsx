@@ -17,6 +17,8 @@ import { HoehleScreen } from './screens/hoehle';
 import { useHimmel } from './components/himmel';
 import { Stroemung } from './components/meer';
 import { wurf, wurfVon } from './core/schatten';
+import { Zeitraffer } from './screens/zeitraffer';
+import { Montagsfilm } from './screens/montag';
 import { PostScreen } from './screens/post';
 import { TruheScreen } from './screens/truhe';
 import { Aquarium } from './screens/aquarium';
@@ -81,6 +83,7 @@ function route(p: string): [preact.ComponentChildren, boolean, string] {
     case 'aquarium': return [<Aquarium />, true, 'Lottes Aquarium'];
     case 'hoehle': return [<HoehleScreen />, true, 'Lottes Zuhause'];
     case 'post': return [<PostScreen key={s[1]} so={s[1] ?? ''} />, false, 'Flaschenpost'];
+    case 'montag': return [<Montagsfilm />, false, 'Montagsfilm'];
     case 'truhe': return [<TruheScreen />, false, 'Schatztruhe'];
     case 'shop': return [<Shop />, true, 'Shop'];
     case 'analyse': return [<Analysis />, true, 'Analyse'];
@@ -110,7 +113,7 @@ function route(p: string): [preact.ComponentChildren, boolean, string] {
     case 'merkliste': return [<Merkliste key={s[1] ?? ''} tab={s[1]} />, true, 'Merkliste'];
     case 'atmen': return [<Breathe />, true, 'Durchatmen'];
     case 'kur': return [<KurScreen />, true, 'Fehlerkur'];
-    case 'riff': return [<Reef />, true, 'Gedächtnisriff'];
+    case 'riff': return s[1] === 'zeitraffer' ? [<Zeitraffer />, false, 'Riff im Zeitraffer'] : [<Reef />, true, 'Gedächtnisriff'];
     case 'film': return [<FilmScreen key={s[1]} id={s[1] as FilmId} />, true, FILM[s[1] as FilmId]?.title ?? 'Film'];
     case 'einstellungen': return [<Settings />, true, 'Einstellungen'];
     default: return [<Gone text="Diese Seite gibt es nicht." to="/" />, true, 'Nicht gefunden'];

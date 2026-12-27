@@ -18,14 +18,23 @@ Es gibt genau **ein Licht**, es kommt von oben links. Es trifft Wasser, Meeresbo
 - **Fünf Tiefen.** Jede Hauptseite beginnt randlos in ihrer eigenen Wassertiefe: Heute an der Oberfläche, Lernen im flachen Wasser, Training am Riff, Prüfung in der Tiefsee, Profil vor Lottes Bullauge. Darunter steigt der helle Grund mit einer Wellenkante auf. Wer den Reiter wechselt, taucht ab oder auf.
 - **Drei Ebenen.** Ferne, Bühne, unscharfer Vordergrund. Der Vordergrund ist nur Pflanze oder Fels am Rand und verdeckt nie Text.
 - **Wasserlicht** (`components/licht.tsx`) rechnet Lichtnetz und Strahlen live, höchstens eines je Seite, mit halber Auflösung und nur im sichtbaren Bereich. Ohne WebGL bleiben die gezeichneten Strahlen.
+- **Schrift hat Vorrang.** Über dem Titel eines Kopfs steht nie ein Motiv. Hinter weißer Schrift auf dem Meeresgrund wird das Wasser tiefer, das Lichtnetz spielt daneben weiter.
 - **Tasten haben eine Kante.** Der volle Knopf ist oben heller und steht auf seiner dunkleren Unterkante; beim Drücken sinkt er darauf. Nur der volle Knopf hat das.
 - **Schatten sind Wasser**, also petrol und weich, nie schwarz. Karten liegen knapp über dem Grund, die Reiterleiste schwebt.
+
+## Räume
+Neben den Hauptseiten gibt es drei Räume, die man an ihrem Bild erkennt:
+
+- **Tauchraum** (`components/tauchraum.tsx`): Kurven, Fälle, Reisen, Wahr oder falsch, Abendfrage. Die Szene füllt den ganzen Bildschirm, davor liegt genau eine Karte. Beim Fall-Detektiv ist das Wasser dunkel und wird mit jedem Hinweis heller.
+- **Tauchkarte** (`screens/plan.tsx`): ein Seil von der Oberfläche bis zum Testtag am Meeresboden. Jede Station ist eine Woche, Lotte hängt dort, wo der eigene Stand ist, eine Linie zeigt heute.
+- **Filmregal** (`screens/film.tsx`): das Plakat des nächsten Films groß, die anderen als echte Standbilder nach Themen.
 
 ## Übersicht
 - Jede Hauptseite beantwortet eine Frage: Heute = was jetzt, Lernen = welcher Stoff, Training = was üben, Prüfung = wie am Testtag, Profil = wo stehe ich.
 - Auf der Startseite gibt es genau einen gefüllten Knopf. Er ist auf jedem Telefon ohne Scrollen zu sehen.
 - Kein Eingang steht zweimal da. Wer etwas Neues anbaut, räumt dafür etwas anderes weg: Die fünf Hauptseiten haben zusammen höchstens 68 Bedienelemente, ein Test zählt nach.
-- Jede Funktion ist in höchstens drei Schritten erreichbar.
+- Jede Funktion ist in höchstens drei Schritten erreichbar, ein einzelner Film, Fall oder Versuch in vier.
+- Was man anfasst statt liest, liegt zusammen unter Bibliothek → Ausprobieren.
 - Sammelsachen (Pokale, Vitrine, Album) liegen zusammen unter Profil → Sammlung. Sie bekommen keinen eigenen Reiter.
 - Fortschritt steht als große Zahl da, nicht als Satz.
 
@@ -95,6 +104,10 @@ Jede Bewegung hat einen Zweck:
 | Lotte und Perlen wandern beim Seitenwechsel | zeigt, dass es dieselben sind |
 | Ziehen und Scrollen auf der Startseite | gibt dem Wasser Tiefe |
 | Tipp ins Wasser | Ringe, Fische weichen aus: reines Spiel, nie hinter Aufgaben |
+| Karte folgt dem Finger, Stempel „Wahr“ oder „Falsch“ | zeigt vor dem Loslassen, was zählen wird |
+| Echter Verlauf läuft durch die gezeichnete Kurve | macht den Unterschied Punkt für Punkt sichtbar |
+| Blutkörperchen schwimmt weiter | verbindet Entscheidung und nächsten Ort |
+| Ladungen im Stromkreis | die Bewegung ist der Inhalt: schneller heißt mehr Strom |
 | Quallen im dunklen Modus, Licht nach Uhrzeit | Stimmung: Nacht, Morgen und Abend sehen anders aus |
 
 Wie laut gefeiert wird, entscheidet eine Einstellung: **Ruhig** (Ergebnis sofort, keine Muschel, keine Vollbild-Szenen), **Normal** oder **Voll** (mehr Fische und Glanz). Gefeiert wird nur nach einer Antwort, nie während man eine Aufgabe liest und nie in Prüfungen.
@@ -102,7 +115,7 @@ Wie laut gefeiert wird, entscheidet eine Einstellung: **Ruhig** (Ergebnis sofort
 „Weniger Bewegung“ und die Systemeinstellung schalten alles davon ab. Nichts blockiert: Jede Szene lässt sich mit einem Tipp überspringen.
 
 ## Klang
-Alle Klänge entstehen im Browser, es gibt keine Tondateien. Treffer steigen in einer Fünftonreihe, Fehler klingen tief und kurz statt schrill. Jede Belohnung hat ihren eigenen Ton: Muschel, Zählen, Sternaufprall, Gold, Tagesziel, Jubiläum, Perle, erwachende Welt, Figur, drei Kartenstufen, Tropfen. Kulissen (Tiefe, Riff, Regen) sind aus, bis man sie wählt, und schweigen in jeder Prüfung. Nur im Stresstraining stören Saalgeräusche mit Absicht.
+Alle Klänge entstehen im Browser, es gibt keine Tondateien. Treffer steigen in einer Fünftonreihe, Fehler klingen tief und kurz statt schrill. Jede Belohnung hat ihren eigenen Ton: Muschel, Zählen, Sternaufprall, Gold, Tagesziel, Jubiläum, Perle, erwachende Welt, Figur, drei Kartenstufen, Tropfen. Das Takt-Signal ist der leiseste Ton der App und klingt höchstens einmal je Aufgabe. Kulissen (Tiefe, Riff, Regen) sind aus, bis man sie wählt, und schweigen in jeder Prüfung. Nur im Stresstraining stören Saalgeräusche mit Absicht.
 
 ## Sprache
 Kurz, freundlich, du. Keine Gedankenstrich-Ketten, keine Emojis, keine Werbewörter, keine Etiketten über Überschriften, die nur wiederholen.

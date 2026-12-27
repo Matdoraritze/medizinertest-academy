@@ -37,7 +37,7 @@ function Wasserlicht({ boden = .36, netz = 1, strahl = 1, still }: Pr) {
     const mal = () => { gl.uniform1f(uT, zeit); gl.drawArrays(gl.TRIANGLES, 0, 3); };
     const halt = () => { cancelAnimationFrame(raf); raf = 0; };
     // Halbe Bildrate reicht für Wasser. Kommt das Gerät nicht mit, bleibt das Licht als Bild stehen.
-    const lauf = (now: number) => { raf = requestAnimationFrame(lauf); const d = now - letzte; if (d < 32) return; if (letzte && d > 90) { if (++langsam > 24) { halt(); return; } } else if (langsam) langsam--; letzte = now; zeit += Math.min(.05, d / 1000); mal(); };
+    const lauf = (now: number) => { raf = requestAnimationFrame(lauf); /* unter einem Blatt steht das Licht */ if (document.body.classList.contains('locked')) { letzte = 0; return; } const d = now - letzte; if (d < 32) return; if (letzte && d > 90) { if (++langsam > 24) { halt(); return; } } else if (langsam) langsam--; letzte = now; zeit += Math.min(.05, d / 1000); mal(); };
     const los = () => { halt(); if (!da || document.hidden) return; mal(); if (!still && !reduced() && langsam <= 24) { letzte = 0; raf = requestAnimationFrame(lauf); } };
     const fit = () => { const r = cv.getBoundingClientRect(); if (r.width < 2) return; cv.width = Math.min(900, Math.round(r.width * .8)); cv.height = Math.round(cv.width * r.height / r.width); gl.viewport(0, 0, cv.width, cv.height); gl.uniform1f(uA, r.width / r.height); farbe(); mal(); };
     const ro = new ResizeObserver(fit), io = new IntersectionObserver(([e]) => { da = e.isIntersecting; los(); }), mo = new MutationObserver(() => { farbe(); los(); });

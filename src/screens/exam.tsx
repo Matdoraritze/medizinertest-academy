@@ -32,7 +32,7 @@ export function ExamHub() {
   useStore(); const [more, setMore] = useState<'einzel' | 'ablauf' | null>(null), [ask, setAsk] = useState<ExamInfo | null>(null), oe = openExam(), done = doneExams().reverse();
   const [paper, setPaper] = useState(false), start = (i: ExamInfo) => { if (oe) deleteExam(oe.id); go(`/exam/run/${startExam(i.kind, i.area, paper && PAPER.includes(i.kind)).id}`); };
   const Row = ({ e }: { e: ExamInfo }) => <button type="button" class={`ex ${e.kind} ${e.kind === 'full' ? 'kopf-u' : ''}`} onClick={() => { setPaper(false); setAsk(e); }}><span><b>{e.title}</b><small>{e.sub}</small></span><span class="rt"><b>{dur(e.mins)}</b><small>{e.n} Aufgaben</small></span></button>;
-  return <div class="page examp"><Kopf w="tief" cls="tief" title="Prüfung" sub="Wie am Testtag: laufende Uhr, keine Hilfe" licht={{ netz: .55, strahl: .8 }}><Row e={EXAMS[0]} /></Kopf>
+  return <div class="page examp"><Kopf w="tief" cls="tief" title="Prüfung" sub="Wie am Testtag: laufende Uhr, keine Hilfe" licht={{ netz: .55, strahl: .5 }}><Row e={EXAMS[0]} /></Kopf>
     {oe && <section class="card resume"><Me mood="focus" size={84} /><div><h2>{oe.title} läuft noch</h2><p class="mut">{sectionTitle(oe.sections[oe.cur])}{!oe.intro && `, noch ${clock(oe.left)}`}</p><div class="btns"><Btn small to={`/exam/run/${oe.id}`}>Fortsetzen</Btn><Btn small kind="ghost" onClick={() => deleteExam(oe.id)}>Verwerfen</Btn></div></div></section>}
     <div class="exs-l">{EXAMS.slice(1).map(e => <Row key={e.kind} e={e} />)}</div>
     <FinaleDoor />

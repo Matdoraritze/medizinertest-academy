@@ -12,9 +12,13 @@ Spielerische Vorbereitung auf den TMSnat, den Nachfolger des TMS ab Mai 2027. Di
 - Naturwissenschaften nach dem HAM-Nat-Themenkatalog, mit Themenkarte, bedienbaren Grafiken und Nachschlagewerk
 - Selbsteinschätzung bei jeder Antwort (sicher, unsicher, geraten) und Lösungswege, die sich Schritt für Schritt aufdecken lassen
 - Lösungsweg direkt in der Abbildung: Nach dem Prüfen zeigen Kurven, Tabellen und Schlauchfiguren, wo man hätte ablesen müssen
-- Acht Erklärfilme zum Schieben an typischen Fehlerstellen, dazu 18 Merkbilder mit Abfrage
-- Sechs 3D-Modelle zum Drehen, Aufschneiden und Abfragen: Zelle, Herz, DNA, Molekülformen, Spiegelbilder, Glucose
-- Teilchenlabor für Gase, Osmose und chemisches Gleichgewicht: erst vorhersagen, dann ausprobieren
+- 13 Erklärfilme zum Schieben an typischen Fehlerstellen, von der Zellatmung bis zur Niere, dazu 18 Merkbilder mit Abfrage
+- Zehn 3D-Modelle zum Drehen, Aufschneiden und Abfragen: Zelle, Herz, Auge, Ohr, Niere, Lunge, DNA, Molekülformen, Spiegelbilder, Glucose
+- Fünf Labore für Gase, Osmose, chemisches Gleichgewicht, Stromkreis und Erbgang: erst vorhersagen, dann ausprobieren
+- Körperreise als rotes Blutkörperchen, Fall-Detektiv mit zwölf Fällen, zwölf Kurven zum Selbstzeichnen
+- „Wahr oder falsch“ mit 252 eigenen Aussagen zum Wischen, Auffrischen in 60 Sekunden, Abendfrage zum Tag
+- Aufgaben mit Stern merken, die letzten 20 Lösungen ansehen, Suche über alles, Fachwörter antippen und lesen, was sie bedeuten
+- Takt-Signal bei zu langen Aufgaben und Zeitfresser nach jeder Simulation; der Bildschirm bleibt dabei an
 - Fallen-Trainer: Lotte hat sich vertan, und du findest heraus, wo. Fehlerkur: fünf Tage gegen den häufigsten Fehlertyp, mit Test vorher und nachher
 - Einstufungstest, der Sicheres überspringt und Lücken nach vorn holt; „So viel Zeit habe ich“ stellt die passende Runde zusammen
 - Trainer für Tempo, Kopfrechnen und Merktechniken, Stresstraining mit Saalgeräuschen und Atempause
@@ -23,7 +27,7 @@ Spielerische Vorbereitung auf den TMSnat, den Nachfolger des TMS ab Mai 2027. Di
 - Elf gezeichnete Unterwasserwelten, hell und dunkel, sieben Designs, drei ruhige Klangkulissen; „Weniger Bewegung“ schaltet alle Animationen ab
 - Prüfungstag: Checkliste, Zeitplan, Pausenplan und Antwortbogen als PDF zum Ausdrucken
 - Simulationen nach der veröffentlichten TMSnat-Planung (Stand 26.06.2026), einzelne Untertests, Auswertung und Vergleich
-- Wiederholung mit wachsenden Abständen, Fehleranalyse, regelbasierter Coach, Lernplan bis zum Testtag
+- Wiederholung mit wachsenden Abständen, Fehleranalyse, regelbasierter Coach, Tauchkarte: der Weg bis zum Testtag mit deinem Stand
 - Feiern, die man spürt: Serien-Welle, Kombo-Perle, Muschel nach jeder Runde, goldenes Wasser bei 100 %, Lotte reagiert, Tauchgang beim Stufenaufstieg, eigene Szenen nach 7, 30 und 100 Tagen. Wie laut, wählt man selbst: ruhig, normal oder voll
 - Sammlung: Pokale zum Drehen in 3D, eine Vitrine mit den besiegten Bossen und ein Album mit 18 Meeresbewohnern, die durch Lernen dazukommen und im Aquarium mitschwimmen
 - Erfolgskarte der Woche als Bild zum Speichern, ohne Namen, auf dem Gerät gezeichnet
@@ -51,7 +55,7 @@ Gegen die veröffentlichte Seite: `MTA_URL=https://matdoraritze.github.io/medizi
 
 ## Gestaltung
 
-`DESIGN.md` hält Idee, Farben, Schrift, Flächen und Bewegung fest. `docs/UPDATE-3.md` bis `docs/UPDATE-5.md` enthalten Auftrag, Plan, Messwerte und das Abnahmeprotokoll.
+`DESIGN.md` hält Idee, Farben, Schrift, Flächen und Bewegung fest. `docs/UPDATE-3.md` bis `docs/UPDATE-7.md` enthalten Auftrag, Plan, Messwerte und das Abnahmeprotokoll.
 
 ## Aufbau
 

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import '../src/content';
+import { ENTRY, LEX } from '../src/content/lexikon';
+import { SKIZZE, skizze, WIE } from '../src/content/skizzen';
+import { fachwort } from '../src/core/fach';
+import { antikoerper, blutzucker, fluss, KONTAKT, protonen, sarkomer, SARKO, zuckerAt, zuckerEnde } from '../src/core/filmphysik2';
+import { FILMS } from '../src/core/films';
 import { alsText, FORMELN, frage, rechne, stelleUm, ziele } from '../src/core/formeln';
 import { DINGE, STUFEN } from '../src/core/klein';
 import { HALB, ORTE, wasIst } from '../src/core/roentgen';
@@ -42,5 +47,36 @@ describe('Auswahl der Sandzeilen', () => {
   it('schreibt nur wahre, ganze Gleichungen', () => {
     expect(s('Durch 5 Ω fließen 16 V : 5 Ω = 3,2 A.')).toBe('16 V : 5 Ω = 3,2 A'); expect(s('Gesamt: 4 + 3 = 7 Ω, also I = 28 V : 7 Ω = 4 A.')).toBe('4 + 3 = 7 Ω'); expect(s('Grundfläche: π · r² ≈ 3 · 9 = 27 cm².')).toBe('π · r² ≈ 3 · 9 = 27 cm²');
     for (const t of ['Die Trockenmasse bleibt gleich: 25 % von 12 kg = 3 kg.', 'Minus 100 € = 1.640 €.', 'Dazu 3 Nukleotide für das Stoppcodon = 903.', '1 m/s = 3.600 m in der Stunde.', 'Kraftanteil: 200 N · cos 60° = 100 N.', 'Volumen: 5³ = 125-fach.']) expect(s(t), t).toBeNull();
+  });
+});
+
+describe('Neue Filme rechnen richtig', () => {
+  it('Muskel: Nur die Überlappung ändert sich, nie die Länge der Fäden', () => {
+    for (const k of [0, .3, .7, 1]) { const s = sarkomer(k); expect(s.A).toBe(SARKO.myosin); expect(s.L).toBeCloseTo(s.A + s.I, 6); } expect(sarkomer(1).L).toBeLessThan(sarkomer(0).L); expect(sarkomer(1).H).toBeLessThan(sarkomer(0).H);
+  });
+  it('Blutzucker: gesund bleibt er in der Mitte, ohne Insulin steigt er über die Nierenschwelle', () => {
+    const l = Array.from({ length: 101 }, (_, i) => blutzucker('gesund', i / 10).g); expect(Math.max(...l)).toBeLessThan(141); expect(Math.min(...l)).toBeGreaterThan(70); expect(blutzucker('gesund', 4).g).toBeLessThan(100);
+    expect(blutzucker('typ1', 3).g).toBeGreaterThan(180); expect(blutzucker('typ1', 3).ins).toBeLessThan(.05); expect(blutzucker('typ1', 8).g).toBeLessThan(140);
+    for (const v of ['gesund', 'typ1'] as const) { expect(zuckerAt(v, 0)).toBe(0); expect(zuckerAt(v, 1)).toBeCloseTo(zuckerEnde(v), 6); for (let u = .02; u <= 1; u += .02) expect(zuckerAt(v, u)).toBeGreaterThan(zuckerAt(v, u - .02)); }
+  });
+  it('Gefäß, Impfung und pH folgen ihren Gesetzen', () => {
+    expect(fluss(.5)).toBeCloseTo(1 / 16, 9); expect(fluss(2 ** .25)).toBeCloseTo(2, 9);
+    expect(antikoerper(KONTAKT + 10, false)).toBeGreaterThan(antikoerper(21, false) * 50); expect(antikoerper(42, true) / antikoerper(21, true)).toBeCloseTo(.5, 2); expect(antikoerper(KONTAKT + 10, true)).toBeLessThan(2);
+    expect(protonen(3) / protonen(4)).toBeCloseTo(10, 6); expect(protonen(7.1) / protonen(7.4)).toBeCloseTo(2, 1);
+  });
+  it('jeder Film hat vier Antworten und eine Übung, die es gibt', () => { for (const f of FILMS) { expect(new Set(f.check.opts).size, f.id).toBe(4); expect(f.practice).toMatch(/^\/play\//); for (const id of f.tpl) expect(getTask(`${id}#1`).stem.length + getTask(`${id}#1`).options.length, id).toBeGreaterThan(4); } });
+});
+describe('Fachwörter und ihre Zeichnungen', () => {
+  it('erklärt rund 400 Begriffe, jeder zeigt auf vorhandene', () => {
+    expect(LEX.length).toBeGreaterThanOrEqual(400); expect(ENTRY.size).toBe(LEX.length); for (const e of LEX) { for (const s of e.see) expect(ENTRY.has(s), `${e.id} > ${s}`).toBe(true); expect(e.see, e.id).not.toContain(e.id); expect(e.body, e.id).toMatch(/[.!?)]$/); expect(e.body, e.id).not.toMatch(/\u2014|  /); }
+  });
+  it('führt ein Wort zu seinem eigenen Eintrag und lässt Alltagswörter in Ruhe', () => {
+    for (const [w, id] of [['Glucagon', 'glucagon'], ['Glykogen', 'glykogen'], ['Rezeptoren', 'rezeptor'], ['Trägheit', 'traegheit'], ['Helferzellen', 'tzelle'], ['Bakterien', 'bakterium'], ['Steigung', 'steigung'], ['Anämie', 'anaemie'], ['T-Zellen', 'tzelle'], ['Introns', 'exon']]) expect(fachwort(w)?.id, w).toBe(id);
+    for (const w of ['Stärke', 'Leiter', 'Achse', 'Fluss', 'Wege', 'Wurzeln', 'Addition', 'gelber', 'Drei', 'Körper']) expect(fachwort(w), w).toBeUndefined();
+  });
+  it('zeichnet mindestens 40 Begriffe, und alles bleibt auf dem Blatt', () => {
+    expect(Object.keys(SKIZZE).length).toBeGreaterThanOrEqual(40);
+    for (const [k, w] of Object.entries(WIE)) { expect(ENTRY.has(k), k).toBe(true); expect(SKIZZE[w], w).toBeTruthy(); expect(SKIZZE[k], `${k} doppelt`).toBeUndefined(); }
+    for (const k of Object.keys(SKIZZE)) { expect(ENTRY.has(k), k).toBe(true); for (const x of skizze(k)!) if ('t' in x) { const b = x.t.length * 6.1, l = x.a === 'end' ? x.x - b : x.a === 'middle' ? x.x - b / 2 : x.x; expect(l, `${k}: ${x.t}`).toBeGreaterThan(-4); expect(l + b, `${k}: ${x.t}`).toBeLessThan(284); expect(x.y).toBeLessThan(129); } else expect(x.d, k).not.toMatch(/NaN|undefined/); }
   });
 });

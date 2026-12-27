@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icon } from '../components/icons';
 import { KleinBild } from '../components/klein';
 import { useZeigen } from '../components/player';
+import { FachZeile } from '../components/fachtext';
 import { inline } from '../components/rich';
 import { DayNext } from '../components/tag';
 import { Tauchraum } from '../components/tauchraum';
@@ -29,7 +30,7 @@ export function Klein() {
   const geh = (k: number) => { play('linse'); setLos(true); fahr(STUFEN[k].S, k > 9 || i > 9 ? 3200 : 1700); };
   return <div class="page rg kl" data-w="natwi"><Head title="Reise ins Kleine" back="/ausprobieren" sub="Zieh nach oben, dann geht es hinein" />
     <div class="rg-g"><div class="rg-l"><KleinBild Z={Z} setZ={z => { setLos(true); setZ(z); }} label="Zoombild. Mit den Pfeiltasten hoch und runter fährst du hinein und heraus." /><Regler Z={Z} setZ={z => { setLos(true); setZ(z); }} text={`${s.n}, Bild ${laenge(10 ** Z)} breit`} /></div>
-      <div class="rg-t"><div class="rg-w" aria-live={los ? 'polite' : 'off'}><div key={s.id}><h2>{s.n}</h2><p class="kl-g">{s.g}</p><p>{inline(s.t)}</p></div></div>
+      <div class="rg-t"><div class="rg-w" aria-live={los ? 'polite' : 'off'}><div key={s.id}><h2>{s.n}</h2><p class="kl-g">{s.g}</p><p><FachZeile t={s.t} titel={s.n} /></p></div></div>
         <div class="bild-b"><button type="button" class="round" aria-label="Eine Stufe größer" disabled={i === 0} onClick={() => geh(i - 1)}><Icon n="left" s={22} /></button><span>{i + 1} von {STUFEN.length}</span><button type="button" class="round" aria-label="Eine Stufe kleiner" disabled={i === STUFEN.length - 1} onClick={() => geh(i + 1)}><Icon n="right" s={22} /></button></div>
         <Btn full to="/klein/schaetzen">{best === undefined ? 'Größen schätzen' : `Größen schätzen, Rekord ${fmt(best)} %`}</Btn></div></div></div>;
 }

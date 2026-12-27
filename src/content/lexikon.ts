@@ -1,3 +1,4 @@
+import { FACHWORT } from './fachbegriffe';
 import { GRUND } from './grundbegriffe';
 /** Nachschlagewerk. Je Zeile: id|Art|Titel|Formel|Text|Suchwörter|siehe auch */
 export type Kind = 'f' | 'e' | 'b';
@@ -166,7 +167,7 @@ synapse|b|Chemische Synapse||Aktionspotenzial → Ca^2+^ strömt ein → Bläsch
 vegetativ|b|Sympathikus und Parasympathikus||**Sympathikus**: Leistung, Herz schneller, Bronchien und Pupillen weit, Verdauung gebremst. **Parasympathikus**: Ruhe, Herz langsamer, Bronchien und Pupillen eng, Verdauung an.|Sympathikus,Parasympathikus|
 hormon|b|Hormone||**Peptidhormone** (Insulin): wasserlöslich, Rezeptor in der Membran, schnell. **Steroidhormone** (Cortisol, Östrogen): fettlöslich, Rezeptor im Zellinneren, verändern das Ablesen von Genen, langsam.|Steroidhormon,Peptidhormon,Hormon|rueckkopplung insulin
 rueckkopplung|b|Negative Rückkopplung||Das Endprodukt bremst seine eigene Bildung. Fällt es aus, steigen die übergeordneten Hormone. Beispiel: wenig Thyroxin → viel TSH.|Rückkopplung,Regelkreis,Thyroxin,TSH|hormon
-insulin|b|Insulin und Glukagon||**Insulin** (β-Zellen) senkt den Blutzucker: Aufnahme in Muskel und Fett, Aufbau von Glykogen. **Glukagon** (α-Zellen) hebt ihn: Abbau von Glykogen, Neubildung von Glucose in der Leber.|Insulin,Glukagon,Blutzucker|hormon
+insulin|b|Insulin und Glucagon||**Insulin** (β-Zellen) senkt den Blutzucker: Aufnahme in Muskel und Fett, Aufbau von Glykogen. **Glucagon** (α-Zellen) hebt ihn: Abbau von Glykogen, Neubildung von Glucose in der Leber.|Insulin,Glucagon,Blutzucker|hormon
 auge|b|Auge||Weg des Lichts: Hornhaut, Kammerwasser, Pupille, Linse, Glaskörper, Netzhaut. **Zapfen**: Farbe und Schärfe, im gelben Fleck. **Stäbchen**: Dämmerung. Am blinden Fleck tritt der Sehnerv aus.|Netzhaut,Hornhaut,Stäbchen,Zapfen,blinde Fleck,blinden Fleck,Sehnerv|akkommodation fehlsichtig
 akkommodation|b|Akkommodation||Nah: Ziliarmuskel spannt sich an, Fasern erschlaffen, Linse wird runder. Fern: umgekehrt. Mit dem Alter wird die Linse steif, dann hilft eine Lesebrille.|Akkommodation,Ziliarmuskel,Lesebrille|auge brechkraft
 fehlsichtig|b|Kurz- und Weitsichtigkeit||**Kurzsichtig**: Augapfel zu lang, Bild vor der Netzhaut, Minusglas (Zerstreuungslinse). **Weitsichtig**: Augapfel zu kurz, Bild dahinter, Plusglas (Sammellinse).|Kurzsichtig,Weitsichtig,Myopie,kurzsichtig|brechkraft auge
@@ -221,7 +222,7 @@ praevalenz|b|Prävalenz, Inzidenz, Letalität||**Prävalenz**: Anteil der Kranke
 risiko|f|Risiko vergleichen|NNT = 1 : absolute Risikosenkung|Sinkt das Risiko von 4 % auf 3 %, sind das absolut 1 Prozentpunkt, relativ 25 % und NNT = 100: So viele müssen behandelt werden, damit eine Person profitiert.|relatives Risiko,relative Risiko,NNT,Risikoreduktion,Risikosenkung|prozentpunkt
 studie|b|Studien lesen||**Randomisiert**: zufällig zugeteilt. **Doppelblind**: Weder Teilnehmende noch Untersuchende kennen die Zuteilung. **Placebo**: Scheinmittel. Ein Zusammenhang allein beweist keine Ursache.|randomisiert,Placebo,doppelblind,verblindet|signifikanz
 signifikanz|b|Signifikanz||p < 0,05 heißt: Gäbe es keinen Unterschied, käme ein so deutliches Ergebnis in weniger als 5 % der Fälle zufällig zustande. Ob der Unterschied wichtig ist, sagt der p-Wert nicht.|signifikant,p-Wert,Konfidenzintervall|studie`),
-  ...(Object.keys(GRUND) as Field[]).flatMap(f => parse(f, GRUND[f], true)),
+  ...(Object.keys(GRUND) as Field[]).flatMap(f => [...parse(f, GRUND[f], true), ...parse(f, FACHWORT[f], true)]),
 ];
 export const ENTRY = new Map(LEX.map(e => [e.id, e]));
 

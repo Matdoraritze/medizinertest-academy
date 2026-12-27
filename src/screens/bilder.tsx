@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { BART } from '../components/bilder-art';
 import { Icon } from '../components/icons';
 import { PlayBar, Quit, useZeigen } from '../components/player';
+import { FachZeile } from '../components/fachtext';
 import { inline } from '../components/rich';
 import { DayNext } from '../components/tag';
 import { Btn, Head } from '../components/ui';
@@ -42,7 +43,7 @@ export function BildScreen({ id }: { id: string }) {
   const n = b.spots.length, open = (i: number) => { play('bubble'); set(i); see(new Set([...seen, i])); }, s = at === null ? null : b.spots[at], st = bildState(p, id), all = seen.size === n;
   return <div class="page bildp" data-w={b.w}><Head title={b.title} back="/bilder" sub={b.sub} />
     <div class="bild-g"><Picture b={b} lit={at} seen={seen} tap={open} nums />
-      <div class="bild-t" aria-live="polite">{s ? <div key={at}><small>{cap(s)}</small><h2>{inline(s.f)}</h2><p>{inline(s.t)}</p></div> : <div><h2>So geht es</h2><p>{b.tale}</p><p class="mut">Tippe der Reihe nach auf die Zahlen.</p></div>}
+      <div class="bild-t" aria-live="polite">{s ? <div key={at}><small>{cap(s)}</small><h2>{inline(s.f)}</h2><p><FachZeile t={s.t} titel={s.f} /></p></div> : <div><h2>So geht es</h2><p>{b.tale}</p><p class="mut">Tippe der Reihe nach auf die Zahlen.</p></div>}
         <div class="bild-b"><button type="button" class="round" aria-label="Voriger Gegenstand" disabled={!at} onClick={() => open(at! - 1)}><Icon n="left" s={22} /></button><span>{at === null ? `${n} Gegenstände` : `${at + 1} von ${n}`}</span><button type="button" class="round" aria-label="Nächster Gegenstand" disabled={at === n - 1} onClick={() => open(at === null ? 0 : at + 1)}><Icon n="right" s={22} /></button></div></div></div>
     <Btn full kind={all || st.box ? undefined : 'soft'} to={`/play/bild/${id}`}>{all || st.box ? 'Jetzt abfragen' : 'Direkt abfragen'}</Btn>{st.due && <p class="mut ctr">Bestes Ergebnis {pct(st.best / 100)}, {dueText(st.due, today())}</p>}</div>;
 }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { Buehne, kann3d, vorschau } from '../components/buehne';
 import { Icon } from '../components/icons';
 import { PlayBar, Quit, useZeigen } from '../components/player';
+import { FachZeile } from '../components/fachtext';
 import { inline } from '../components/rich';
 import { DayNext } from '../components/tag';
 import { Btn, Head, Seg, Switch } from '../components/ui';
@@ -46,7 +47,7 @@ export function ModellScreen({ id }: { id: string }) {
   return <div class="page bildp mdp" data-w={m.w}><Head title={m.title} back="/modelle" sub={m.sub} />
     <div class="bild-g"><div class="md-l">{m.tabs.length > 1 && <Seg label={m.raum ? 'Molekül' : 'Ansicht'} v={tab} set={k => { setTab(k); setSel(null); }} opts={m.tabs.map(x => [x.id, inline(x.label)])} />}
       {da ? <Schau m={m} tab={tab} sel={sel} onPick={pick} cut={cut} setCut={setCut} aus={kannAus(m, tab) ? aus : 0} setAus={kannAus(m, tab) ? setAus : undefined} raum={raum} setRaum={b => { setRaum(b); if (b && (sel === 'ep' || sel === 'pi')) setSel(null); }} /> : <Kein3d />}</div>
-      <div class="bild-t" aria-live="polite">{t ? <div key={tab + t.id}><h2>{t.n}</h2><p>{inline(t.t)}</p></div> : <div><p>{inline(m.intro)}</p><p class="mut">{da ? 'Tippe auf ein Teil oder blättere durch.' : 'Blättere durch die Teile.'}</p></div>}
+      <div class="bild-t" aria-live="polite">{t ? <div key={tab + t.id}><h2>{t.n}</h2><p><FachZeile t={t.t} titel={t.n} /></p></div> : <div><p><FachZeile t={m.intro} titel={m.title} /></p><p class="mut">{da ? 'Tippe auf ein Teil oder blättere durch.' : 'Blättere durch die Teile.'}</p></div>}
         <div class="bild-b"><button type="button" class="round" aria-label="Voriges Teil" disabled={at < 1} onClick={() => pick(teile[at - 1].id)}><Icon n="left" s={22} /></button><span>{t ? `${at + 1} von ${n}` : `${n} Teile`}</span><button type="button" class="round" aria-label="Nächstes Teil" disabled={at === n - 1} onClick={() => pick(teile[at + 1].id)}><Icon n="right" s={22} /></button></div></div></div>
     <Btn full kind={seen.size >= Math.min(4, n) ? undefined : 'soft'} to={`/play/modell/${id}`}>{seen.size >= Math.min(4, n) ? 'Jetzt abfragen' : 'Direkt abfragen'}</Btn></div>;
 }

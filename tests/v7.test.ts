@@ -49,9 +49,9 @@ describe('Suche und Fachwörter', () => {
     for (const f of D.FAELLE) expect(alle(f.v[0]).filter(x => x.to.startsWith('/faelle/')).map(x => x.to), f.id).not.toContain(`/faelle/${f.id}`);
   });
   it('jeder Treffer führt zu einer gültigen Stelle', () => { for (const q of ['a', 'e', 'niere', 'zelle', 'säure', 'lernen', 'kurve']) for (const f of alle(q)) expect(route(f.to), f.to).toBe(true); });
-  it('erklärt höchstens vier Wörter je Karte und keines doppelt', () => {
+  it('erklärt höchstens sechs Wörter je Karte und keines doppelt', () => {
     const f = F.neuFach('Osmose'), t = F.fachTeile('Osmose, Diffusion, Enzym, Diffusion, Ribosom, Mitochondrium, Glykolyse, Hormon und Enzym', f), w = t.filter(x => typeof x !== 'string') as { t: string; e: { id: string } }[];
-    expect(w.length).toBe(4); expect(new Set(w.map(x => x.e.id)).size).toBe(4); expect(w.map(x => x.t)).not.toContain('Osmose'); expect(t.map(x => (typeof x === 'string' ? x : x.t)).join('')).toBe('Osmose, Diffusion, Enzym, Diffusion, Ribosom, Mitochondrium, Glykolyse, Hormon und Enzym');
+    expect(w.length).toBe(6); expect(new Set(w.map(x => x.e.id)).size).toBe(6); expect(w.map(x => x.t)).not.toContain('Osmose'); expect(t.map(x => (typeof x === 'string' ? x : x.t)).join('')).toBe('Osmose, Diffusion, Enzym, Diffusion, Ribosom, Mitochondrium, Glykolyse, Hormon und Enzym');
   });
 });
 describe('Wahr oder falsch', () => {

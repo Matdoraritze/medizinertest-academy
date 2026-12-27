@@ -9,7 +9,7 @@ import { DEF_2 } from './film-2';
 import { DEF_3 } from './film-3';
 import { DEF_4 } from './film-4';
 import { Icon } from './icons';
-import { inline } from './rich';
+import { FachZeile } from './fachtext';
 import { Seg, useWidth } from './ui';
 
 /** Kapitel: at = Beginn auf der Zeitleiste (0–1) */
@@ -173,6 +173,6 @@ export function Film({ id, onEnd }: { id: FilmId; onEnd?: () => void }) {
     <div class="film-s"><Stage key={v} u={u} v={v} /></div>
     <div class="film-c"><label class="slider"><span class="sr">Zeit im Film</span><input type="range" min={0} max={1000} value={Math.round(u * 1000)} aria-valuetext={`Kapitel ${at + 1} von ${C.length}: ${c.n}`} style={{ '--p': `${u * 100}%` } as Record<string, string>} onInput={e => { free(); set(+e.currentTarget.value / 1000); }} /></label>
       <div class="film-b"><button type="button" class="round" aria-label="Kapitel zurück" disabled={!at && u <= c.s + .02} onClick={() => jump(u > c.s + .02 ? at : at - 1)}><Icon n="left" s={22} /></button>{less ? <span class="film-n">{at + 1} / {C.length}</span> : <button type="button" class="round big" aria-label={run ? 'Anhalten' : u >= 1 ? 'Von vorn abspielen' : 'Abspielen'} onClick={() => { play('tap'); cancelAnimationFrame(glide.current); if (run) go(false); else { if (u >= 1) set(0); go(true); } }}><Icon n={run ? 'pause' : 'play'} s={26} fill={!run} /></button>}<button type="button" class="round" aria-label="Kapitel weiter" disabled={at === C.length - 1 && u >= c.s - .02} onClick={() => jump(u < c.s - .02 ? at : at + 1)}><Icon n="right" s={22} /></button></div></div>
-    <div class="film-t" aria-live={run ? 'off' : 'polite'}>{C.map((x, i) => <div key={`${v}${i}`} class={`${i === at ? 'on' : ''} ${x.trap ? 'tr' : ''}`} aria-hidden={i !== at}><b class="fh">{x.n}</b>{x.trap && <b class="fl">Häufiger Fehler</b>}<p>{inline(x.t)}</p></div>)}</div>
+    <div class="film-t" aria-live={run ? 'off' : 'polite'} onClick={free}>{C.map((x, i) => <div key={`${v}${i}`} class={`${i === at ? 'on' : ''} ${x.trap ? 'tr' : ''}`} aria-hidden={i !== at}><b class="fh">{x.n}</b>{x.trap && <b class="fl">Häufiger Fehler</b>}<p><FachZeile t={x.t} titel={x.n} an={i === at} /></p></div>)}</div>
   </div>;
 }

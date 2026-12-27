@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icon } from '../components/icons';
 import { useZeigen } from '../components/player';
+import { FachZeile } from '../components/fachtext';
 import { inline } from '../components/rich';
 import { Leuchte } from '../components/roentgen';
 import { DayNext } from '../components/tag';
@@ -23,7 +24,7 @@ export function Roentgen() {
   return <div class="page rg" data-w="see"><Head title="Röntgenblick" back="/ausprobieren" sub="Fahre mit dem Finger über den Körper" />
     <div class="rg-g"><div class="rg-l"><Seg label="Was soll sichtbar werden?" v={lage} set={l => { play('tap'); setL(l); }} opts={LAGEN.map(l => [l.id, l.n])} />
       <Leuchte lage={lage} ganz={ganz} ziel={ziel} vorfuehren schild={o?.n} onOrt={(x, _x, _y, hand) => { if (hand) { setS(true); if (x && x.id !== da.current) play('tick'); } da.current = x?.id ?? null; setO(x); }} /></div>
-      <div class="rg-t"><div class="rg-w" aria-live={selbst ? 'polite' : 'off'}>{o ? <div key={o.id}><h2>{o.n}</h2><p>{inline(o.t)}</p></div> : <p class="mut">Hier liegt gerade nichts mit Namen. Schieb die Lupe weiter.</p>}</div>
+      <div class="rg-t"><div class="rg-w" aria-live={selbst ? 'polite' : 'off'}>{o ? <div key={o.id}><h2>{o.n}</h2><p><FachZeile t={o.t} titel={o.n} /></p></div> : <p class="mut">Hier liegt gerade nichts mit Namen. Schieb die Lupe weiter.</p>}</div>
         <div class="bild-b"><button type="button" class="round" aria-label="Vorige Stelle" onClick={() => hin(at < 0 ? n - 1 : at - 1)}><Icon n="left" s={22} /></button><span>{at < 0 ? `${n} Stellen` : `${at + 1} von ${n}`}</span><button type="button" class="round" aria-label="Nächste Stelle" onClick={() => hin(at + 1)}><Icon n="right" s={22} /></button></div>
         <button type="button" class="link rg-a" aria-pressed={ganz > .5} onClick={alles}><Icon n="xray" s={20} />{ganz > .5 ? 'Nur unter der Lupe' : 'Ganz durchleuchten'}</button>
         <p class="mut sm">Du schaust den Menschen von vorn an. Seine rechte Seite ist links im Bild.</p>

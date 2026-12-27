@@ -122,7 +122,7 @@ function ImpfF({ u, v }: { u: number; v: string }) {
     {!pas && u > .46 && u < .76 && <text class="f-l" x="14" y="128" opacity={seg(u, .46, .5)}>mit Haken: Gedächtniszellen</text>}{virus > .3 && <text class="f-l" x={W - 12} y="128" text-anchor="end" opacity={virus}>{pas ? 'echter Erreger, 10 Monate später' : '10 Monate später'}</text>}
     <text class="f-l a" x="0" y="160">Antikörper im Blut</text>{[1, 10, 100, 1000, 10000].map(q => <g key={q}><line class="gridl" x1={L} x2={W - 8} y1={Y(q)} y2={Y(q)} /><text class="tk" x={L - 6} y={Y(q) + 4} text-anchor="end">{fmt(q)}</text></g>)}
     <path d={`M${X(62)} ${y1 + B}l5 -6l5 12l5 -6`} class="f4-kl" /><path d={curve(d => antikoerper(d, pas), 0, 60, X, Y, 80) + curve(d => antikoerper(d, pas), 60, KONTAKT + 14, X, Y, 160).replace('M', 'L')} class="f-c a dim" /><path d={curve(d => antikoerper(d, pas), 0, Math.max(.1, tag), X, Y, 260)} class="f-c a" /><circle cx={X(tag)} cy={Y(wert)} r="6.5" class="f-p a" />
-    {[[0, 'Tag 0'], [28, '4 Wochen'], [KONTAKT, 'Kontakt']].map(([d, s]) => <text key={d} class="tk" x={X(+d)} y={H - 6} text-anchor={d ? 'middle' : 'start'}>{s}</text>)}</svg>
+    {[[0, 'Tag 0'], ...(W < 300 ? [] : [[28, '4 Wochen']]), [KONTAKT, 'Kontakt']].map(([d, s]) => <text key={d} class="tk" x={X(+d)} y={H - 6} text-anchor={d ? 'middle' : 'start'}>{s}</text>)}</svg>
     <Out a={['Zeit', tag < 1 ? 'Tag 0' : tag < 90 ? `Tag ${Math.round(tag)}` : tag < KONTAKT ? 'Monate später' : `${Math.round(tag - KONTAKT)} Tage nach Kontakt`]} b={['Gedächtniszellen', pas ? 'keine' : u > .46 ? 'vorhanden' : 'noch keine', pas ? 'nur geliehener Schutz' : undefined]} /></div>;
 }
 

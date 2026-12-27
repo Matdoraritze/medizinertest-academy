@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { Gefaess } from '../components/gefaess';
 import { Icon } from '../components/icons';
 import { useZeigen } from '../components/player';
+import { FachZeile } from '../components/fachtext';
 import { inline } from '../components/rich';
 import { DayNext } from '../components/tag';
 import { Tauchraum } from '../components/tauchraum';
@@ -27,5 +28,5 @@ function Unterwegs({ R, neu }: { R: Reise; neu: () => void }) {
     dock={i < 0 ? <Btn full onClick={los}>Losschwimmen</Btn> : da ? <Btn full onClick={los}>{i + 1 < R.s.length ? 'Weiterschwimmen' : 'Ankommen'}</Btn> : undefined}>
     <main class="play-main" key={i}><div class="rs-c">{i < 0 ? <><h2>{R.title}</h2><p>{inline(R.start.t)}</p><p class="mut">{R.s.length} Stationen, an jeder entscheidest du.</p></>
       : <><p class="rs-n">Station {i + 1}</p><h2>{st.n}</h2>{!da && <p>{inline(st.t)}</p>}<h3>{inline(st.q)}</h3><div class="opts">{ord[i].map((k, n) => { const falsch = weg.includes(k), ok = da && k === 0; return (!da || ok) && <button type="button" key={k} disabled={da || falsch} class={`opt ${ok ? 'ok' : falsch ? 'no' : ''}`} onClick={() => waehl(k)}><span class="ol">{ok ? <Icon n="check" s={18} w={3} /> : falsch ? <Icon n="x" s={18} w={3} /> : 'ABC'[n]}</span><span class="ot">{inline(st.o[k][0])}{falsch && !da && <small>{inline(st.o[k][1])}</small>}</span></button>; })}</div>
-        {da ? <div class="bild-a ok" role="status"><b>{weg.length ? 'Jetzt stimmt der Weg' : 'Gleich richtig abgebogen'}</b><p>{inline(st.ex)}</p>{st.last && <p class="rs-la">An Bord: {st.last}</p>}</div> : weg.length > 0 && <div class="bild-a no sr" role="status">{st.o[weg[weg.length - 1]][1]} Versuch es noch einmal.</div>}</>}</div></main></Tauchraum>;
+        {da ? <div class="bild-a ok" role="status"><b>{weg.length ? 'Jetzt stimmt der Weg' : 'Gleich richtig abgebogen'}</b><p><FachZeile t={st.ex} titel={st.n} /></p>{st.last && <p class="rs-la">An Bord: {st.last}</p>}</div> : weg.length > 0 && <div class="bild-a no sr" role="status">{st.o[weg[weg.length - 1]][1]} Versuch es noch einmal.</div>}</>}</div></main></Tauchraum>;
 }

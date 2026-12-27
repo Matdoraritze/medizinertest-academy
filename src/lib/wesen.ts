@@ -48,7 +48,7 @@ export interface Stueck {
   /** Kurve für Glieder, genau sechs Punkte, und Richtung, die quer liegt */ kurve?: V3[]; quer?: V3; /** Biegung in Richtung, wächst mit dem Gewicht */ bieg?: V3; /** Welle: Richtung, Tempo, Dichte */ welle?: [number, number, number, number, number];
   /** Flecken: Dichte, Größe, Stärke, Leuchten und Farbe */ fleck?: [number, number, number, number]; fleckF?: V3; /** rechte Hälfte in anderer Farbe */ halb?: V3 | null; mund?: Mund; braue?: Braue; wange?: [number, number, number, number]; wangeP?: [number, number, number]; linie?: V3; blick?: Blick; /** Seite des Auges: −1 oder 1 */ seite?: number; /** weiße Augen mit Schlitz wie bei Raubfischen */ raub?: number;
 }
-export interface Kamera { yaw: number; pitch: number; roll?: number; dist: number; ziel: V3; /** halbe Bildhöhe in Welteinheiten am Ziel */ halb: number }
+export interface Kamera { yaw: number; pitch: number; roll?: number; dist: number; ziel: V3; /** halbe Bildhöhe in Welteinheiten am Ziel */ halb: number; /** was näher liegt, wird abgeschnitten */ nah?: number }
 export interface Lampe { p: V3; f: V3; r: number }
 export interface Lichter { dir: V3; f: V3; oben: V3; unten: V3; /** Lichtnetz auf der Haut */ netz: number; rand: V3; nebel?: V3; nah?: number; fern?: number; dichte?: number; lampen?: Lampe[] }
 /** Licht unter Wasser. tag: 1 heller Tag, 0 Nacht */
@@ -167,12 +167,23 @@ export function kamera(k: Kamera): { v: M4; ort: V3 } {
 }
 /** Wohin ein Punkt der Welt im Bild fällt, 0 bis 1 von links oben */
 export function imBild(k: Kamera, asp: number, p: V3): [number, number] { const q = punkt(kamera(k).v, p), w = -q[2] || 1, f = k.dist / k.halb; return [.5 + q[0] * f / asp / w / 2, .5 - q[1] * f / w / 2]; }
+/** Öffnet die Bühne in der gewünschten Größe und leert sie */
+export function oeffnen(w: number, h: number): { gl: WebGLRenderingContext; cv: HTMLCanvasElement } | null {
+  const k = kontext(); if (!k || w < 2 || h < 2) return null; const { gl, cv } = k;
+  if (cv.width < w || cv.height < h) { cv.width = Math.max(cv.width, w); cv.height = Math.max(cv.height, h); }
+  gl.viewport(0, 0, w, h); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); return k;
+}
+/** Abbildung der Kamera auf die Fläche */
+export function linse(k: Kamera, w: number, h: number): M4 { const f = k.dist / k.halb, n = k.nah ?? Math.max(.1, k.dist * .12), fe = k.dist * 3 + 12; return new Float32Array([f * h / w, 0, 0, 0, 0, f, 0, 0, 0, 0, -(fe + n) / (fe - n), -1, 0, 0, -2 * fe * n / (fe - n), 0]); }
 /** Rechnet ein Bild und kopiert es auf die Zeichenfläche. Liefert false, wenn das Gerät kein 3D kann */
 export function male(ziel: CanvasRenderingContext2D, bild: Bild, w: number, h: number): boolean {
-  const k = kontext(); if (!k || w < 2 || h < 2) return false; const { gl, cv } = k, { l } = bild;
-  if (cv.width < w || cv.height < h) { cv.width = Math.max(cv.width, w); cv.height = Math.max(cv.height, h); }
-  gl.viewport(0, 0, w, h); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  const c = kamera(bild.k), f = bild.k.dist / bild.k.halb, n = Math.max(.1, bild.k.dist * .12), fe = bild.k.dist * 3 + 12, P = new Float32Array([f * h / w, 0, 0, 0, 0, f, 0, 0, 0, 0, -(fe + n) / (fe - n), -1, 0, 0, -2 * fe * n / (fe - n), 0]);
+  const k = oeffnen(w, h); if (!k) return false; szene(bild, w, h); return kopiere(ziel, w, h);
+}
+/** Kopiert das fertige Bild an seinen Platz */
+export function kopiere(ziel: CanvasRenderingContext2D, w: number, h: number): boolean { if (!K || K.gl.isContextLost()) return false; /* das letzte gute Bild bleibt stehen */ ziel.clearRect(0, 0, w, h); ziel.drawImage(K.cv, 0, K.cv.height - h, w, h, 0, 0, w, h); return true; }
+/** Zeichnet alle Körper in die offene Bühne */
+export function szene(bild: Bild, w: number, h: number) {
+  const k = K!, { gl } = k, { l } = bild, c = kamera(bild.k), P = linse(bild.k, w, h);
   const lp = new Float32Array(ZERO12), lq = new Float32Array(ZERO9); (l.lampen ?? []).slice(0, 3).forEach((x, i) => { lp.set([...x.p, x.r], i * 4); lq.set(x.f, i * 3); });
   const D = Math.hypot(...l.dir), px = 2 * bild.k.halb / h, klar = (a: Art) => a === 'glas' || a === 'schein' || a === 'schatten'; let an: Prog | null = null;
   const zeig = (s: Stueck) => {
@@ -189,18 +200,17 @@ export function male(ziel: CanvasRenderingContext2D, bild: Bild, w: number, h: n
   };
   gl.disable(gl.BLEND); for (const s of bild.s) if (!s.weg && !klar(s.art) && (s.alpha ?? 1) >= 1) zeig(s);
   gl.enable(gl.BLEND); gl.depthMask(false); for (const s of bild.s) if (!s.weg && (klar(s.art) || (s.alpha ?? 1) < 1)) { if (!klar(s.art)) { gl.depthMask(true); zeig(s); gl.depthMask(false); } else zeig(s); }
-  if (gl.isContextLost()) return false; // das letzte gute Bild bleibt stehen
-  ziel.clearRect(0, 0, w, h); ziel.drawImage(cv, 0, cv.height - h, w, h, 0, 0, w, h); return true;
+  gl.depthMask(true);
 }
 
 /* ── Der Takt: eine Schleife für alle sichtbaren Bühnen ── */
 export interface Auftritt { /** sofort neu zeichnen, auch wenn nichts läuft */ jetzt(): void; /** für eine Weile volle Bildrate */ wach(ms?: number): void; ende(): void }
-interface Platz { cv: HTMLCanvasElement; g: CanvasRenderingContext2D; bild: (t: number, dt: number) => Bild | null; danach?: (g: CanvasRenderingContext2D, w: number, h: number, t: number) => void; still: () => boolean; da: boolean; letzte: number; wach: number; b: number; h: number; ganz: number }
+interface Platz { cv: HTMLCanvasElement; g: CanvasRenderingContext2D; bild: (t: number, dt: number) => Bild | null; danach?: (g: CanvasRenderingContext2D, w: number, h: number, t: number) => void; still: () => boolean; maler: typeof male; da: boolean; letzte: number; wach: number; b: number; h: number; ganz: number }
 const plaetze = new Set<Platz>(); let schleife = 0, vorher = 0, lahm = 0;
 /** Wie gut das Gerät mitkommt: 0 volle Schärfe, 3 nur noch Standbilder */
 export const geraet = () => stufe;
 const SCHARF = [1, .75, .55, .75], mass = (p: Platz) => { const r = p.cv.getBoundingClientRect(), q = Math.min(p.ganz, devicePixelRatio || 1) * SCHARF[stufe], w = Math.round((p.cv.clientWidth || r.width) * q), h = Math.round((p.cv.clientHeight || r.height) * q); if (w !== p.b || h !== p.h) { p.b = w; p.h = h; p.cv.width = w; p.cv.height = h; } };
-const zeichne = (p: Platz, now: number) => { const dt = p.letzte ? Math.min(.05, (now - p.letzte) / 1000) : 0; p.letzte = now; if (p.b < 2) return; const b = p.bild(now / 1000, dt); if (!b) return; if (male(p.g, b, p.b, p.h)) p.danach?.(p.g, p.b, p.h, now / 1000); };
+const zeichne = (p: Platz, now: number) => { const dt = p.letzte ? Math.min(.05, (now - p.letzte) / 1000) : 0; p.letzte = now; if (p.b < 2) return; const b = p.bild(now / 1000, dt); if (!b) return; if (p.maler(p.g, b, p.b, p.h)) p.danach?.(p.g, p.b, p.h, now / 1000); };
 const laeuft = (p: Platz) => p.da && !p.still() && stufe < 3;
 const tick = (now: number) => {
   schleife = 0; const d = now - vorher; vorher = now; let n = 0;
@@ -211,9 +221,9 @@ const tick = (now: number) => {
   if (plaetze.size && [...plaetze].some(laeuft)) los();
 };
 const los = () => { if (!schleife) { schleife = requestAnimationFrame(tick); } };
-export function auftritt(cv: HTMLCanvasElement, bild: Platz['bild'], o: { still?: () => boolean; danach?: Platz['danach']; /** höchste Punktdichte */ scharf?: number } = {}): Auftritt | null {
+export function auftritt(cv: HTMLCanvasElement, bild: Platz['bild'], o: { still?: () => boolean; danach?: Platz['danach']; /** höchste Punktdichte */ scharf?: number; /** eigener Weg vom Bild zur Fläche, zum Beispiel mit Kamera-Effekten */ maler?: typeof male } = {}): Auftritt | null {
   const g = cv.getContext('2d'); if (!g || !kontext()) return null;
-  const p: Platz = { cv, g, bild, danach: o.danach, still: o.still ?? (() => false), da: false, letzte: 0, wach: 0, b: 0, h: 0, ganz: o.scharf ?? 2 };
+  const p: Platz = { cv, g, bild, danach: o.danach, still: o.still ?? (() => false), maler: o.maler ?? male, da: false, letzte: 0, wach: 0, b: 0, h: 0, ganz: o.scharf ?? 2 };
   const jetzt = () => { mass(p); zeichne(p, performance.now()); }, ro = new ResizeObserver(() => { const [b, h] = [p.b, p.h]; mass(p); if (p.b !== b || p.h !== h) jetzt(); }), io = new IntersectionObserver(([e]) => { p.da = e.isIntersecting; if (p.da) { vorher = performance.now(); los(); } }, { rootMargin: '40px' }); plaetze.add(p); ro.observe(cv); io.observe(cv); jetzt();
   return { jetzt, wach(ms = 1200) { p.wach = performance.now() + ms; vorher = performance.now(); los(); }, ende() { plaetze.delete(p); ro.disconnect(); io.disconnect(); } };
 }

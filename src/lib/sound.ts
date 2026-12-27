@@ -50,6 +50,13 @@ const SOUNDS = {
   strike: [[900, 0, .34, .1, 'noise', 3200], [300, .02, .36, .06, 'sine', 900], [170, .42, .26, .34, 'sine', 44], [1600, .42, .12, .16, 'noise', 500], [988, .5, .4, .1, 'bell'], [1319, .58, .6, .11, 'bell']],
   slam: [[120, 0, .3, .1, 'sawtooth', 200], [600, .3, .24, .13, 'noise', 1800], [130, .52, .34, .36, 'sine', 38], [700, .52, .3, .2, 'noise', 160], [196, .7, .4, .08, 'triangle', 147]],
   final: [[160, 0, .8, .1, 'sine', 1200], [500, 0, .8, .08, 'noise', 4200], [190, .88, .7, .4, 'sine', 32], [1800, .88, .6, .24, 'noise', 140], [392, 1.35, .7, .08, 'bell'], [523, 1.35, .7, .08, 'bell'], [784, 1.35, 1.1, .1, 'bell']],
+  /* Dieselben Schläge für die Kämpfe im Raum: Dort sitzt der Einschlag später */
+  kroar: [[86, .05, 1.05, .17, 'sawtooth', 42], [129, .07, .9, .08, 'sawtooth', 56], [340, .05, 1, .17, 'noise', 110], [70, 0, .5, .3, 'sine', 36]],
+  kstrike: [[500, .1, .5, .05, 'sine', 1100], [900, .4, .42, .1, 'noise', 3400], [170, .85, .3, .36, 'sine', 42], [1700, .85, .14, .18, 'noise', 460], [988, .93, .4, .1, 'bell'], [1319, 1.01, .6, .11, 'bell']],
+  kgross: [[180, 0, .85, .1, 'sine', 900], [500, .1, .75, .1, 'noise', 3800], [150, .85, .55, .42, 'sine', 32], [1500, .85, .4, .22, 'noise', 180], [784, .95, .5, .09, 'bell'], [988, 1.03, .5, .1, 'bell'], [1568, 1.12, 1, .1, 'bell']],
+  kslam: [[110, 0, .5, .1, 'sawtooth', 220], [600, .36, .28, .15, 'noise', 2200], [125, .62, .45, .4, 'sine', 34], [700, .62, .4, .22, 'noise', 140], [196, .85, .5, .07, 'triangle', 131]],
+  kriss: [[110, 0, .5, .1, 'sawtooth', 220], [600, .36, .28, .15, 'noise', 2200], [125, .62, .4, .38, 'sine', 34], [4200, .62, .1, .16, 'noise', 1800], [3100, .7, .07, .09, 'noise', 5200], [5200, .8, .05, .07, 'noise', 3000], [3600, .93, .05, .05, 'noise', 6000], [196, .95, .5, .06, 'triangle', 131]],
+  kfinal: [[130, 0, 1.2, .09, 'sine', 520], [300, .2, 1, .06, 'noise', 1800], [500, 1.15, .45, .13, 'noise', 5200], [170, 1.62, .9, .46, 'sine', 28], [1900, 1.62, .5, .26, 'noise', 120], [4600, 2.85, .5, .2, 'noise', 2200], [2600, 2.9, .3, .05, 'bell'], [3300, 2.97, .3, .045, 'bell'], [2100, 3.06, .35, .045, 'bell'], [120, 2.85, .5, .28, 'sine', 40], [523, 3.15, .8, .09, 'bell'], [659, 3.27, .8, .09, 'bell'], [784, 3.39, .9, .1, 'bell'], [1047, 3.54, 1.6, .13, 'bell'], [262, 3.15, 1.6, .07, 'triangle'], [392, 3.54, 1.4, .06, 'triangle']],
   sink: [[330, 0, .9, .1, 'sine', 90], [240, .3, .12, .08, 'sine', 620], [280, .55, .12, .07, 'sine', 700], [320, .78, .12, .06, 'sine', 820]],
   /* Endgegner: Licht aus, Licht an, Verbündete */
   lights: [[110, 0, 1.4, .2, 'sine', 30], [240, 0, .5, .12, 'noise', 60], [58, .5, 1.6, .16, 'sawtooth', 36]],
@@ -58,7 +65,7 @@ const SOUNDS = {
   dawn: [[131, 0, 3.2, .1, 'triangle'], [196, .1, 3.1, .08, 'triangle'], [262, .3, 1.4, .09, 'bell'], [330, .55, 1.4, .09, 'bell'], [392, .8, 1.5, .1, 'bell'], [523, 1.05, 1.8, .12, 'bell'], [659, 1.3, 2, .11, 'bell'], [1047, 1.6, 2.4, .12, 'bell'], [900, .2, 2.4, .04, 'noise', 4200]],
 } satisfies Record<string, Note[]>;
 export type SoundName = keyof typeof SOUNDS;
-const BUZZ: Partial<Record<SoundName, number | number[]>> = { comeback: [14, 60, 20], perfect: [20, 40, 20, 40, 60], goal: 24, jubilee: [30, 60, 30, 60, 80], figure: 34, star: 10, right: 12, wrong: [18, 40, 18], level: [20, 50, 20, 50, 40], pass: [20, 50, 20, 50, 40], grow: [12, 60, 16, 60, 50], strike: [0, 420, 22], slam: [30, 40, 60], roar: [30, 40, 60], final: [0, 880, 90], lights: [60, 40, 90], lamp: 16, ally: [14, 60, 30], dawn: [20, 80, 20, 80, 60] };
+const BUZZ: Partial<Record<SoundName, number | number[]>> = { comeback: [14, 60, 20], perfect: [20, 40, 20, 40, 60], goal: 24, jubilee: [30, 60, 30, 60, 80], figure: 34, star: 10, right: 12, wrong: [18, 40, 18], level: [20, 50, 20, 50, 40], pass: [20, 50, 20, 50, 40], grow: [12, 60, 16, 60, 50], strike: [0, 420, 22], slam: [30, 40, 60], roar: [30, 40, 60], kroar: [40, 40, 80], kstrike: [0, 850, 26], kgross: [0, 850, 50], kslam: [0, 620, 60], kriss: [0, 620, 50, 40, 20, 40, 14], kfinal: [0, 1620, 110, 1120, 30, 40, 24, 40, 16], final: [0, 880, 90], lights: [60, 40, 90], lamp: 16, ally: [14, 60, 30], dawn: [20, 80, 20, 80, 60] };
 /** Pentatonik: Mit jeder richtigen Antwort in Folge klettert der Klang eine Stufe höher. */
 const CLIMB = [0, 2, 4, 7, 9, 12];
 /** Kleine synthetische Klänge, keine Audiodateien nötig. run: Treffer in Folge, semi: Halbtöne höher */

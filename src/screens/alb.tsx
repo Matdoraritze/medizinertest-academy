@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'preact/hooks';
 import { BossRun } from '../components/bossfight';
 import { BossArt } from '../components/bosses';
+import { KinoWarm } from '../components/kino';
 import { Icon } from '../components/icons';
 import type { Outcome } from '../components/player';
 import { ResultView } from '../components/result';
@@ -33,7 +34,7 @@ function Alb({ a }: { a: AreaId }) {
   if (on) return <BossRun key={run} alb area={a} h={hue} steps={steps} secs={secs} pass={ALB_PASS} onExit={() => go(home)} onDone={(o, bonus) => { setOut({ o, r: albDone(a, o.share, o.results, bonus) }); scrollTo(0, 0); }} />;
   const n = steps.filter(s => s.t === 'task' && !s.filler).length, need = Math.ceil(n * ALB_PASS - 1e-9), memo = steps.find(s => s.t === 'persons' || s.t === 'figures') as { n: number; secs: number; t: string } | undefined, grids = steps.filter(s => s.t === 'grid') as { secs: number }[], best = albSterne(state().p, a);
   return <div class="intro bossi albi" style={{ '--h': hue } as Record<string, number>}><button type="button" class="round plain" aria-label="Zurück" onClick={() => go(home)}><Icon n="x" /></button>
-    <div class="b-hero" data-w={a}><Scene w={a} cls="lair" /><span class="alb-s" aria-hidden="true"><BossArt area={a} size={330} still alb="schatten" /></span><BossArt area={a} size={330} name={B.name} alb="gestalt" t={.12} dreh /><h1>{B.name}</h1><b class="b-kind">Albtraum: {N.kind}</b></div><p>{N.story}</p>
+    <KinoWarm wer={a} /><div class="b-hero" data-w={a}><Scene w={a} cls="lair" /><span class="alb-s" aria-hidden="true"><BossArt area={a} size={330} still alb="schatten" /></span><BossArt area={a} size={330} name={B.name} alb="gestalt" t={.12} dreh /><h1>{B.name}</h1><b class="b-kind">Albtraum: {N.kind}</b></div><p>{N.story}</p>
     <ul class="facts">{grids.length ? <><li><Icon n="loop" /><span><b>Drei Raster, drei Regeln.</b> Nach jedem Raster musst du dich umstellen.</span></li><li><Icon n="clock" /><span>Die Uhr wird kürzer: {grids.map(g => g.secs).join(', ').replace(/, (\d+)$/, ' und $1')} Sekunden.</span></li><li><Icon n="heart" /><span>Besiegt ab <b>{pct(ALB_PASS)}</b> der möglichen Punkte.</span></li></>
       : <>{memo && <li><Icon n="eye" /><span><b>{memo.n} {memo.t === 'persons' ? 'Personen' : 'Figuren'}</b> in {duration(memo.secs)} einprägen, dann beginnt der Kampf.</span></li>}<li><Icon n="bolt" /><span><b>Schlag:</b> Ein Balken läuft ab. Wer vorher richtig antwortet, kontert und gewinnt {ABWEHR} Sekunden. Sonst sind {HIEB} Sekunden weg.</span></li>{a !== 'muster' && <li><Icon n="eye" /><span><b>Schleier:</b> Die Antworten sind verdeckt. Such erst selbst nach dem Ergebnis, dann deck sie auf.</span></li>}<li><Icon n="heart" /><span><b>{n} schwere Aufgaben</b> in {secs / 60} Minuten. Mit {need} Treffern endet der Albtraum, beim {n - need + 1}. Fehler der Kampf.</span></li></>}</ul>
     {best > 0 && <p class="tag">Bisher: {best} von 3 Sternen</p>}<Btn full hue={hue} onClick={() => { play('tap'); start(true); }}>In den Albtraum</Btn></div>;

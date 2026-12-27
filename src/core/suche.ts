@@ -33,6 +33,7 @@ Fallen-Trainer|Falsche Antworten entlarven|/play/fallen|denkfehler distraktor
 Fehlerkur|Fünf Tage gegen deinen häufigsten Fehler|/kur|denkfehler schwäche
 Ausprobieren|Röntgenblick, Labore, Fälle und Reisen|/ausprobieren|labor experiment spielen
 Fall-Detektiv|Hinweis für Hinweis zur Diagnose|/faelle|patient krankheit diagnose rätsel
+Formeln umstellen|Jedes Zeichen wandert an seinen Platz|/formeln|umformen gleichung auflösen bruch physik
 Kurve zeichnen|Verlauf malen, dann den echten sehen|/kurven|diagramm graph malen
 Abendfrage|Was weißt du von heute noch?|/abendfrage|abends erinnern wiederholen
 Merkliste|Aufgaben mit Stern und die letzten 20|/merkliste|gemerkt stern gespeichert favoriten lesezeichen zuletzt verlauf

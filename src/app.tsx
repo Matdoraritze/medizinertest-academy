@@ -45,6 +45,7 @@ import { Ausprobieren } from './screens/ausprobieren';
 import { FallScreen, Faelle } from './screens/faelle';
 import { Kurven, KurveScreen } from './screens/kurven';
 import { ReiseScreen } from './screens/reise';
+import { Formeln, FormelScreen, FormelUeben } from './screens/formeln';
 import { Klein, KleinRaten } from './screens/klein';
 import { WandelScreen, Wandeln } from './screens/wandel';
 import { Roentgen, RoentgenSuche } from './screens/roentgen';
@@ -95,6 +96,7 @@ function route(p: string): [preact.ComponentChildren, boolean, string] {
     case 'faelle': return s[1] ? [<FallScreen key={s[1]} id={s[1]} />, false, 'Fall-Detektiv'] : [<Faelle />, true, 'Fall-Detektiv'];
     case 'reise': return [<ReiseScreen key={s[1]} id={s[1]} />, false, 'Körperreise'];
     case 'wandel': return s[1] ? [<WandelScreen key={s[1]} id={s[1]} />, true, 'Gesund und krank'] : [<Wandeln />, true, 'Gesund und krank'];
+    case 'formeln': return s[1] === 'ueben' ? [<FormelUeben />, false, 'Formeln umstellen'] : s[1] ? [<FormelScreen key={s[1]} id={s[1]} />, true, 'Formeln umstellen'] : [<Formeln />, true, 'Formeln umstellen'];
     case 'klein': return s[1] === 'schaetzen' ? [<KleinRaten />, false, 'Größen schätzen'] : [<Klein />, true, 'Reise ins Kleine'];
     case 'roentgen': return s[1] === 'suche' ? [<RoentgenSuche />, false, 'Röntgenblick'] : [<Roentgen />, true, 'Röntgenblick'];
     case 'suche': return [<Suche von={s[1]} />, true, 'Suche'];

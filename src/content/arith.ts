@@ -134,8 +134,8 @@ x.gen('teile', 1, r => {
   const [a, b] = r.pick([[2, 3], [1, 4], [3, 5], [1, 5], [3, 7], [2, 7]] as const), k = r.pick([20, 30, 50, 60]);
   const G = (a + b) * k;
   return { q: `Konzentrat und Wasser werden im Verhältnis ${a} : ${b} gemischt. Wie viel Konzentrat ist in ${G} ml der Mischung?`,
-    ...numeric(r, a * k, [[G * a / b, `${a} : ${b} bedeutet ${a} Teile von insgesamt ${a + b}, nicht von ${b}.`, 'prozentbasis'], [b * k, 'Das ist die Wassermenge.', 'umkehr'], [G / (a + b), 'Das ist nur **ein** Teil.', 'teilschritt'], [G / b, none, 'prozentbasis']] as W[], n0('ml')),
-    ex: `Insgesamt ${a + b} Teile. ${G} : ${a + b} = ${k} ml pro Teil. ${a} Teile = ${a * k} ml.` };
+    ...numeric(r, a * k, [[G * a / b, `${a} : ${b} bedeutet ${a} ${a > 1 ? 'Teile' : 'Teil'} von insgesamt ${a + b}, nicht von ${b}.`, 'prozentbasis'], [b * k, 'Das ist die Wassermenge.', 'umkehr'], [G / (a + b), 'Das ist nur **ein** Teil.', 'teilschritt'], [G / b, none, 'prozentbasis']] as W[], n0('ml')),
+    ex: `Insgesamt ${a + b} Teile. ${G} : ${a + b} = ${k} ml pro Teil. ${a > 1 ? `${a} Teile` : '1 Teil'} = ${a * k} ml.` };
 });
 x.gen('nachfuell', 2, r => {
   const [V, p, q] = r.pick([[200, 10, 5], [100, 30, 20], [300, 20, 15], [400, 25, 20], [500, 12, 10], [60, 50, 30]] as const);

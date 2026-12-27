@@ -6,6 +6,7 @@ import { reduced } from '../state/settings';
 import { Canvas, Draw, TUBE } from './figure';
 import { Icon } from './icons';
 import { inline, Rich } from './rich';
+import { Scheinwerfer } from './scheinwerfer';
 import { useWidth } from './ui';
 
 /** Die Aussage, bei der die gewählte Kombination zuerst danebenlag */
@@ -23,7 +24,7 @@ export function LookWay({ t, choice }: { t: Task; choice: number | null }) {
   return <section class="look" aria-label="Lösungsweg in der Grafik">
     <div class="look-h"><div class="chips" role="group" aria-label="Schritte">{L.steps.map((s, k) => <button type="button" key={k} class={k === i ? 'on' : ''} aria-pressed={k === i} onClick={() => { play('tap'); go(false); set(k); }}>{s.head}</button>)}</div><button type="button" class="round" aria-label={run ? 'Anhalten' : 'Lösungsweg abspielen'} onClick={() => { if (run) go(false); else { set(i >= n - 1 ? 0 : i); go(true); } }}><Icon n={run ? 'pause' : 'play'} s={20} fill={!run} /></button></div>
     <div class="look-t">{L.steps.map((s, k) => <p key={k} class={k === i ? 'on' : ''} aria-hidden={k !== i}>{s.ok !== undefined && <b class={s.ok ? 'ja' : 'nein'}>{s.ok ? 'Richtig. ' : 'Falsch. '}</b>}{inline(s.t)}{k === miss && <em> Hier lag der Fehler.</em>}</p>)}</div>
-    <div class="look-f" ref={box}><Draw f={t.figure!} look={st} lk={i} />{!st.marks.length && <p class="look-n">Dafür gibt es in der Grafik nichts abzulesen.</p>}</div>
+    <div class="look-f" ref={box}><Draw f={t.figure!} look={st} lk={i} /><Scheinwerfer box={box} i={i} an={run} />{!st.marks.length && <p class="look-n">Dafür gibt es in der Grafik nichts abzulesen.</p>}</div>
     {L.note && <Rich text={L.note} />}
   </section>;
 }

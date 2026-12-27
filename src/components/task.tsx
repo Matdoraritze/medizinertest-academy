@@ -1,6 +1,8 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { sandZeilen } from '../core/sand';
 import { stepsOf, type Solve } from '../core/steps';
+import { Sand } from './sand';
 import type { Task } from '../core/types';
 import { play } from '../lib/sound';
 import { mark, ripple } from '../lib/fx';
@@ -52,8 +54,10 @@ export function TaskView({ task: t, choice, choose, solved, start = 'text', bare
 /** Rechenweg zum Aufdecken: vor jedem Schritt erst selbst überlegen */
 function Steps({ s, all, right }: { s: Solve; all: boolean; right?: string }) {
   const [n, set] = useState(all ? s.steps.length : 0), done = n >= s.steps.length, nx = s.steps[n];
+  const sand = sandZeilen(s, n), [malen, setMalen] = useState(!all);
   return <div class="way"><div class="row"><b>Rechenweg</b>{!done && <button type="button" class="link" onClick={() => set(s.steps.length)}>Alles zeigen</button>}</div>
     {!done && !n && <p class="mut sm">Decke Schritt für Schritt auf und überlege vorher selbst, was kommt.</p>}
+    {sandZeilen(s, s.steps.length).length > 0 && (malen ? <Sand zeilen={sand} /> : <button type="button" class="link sd-k" onClick={() => setMalen(true)}><Icon n="edit" s={18} />Lotte zeichnet es dir auf</button>)}
     <ol class="exs">{s.steps.slice(0, n).map((x, i) => <li key={i}><Rich text={x.label && !x.text.startsWith(x.label) ? `**${x.label}:** ${x.text}` : x.text.replace(/^([^:*]{3,40}): /, (m, l: string) => (x.label === l ? `**${l}:** ` : m))} /></li>)}</ol>
     {!done ? <Btn full small kind="white" onClick={() => { play('bubble'); set(n + 1); }}>{`Schritt ${n + 1} zeigen${nx.label ? `: ${nx.label}` : ''}`}</Btn> : <>{right && <div class="why r"><b>Richtig</b><Rich text={right} /></div>}{s.note && <Rich text={s.note} />}</>}</div>;
 }

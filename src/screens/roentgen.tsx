@@ -7,7 +7,7 @@ import { Leuchte } from '../components/roentgen';
 import { DayNext } from '../components/tag';
 import { Tauchraum } from '../components/tauchraum';
 import { Btn, Head, Seg } from '../components/ui';
-import { LAGEN, mitte, naehe, ORTE, type Lage, type Ort } from '../core/roentgen';
+import { liegt, LAGEN, mitte, naehe, ORTE, type Lage, type Ort } from '../core/roentgen';
 import { fmt } from '../lib/format';
 import { newSeed, Rng } from '../lib/rng';
 import { play } from '../lib/sound';
@@ -38,11 +38,11 @@ export function RoentgenSuche() { const [n, set] = useState(0); return <Suche ke
 function Suche({ neu }: { neu: () => void }) {
   const [l] = useState(ziehe), [i, setI] = useState(0), [fehl, setF] = useState<string[]>([]), [da, setDa] = useState<'gut' | 'gezeigt' | null>(null), [pkt, setP] = useState(0), [erg, setE] = useState<boolean[]>([]), [ziel, setZ] = useState<{ x: number; y: number; n: number } | null>(null), [end, setEnd] = useState<{ xp: number; pearls: number; record: boolean } | null>(null), t0 = useRef(Date.now()), wo = useRef<{ x: number; y: number; o: Ort | null }>({ x: 0, y: 0, o: null });
   const { lage, o } = l[i]; useEffect(() => scrollTo(0, 0), [!!end]); useZeigen(!!da || fehl.length > 0);
-  const pruef = () => { const w = wo.current; if (naehe(o, w.x, w.y) < .1) { play('right'); setDa('gut'); setP(pkt + (fehl.length ? .5 : 1)); setE([...erg, !fehl.length]); return; } play('wrong'); if (fehl.length) { const [x, y] = mitte(o); setDa('gezeigt'); setE([...erg, false]); setZ({ x, y, n: (ziel?.n ?? 0) + 1 }); return; } setF([w.o && w.o.id !== o.id ? `Hier liegt ${w.o.a}.` : 'Hier noch nicht.']); };
+  const pruef = () => { const w = wo.current; if (naehe(o, w.x, w.y) < .1) { play('right'); setDa('gut'); setP(pkt + (fehl.length ? .5 : 1)); setE([...erg, !fehl.length]); return; } play('wrong'); if (fehl.length) { const [x, y] = mitte(o); setDa('gezeigt'); setE([...erg, false]); setZ({ x, y, n: (ziel?.n ?? 0) + 1 }); return; } setF([w.o && w.o.id !== o.id ? `Hier ${liegt(w.o.a)} ${w.o.a}.` : 'Hier noch nicht.']); };
   const weiter = () => { play('tap'); if (i + 1 < RUNDEN) { setI(i + 1); setF([]); setDa(null); return; } const s = Math.round(pkt / RUNDEN * 100), ok = erg.filter(Boolean).length; play(s >= 75 ? 'pass' : 'pearl'); setEnd(drillDone('roentgen', s, { xp: Math.round(pkt * 3), n: RUNDEN, ok, secs: Math.min(900, (Date.now() - t0.current) / 1000) })); };
   const weiter$ = useRef(weiter); weiter$.current = weiter; useEffect(() => { const f = (e: KeyboardEvent) => { if (e.key !== 'Enter' || end || (e.target as HTMLElement).closest('button,a') || document.querySelector('.sheet')) return; if (da) weiter$.current(); else pruef(); }; addEventListener('keydown', f); return () => removeEventListener('keydown', f); });
   if (end) return <DrillEnd title={`${fmt(pkt)} von ${RUNDEN}`} sub="Halbe Punkte gibt es im zweiten Versuch." {...end} mood={pkt / RUNDEN >= .75 ? 'wow' : 'happy'} stats={[]} actions={<><DayNext /><Btn full kind="soft" onClick={neu}>Noch acht suchen</Btn><Btn full kind="ghost" to="/roentgen">Zum Röntgenblick</Btn></>}><section class="card rs-w"><h2>Deine Stellen</h2><ol>{l.map((x, k) => <li key={k}><b>{x.o.n}{erg[k] ? ', gleich gefunden' : ''}</b><p>{inline(x.o.t)}</p></li>)}</ol></section></DrillEnd>;
   return <Tauchraum w="see" h="Röntgenblick: Suchspiel" cls="rgs" raus="/roentgen" frag={i > 0} v={(i + (da ? 1 : 0)) / RUNDEN} tag={<span class="tag">{i + 1} von {RUNDEN}</span>} dock={da ? <Btn full onClick={weiter}>{i + 1 < RUNDEN ? 'Weiter' : 'Zum Ergebnis'}</Btn> : <Btn full onClick={pruef}>Hier ist es</Btn>}>
-    <main class="play-main"><h2 class="rg-q">Wo liegt {o.a}?</h2><Leuchte lage={lage} ziel={ziel} schild={da ? o.n : null} ton={da === 'gut' ? 'gut' : null} onOrt={(x, a, b) => { wo.current = { x: a, y: b, o: x }; }} />
-      <div class={`rg-f ${da === 'gut' ? 'ok' : da || fehl.length ? 'no' : ''}`} role="status">{da ? <><b>{da === 'gut' ? 'Gefunden' : 'Hier ist die Stelle'}</b><p>{inline(o.t)}</p></> : fehl.length ? <><b>{fehl[0]}</b><p>{o.h}</p></> : <p>Schieb die Lupe an die richtige Stelle.</p>}</div></main></Tauchraum>;
+    <main class="play-main"><h2 class="rg-q">Wo {liegt(o.a)} {o.a}?</h2><Leuchte lage={lage} ziel={ziel} schild={da ? o.n : null} ton={da === 'gut' ? 'gut' : null} onOrt={(x, a, b) => { wo.current = { x: a, y: b, o: x }; }} />
+      <div class={`rg-f ${da === 'gut' ? 'ok' : da || fehl.length ? 'no' : ''}`} role="status">{da ? <><b>{da === 'gut' ? 'Gefunden' : 'Hier ist die Stelle'}</b><p><FachZeile t={o.t} titel={o.n} /></p></> : fehl.length ? <><b>{fehl[0]}</b><p>{o.h}</p></> : <p>Schieb die Lupe an die richtige Stelle.</p>}</div></main></Tauchraum>;
 }

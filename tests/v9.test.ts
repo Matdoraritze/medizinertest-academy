@@ -1,3 +1,6 @@
+import type { VNode } from 'preact';
+import { fachSetz } from '../src/components/fachtext';
+import { inline } from '../src/components/rich';
 import { raffer, PLAETZE, SPANNE } from '../src/core/zeitraffer';
 import { vorschau } from '../src/core/montag';
 import { corals, scheduleSkill, updateSkill } from '../src/core/engine';
@@ -16,7 +19,7 @@ import { antikoerper, blutzucker, fluss, KONTAKT, protonen, sarkomer, SARKO, zuc
 import { FILMS } from '../src/core/films';
 import { alsText, FORMELN, frage, rechne, stelleUm, ziele } from '../src/core/formeln';
 import { DINGE, STUFEN } from '../src/core/klein';
-import { HALB, ORTE, wasIst } from '../src/core/roentgen';
+import { HALB, liegt, ORTE, wasIst } from '../src/core/roentgen';
 import { sandText } from '../src/core/sand';
 import { stepsOf } from '../src/core/steps';
 import { getTask, templates } from '../src/core/tasks';
@@ -185,3 +188,15 @@ describe('Montagsfilm', () => {
     const L = vorschau(ein(montag, emptyProfile(montag)), new Map(), []); expect(L.tage.every(t => t.was.t)).toBe(true); expect(L.tage[0].was.k).toBe('lektion');
   });
 });
+
+describe('Fachwörter im Text', () => {
+  /** Was wirklich auf der Seite steht: alle Buchstaben, auch die in Knöpfen */
+  const zeigt = (x: unknown): string => x == null || typeof x === 'boolean' ? '' : typeof x === 'string' || typeof x === 'number' ? String(x) : Array.isArray(x) ? x.map(zeigt).join('') : 'props' in (x as object) ? ((x as VNode<{ t?: string; children?: unknown }>).props.children !== undefined ? zeigt((x as VNode<{ children?: unknown }>).props.children) : (x as VNode<{ t?: string }>).props.t ?? '') : `[verloren: ${JSON.stringify(x).slice(0, 60)}]`;
+  const sammle = (o: unknown, l: string[] = []): string[] => { if (typeof o === 'string') l.push(o); else if (Array.isArray(o)) o.forEach(x => sammle(x, l)); else if (o && typeof o === 'object') Object.values(o).forEach(x => sammle(x, l)); return l; };
+  it('kein Wort verschwindet, wenn es anklickbar wird, auch nicht ein einzelnes fettes', () => {
+    expect(zeigt(inline('Er wickelt sich um **Histone**. *Osmose* zieht Wasser.', fachSetz()))).toBe('Er wickelt sich um Histone. Osmose zieht Wasser.');
+    const alle = [...sammle(Object.values(CONTENT).flatMap(c => c.lessons.map(l => l.learn))), ...sammle([LEX, FILMS, STUFEN, DINGE, ORTE, WANDEL, THEATER]), ...['natwi', 'mednat', 'quanti', 'diagramme'].flatMap(a => templates(a as 'natwi')).flatMap(t => sammle([getTask(`${t.id}#3`).explain, getTask(`${t.id}#3`).options.map(o => o.why ?? '')]))]; expect(alle.length).toBeGreaterThan(4000);
+    const weg = alle.filter(s => zeigt(inline(s, fachSetz('', 6))) !== zeigt(inline(s))); expect(weg.slice(0, 5)).toEqual([]);
+  });
+});
+it('Röntgen fragt in richtigem Deutsch: Rippen liegen, die Leber liegt', () => { const alle = Object.values(ORTE).flat(), viele = alle.filter(o => liegt(o.a) === 'liegen').map(o => o.a); expect(viele).toEqual(expect.arrayContaining(['die Rippen', 'die Handknochen', 'die Fußknochen', 'die Nieren', 'die Nebennieren', 'die Harnleiter', 'die Hauptbronchien', 'die Nierenarterien', 'die Lungengefäße'])); for (const a of ['die Leber', 'die Oberarmarterie', 'der Oberschenkelknochen', 'die Luftröhre', 'die Elle', 'die Aorta']) expect(liegt(a)).toBe('liegt'); expect(new Set(viele).size).toBe(12); });

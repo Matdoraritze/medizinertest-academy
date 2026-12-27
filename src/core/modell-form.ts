@@ -180,7 +180,7 @@ function herz(): Form {
 
 /* Auseinandergezogen liegt jedes Teil dort, wo es im Körper sitzt, nur mit Abstand: das Auge entlang der Lichtachse, das Herz in alle Richtungen, die Niere in Schichten */
 const STREU: Partial<Record<ModellId, { look: [number, number]; fern: number; weg: Record<string, V3>; folge: string[] }>> = {
-  auge: { look: [.3, .62], fern: 2.08, folge: ['horn', 'iris', 'zili', 'linse', 'nerv', 'leder', 'ader', 'blind', 'fleck', 'netz'], weg: { horn: [-2.35, 0, 0], kamm: [-2.35, 0, 0], iris: [-1.62, 0, 0], zili: [-1.08, 0, 0], linse: [-.62, 0, 0], glas: [-.1, 0, 0], netz: [.3, 0, 0], fleck: [.3, 0, 0], blind: [.3, 0, 0], ader: [1.12, 0, 0], leder: [1.98, 0, 0], nerv: [2.5, -.1, 0] } },
+  auge: { look: [.3, .62], fern: 2.2, folge: ['horn', 'iris', 'zili', 'linse', 'nerv', 'leder', 'ader', 'blind', 'fleck', 'netz'], weg: { horn: [-2.01, 0, 0], kamm: [-2.01, 0, 0], iris: [-1.28, 0, 0], zili: [-.74, 0, 0], linse: [-.28, 0, 0], glas: [.24, 0, 0], netz: [.64, 0, 0], fleck: [.64, 0, 0], blind: [.64, 0, 0], ader: [1.46, 0, 0], leder: [2.32, 0, 0], nerv: [2.84, -.1, 0] } },
   herz: { look: [.1, -.42], fern: 1.72, folge: ['aort', 'pulm', 'hohl', 'lven', 'ra', 'la', 'rv', 'lv', 'klap'], weg: { aort: [.1, .98, -.2], pulm: [.16, .62, .85], hohl: [-1.05, .1, -.1], lven: [.95, .42, -.75], ra: [-.62, .1, .1], la: [.28, .42, -.62], rv: [-.3, -.52, .72], lv: [.5, -.42, -.1], klap: [.05, -.06, .42] } },
   niere: { look: [.16, -.92], fern: 1.5, folge: ['art', 'vene', 'harn', 'becken', 'kelch', 'mark', 'rinde'], weg: { rinde: [0, 0, -1.15], mark: [0, 0, -.35], kelch: [0, 0, .42], becken: [0, 0, .95], harn: [0, 0, .95], art: [0, 0, 1.5], vene: [0, 0, 2.1] } },
 };

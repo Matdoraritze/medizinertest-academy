@@ -4,7 +4,6 @@ import { Icon } from '../components/icons';
 import { Lotte } from '../components/lotte';
 import { regie } from '../components/lotte3d';
 import { useZeigen } from '../components/player';
-import { inline } from '../components/rich';
 import { Buehnenbild, useVorhang } from '../components/theater';
 import { Btn, Head, useWidth } from '../components/ui';
 import { STUECK, THEATER, type Schauspiel } from '../core/theater';
@@ -30,7 +29,7 @@ function Auffuehrung({ s }: { s: Schauspiel }) {
   return <div class="page thp"><Head title={s.title} back="/theater" sub={`Lotte als ${s.rolle}`} />
     <div class="rg-g"><div ref={ref}><Buehnenbild s={s} k={k} zu={zu} W={W} morph={p.avatar.morph} blumen={da} r={r} satz={da ? 'Danke! Danke! Ihr wart wunderbar.' : tipp ? z.s2 : z.s} onTipp={() => setTipp(!tipp)} /></div>
       {frage ? <section class="wd-q th-q"><h2>{F.q}</h2><div class="opts">{ord.map((i, j) => { const falsch = weg.includes(i), ok = da && i === 0; return (!da || ok) && <button type="button" key={i} disabled={da || falsch} class={`opt ${ok ? 'ok' : falsch ? 'no' : ''}`} onClick={() => waehl(i)}><span class="ol">{ok ? <Icon n="check" s={18} w={3} /> : falsch ? <Icon n="x" s={18} w={3} /> : 'ABC'[j]}</span><span class="ot">{F.o[i][0]}{falsch && !da && <small>{F.o[i][1]}</small>}</span></button>; })}</div>
-        <div role="status">{da && <p class="wd-e">{inline(F.ex)}</p>}</div>{da ? <Btn full to={`/theater/${next.id}`}><span class="dn">Nächstes Stück<small>{next.title}</small></span></Btn> : <button type="button" class="link c" onClick={() => { play('wisch'); setF(false); setK(0); setZu(false); }}>Das Stück noch einmal sehen</button>}</section>
+        <div role="status">{da && <p class="wd-e"><FachZeile t={F.ex} /></p>}</div>{da ? <Btn full to={`/theater/${next.id}`}><span class="dn">Nächstes Stück<small>{next.title}</small></span></Btn> : <button type="button" class="link c" onClick={() => { play('wisch'); setF(false); setK(0); setZu(false); }}>Das Stück noch einmal sehen</button>}</section>
         : <div class="rg-t"><div class="th-t" aria-live="polite"><div key={k}><h2>{z.n}</h2><p><FachZeile t={z.t} titel={z.n} /></p></div></div>
           <div class="bild-b"><button type="button" class="round" aria-label="Szene zurück" disabled={k <= 0} onClick={() => geh(k - 1)}><Icon n="left" s={22} /></button><span>Szene {Math.max(1, k + 1)} von {n}</span><button type="button" class="round" aria-label={k === n - 1 ? 'Vorhang zu und Frage' : 'Nächste Szene'} onClick={() => geh(Math.max(0, k) + 1)}><Icon n="right" s={22} /></button></div></div>}</div></div>;
 }

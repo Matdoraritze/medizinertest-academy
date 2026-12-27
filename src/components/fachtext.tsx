@@ -16,7 +16,7 @@ const vorn = (s: string) => s.match(/[(„»‚]+$/)?.[0].length ?? 0, hinten = 
 export function fachSetz(titel = '', max = 6, geh?: (e: Entry) => void, ohne: string[] = []): Setz {
   const f = neuFach(titel); let k = 0; ohne.forEach(i => f.da.add(i));
   return s => {
-    const l = fachTeile(s, f, max); if (l.length === 1) return l as string[];
+    const l = fachTeile(s, f, max); if (l.every(x => typeof x === 'string')) return l as string[];
     // Klammern, Anführungszeichen und Satzzeichen bleiben beim Wort, sonst stünde „(“ allein am Zeilenende
     return l.map((x, i) => {
       if (typeof x === 'string') return x.slice(i ? hinten(x) : 0, i + 1 < l.length ? x.length - vorn(x) : undefined);

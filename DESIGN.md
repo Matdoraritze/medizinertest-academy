@@ -20,6 +20,7 @@ Es gibt genau **ein Licht**, es kommt von oben links. Es trifft Wasser, Meeresbo
 - **Wasserlicht** (`components/licht.tsx`) rechnet Lichtnetz und Strahlen live, höchstens eines je Seite, mit halber Auflösung und nur im sichtbaren Bereich. Ohne WebGL bleiben die gezeichneten Strahlen.
 - **Schrift hat Vorrang.** Über dem Titel eines Kopfs steht nie ein Motiv. Hinter weißer Schrift auf dem Meeresgrund wird das Wasser tiefer, das Lichtnetz spielt daneben weiter.
 - **Tasten haben eine Kante.** Der volle Knopf ist oben heller und steht auf seiner dunkleren Unterkante; beim Drücken sinkt er darauf. Nur der volle Knopf hat das.
+- **Schatten folgen der echten Sonne.** Morgens fallen sie nach der einen Seite, abends nach der anderen, mittags sind sie kurz (`core/schatten.ts`). Sie bleiben kurz genug, dass keine Karte schief wirkt.
 - **Schatten sind Wasser**, also petrol und weich, nie schwarz. Karten liegen knapp über dem Grund, die Reiterleiste schwebt.
 
 ## Körper
@@ -35,13 +36,16 @@ Lotte, die Bosse, die Höhle und die Truhe sind Körper, keine Bilder (`lib/wese
 Jeder Bereich und jeder Boss hat ein Plakat im Hochformat 2 : 3, gemalt aus derselben 3D-Szene mit Pinselstrich und eigenem Schriftzug. Es ist Kopf der Bereichsseite, Vorspann vor dem Boss und Sammelstück. Text über einem Plakat steht immer auf dunklem Grund.
 
 ## Räume
-Neben den Hauptseiten gibt es fünf Räume, die man an ihrem Bild erkennt:
+Neben den Hauptseiten gibt es Räume, die man an ihrem Bild erkennt:
 
 - **Tauchraum** (`components/tauchraum.tsx`): Kurven, Fälle, Reisen, Wahr oder falsch, Abendfrage. Die Szene füllt den ganzen Bildschirm, davor liegt genau eine Karte. Beim Fall-Detektiv ist das Wasser dunkel und wird mit jedem Hinweis heller.
 - **Tauchkarte** (`screens/plan.tsx`): ein Seil von der Oberfläche bis zum Testtag am Meeresboden. Jede Station ist eine Woche, Lotte hängt dort, wo der eigene Stand ist, eine Linie zeigt heute.
 - **Filmregal** (`screens/film.tsx`): das Plakat des nächsten Films groß, die anderen als echte Standbilder nach Themen.
 
 - **Lottes Zuhause** (`screens/hoehle.tsx`): eine Höhle mit acht festen Plätzen. Was dort steht, ist erlernt, nie gekauft.
+- **Kampfarena** (`components/kino.tsx`): Boss, Lotte und Arena in einer Szene mit einer Kamera. Druckwellen und Blitze liegen als zweiter Durchgang darüber und fallen auf schwachen Geräten zuerst weg.
+- **Leuchttisch** (Röntgenblick, Reise ins Kleine): ein Bild, eine Lupe oder ein Zoom, daneben genau ein erklärter Ort.
+- **Bühne** (Lottes Theater): Vorhang, ein Requisit je Szene, ein Satz in der Sprechblase.
 - **Meeresgrund** (`screens/truhe.tsx`): nur die Truhe, sonst nichts. Der Inhalt steht fest, es gibt kein Glücksspiel und keinen Ablauf.
 
 ## Übersicht
@@ -134,6 +138,18 @@ Jede Bewegung hat einen Zweck:
 | Schwarm formt die Zahl | das Ergebnis selbst ist die Szene; antippen scheucht ihn auf |
 | Perlen im Glas | zeigt den Besitz als Menge zum Anfassen |
 | Sand wegwischen, dreimal klopfen | die Belohnung wird selbst geborgen |
+| Treffer im Bosskampf wächst mit der Serie | zeigt, was die Serie wert ist; Name und Größe des Angriffs ändern sich |
+| Letzter Treffer: Standbild, Raster, Scherben | einmal je gewonnenem Kampf, überspringbar |
+| Lupe, Zoom, Schieber | die Hand führt, das Bild folgt sofort |
+| Teile schweben auseinander | zeigt, was hinter was liegt |
+| Formelzeichen wandern über den Bruchstrich | zeigt, warum aus mal geteilt wird |
+| Lotte malt in den Sand | eine Zeile je Schritt, den man selbst aufgedeckt hat |
+| Scheinwerfer im Diagramm | zeigt, wo der Satz abzulesen ist |
+| Vorhang und Verkleidung | trennt die Szenen; jede Szene hat einen Satz |
+| Seegras, neugierige Fische, Strömung | Antwort auf Finger und Rollen; nie hinter Aufgaben |
+| Algen auf dem Glas | nach drei Tagen Pause; wegwischen oder überspringen, kein Vorwurf |
+| Flaschenpost, Handschrift | sonntags; der Brief wartet und lässt sich in Druckschrift lesen |
+| Riff im Zeitraffer, Montagsfilm | zehn Sekunden Rückblick oder Vorschau; danach steht alles als Liste da |
 
 Wie laut gefeiert wird, entscheidet eine Einstellung: **Ruhig** (Ergebnis sofort, keine Muschel, keine Vollbild-Szenen), **Normal** oder **Voll** (mehr Fische und Glanz). Gefeiert wird nur nach einer Antwort, nie während man eine Aufgabe liest und nie in Prüfungen.
 

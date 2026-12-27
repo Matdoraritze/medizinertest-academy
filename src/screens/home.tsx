@@ -1,4 +1,3 @@
-import { CLAUDE } from '../lib/host';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Algen, useAlgen } from '../components/algen';
 import { Flasche } from '../components/flasche';
@@ -32,11 +31,11 @@ export function TopStats() {
 }
 /** Einmalige Übersicht für alle, die schon mit einer früheren Fassung gelernt haben */
 const FRESH: [string, string, string][] = [
-  ['heart', 'Lotte ist jetzt wirklich da', 'Dreh sie, tippe sie an, sie schaut deinem Finger nach. 30 Gefühle warten darauf, dass du sie siehst.'],
-  ['chest', 'Lottes Zuhause', 'Unter „Profil“: eine Höhle mit 24 Stücken, die du dir erlernst. Nach drei Lerntagen in einer Woche wartet eine Schatztruhe.'],
-  ['sun', 'Der Himmel von jetzt', 'Sonne und Mond stehen so, wie sie gerade wirklich stehen.' + (CLAUDE ? '' : ' Kippst du das Handy, schwappt das Wasser.')],
-  ['bolt', 'Bosse zum Fürchten', 'Jeder Boss hat ein Filmplakat und taucht in 3D aus dem Dunkeln auf.'],
-  ['star', 'Große Momente', 'Zeitlupe nach einer fehlerfreien Runde, ein Schwarm formt dein Ergebnis, und deine Perlen rollen im Glas.'],
+  ['bolt', 'Bosskämpfe wie im Kino', 'Jeder Boss hat seine eigene Arena und seinen eigenen Angriff. Beim letzten Treffer zerspringt das Bild.'],
+  ['xray', 'Sehen statt auswendig lernen', 'Unter „Ausprobieren“: Röntgenblick, Reise ins Kleine, Formeln umstellen, Gesund und krank, Lottes Theater.'],
+  ['film', 'Fünf neue Erklärfilme', 'Muskel, Blutzucker, enges Gefäß, Impfung und pH-Skala.'],
+  ['book', '427 Wörter zum Antippen', 'Bei 130 davon zeichnet sich gleich ein Bild dazu.'],
+  ['fish', 'Das Wasser merkt, dass du da bist', 'Halt still, dann kommen die Fische. Montags wartet ein Film über deine Woche, sonntags Post von Lotte.'],
 ];
 /** Höchstens ein Hinweis auf einmal, der wichtigste zuerst */
 function Notice({ eve, left }: { eve: boolean; left: number }) {
@@ -78,7 +77,7 @@ export function Home() {
     <div class={`home ${eve ? 'eve' : ''} ${dunkel ? 'nachts' : ''}`}>
       <section class="dive-hero" ref={hero} data-w={w} data-tz={z.teil}>
         <div class={`air ${z.farben.hell ? 'hell' : ''}`}><HimmelBild z={z} /><TopStats /><p class="hi">{hello(new Date().getHours())}{p.name ? `, ${p.name}` : ''}{left > 0 && <small>Noch {left} {left === 1 ? 'Tag' : 'Tage'} bis zum Test</small>}</p></div>
-        <div class={`sea ${alge ? 'zu' : ''}`}><Scene w={w} licht={{ boden: .34, still: eve, netz: eve ? 0 : .35 + .65 * hell, strahl: eve ? 0 : .3 + .6 * hell }} leben={eve ? {} : { fische: 4, oben: .44, unten: .74 }} wide>{!eve && <Bubbles n={5} />}</Scene><Spiegel z={z} />{post && <a class="po-w" href={`#/post/${post}`} aria-label="Flaschenpost von Lotte öffnen"><i><Flasche w={36} /></i><span>Post für dich</span></a>}<Wasserlinie />
+        <div class={`sea ${alge ? 'zu' : ''}`}><Scene w={w} licht={{ boden: .34, still: eve, netz: eve ? 0 : .35 + .65 * hell, strahl: eve ? 0 : .3 + .6 * hell }} leben={eve ? {} : { fische: 4, oben: .44, unten: .74 }} wide>{!eve && <Bubbles n={5} />}</Scene><Spiegel z={z} />{post && !alge && <a class="po-w" href={`#/post/${post}`} aria-label="Flaschenpost von Lotte öffnen"><i><Flasche w={36} /></i><span>Post für dich</span></a>}<Wasserlinie />
           {s ? <div class="dh-l"><h1>{s.title}</h1><p class="sub">{s.sub}</p></div> : <div class="dh-l"><h1>{eve ? 'Feierabend' : 'Für heute geschafft'}</h1><p class="sub">{eve ? 'Schlaf festigt, was du heute gelernt hast.' : `${plural(d.n, 'Aufgabe', 'Aufgaben')}, ${fmt(d.xp)} XP`}</p></div>}
           <LiveLotte mood={blank ? 'begeistert' : gef} size={172} morph={p.avatar.morph} item={p.avatar.item} licht={lichtVon(z)} />
           {s ? <Btn id="next" full to={s.to}>{fresh && v.cur === 0 ? 'Los geht’s' : s.k === 'resume' ? 'Fortsetzen' : 'Weiterlernen'} <span class="mins">{s.mins} min</span></Btn> : <Btn id="next" full kind="white" to={eve ? '/atmen' : '/play/zeit/10'}>{eve ? 'Eine Minute durchatmen' : 'Noch eine Runde'}</Btn>}{alge > 0 && <Algen tage={alge} fertig={() => { setBlank(true); setTimeout(() => setBlank(false), 6000); klar(); }} />}<Sand /></div>

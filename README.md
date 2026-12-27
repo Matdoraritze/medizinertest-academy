@@ -12,21 +12,25 @@ Spielerische Vorbereitung auf den TMSnat, den Nachfolger des TMS ab Mai 2027. Di
 - Naturwissenschaften nach dem HAM-Nat-Themenkatalog, mit Themenkarte, bedienbaren Grafiken und Nachschlagewerk
 - Selbsteinschätzung bei jeder Antwort (sicher, unsicher, geraten) und Lösungswege, die sich Schritt für Schritt aufdecken lassen
 - Lösungsweg direkt in der Abbildung: Nach dem Prüfen zeigen Kurven, Tabellen und Schlauchfiguren, wo man hätte ablesen müssen
-- 13 Erklärfilme zum Schieben an typischen Fehlerstellen, von der Zellatmung bis zur Niere, dazu 18 Merkbilder mit Abfrage
+- 18 Erklärfilme zum Schieben an typischen Fehlerstellen, von der Zellatmung bis zur pH-Skala, dazu 18 Merkbilder mit Abfrage
+- Röntgenblick durch einen Körper in vier Schichten, Reise ins Kleine von der Hand bis zum Atomkern, acht Vergleiche „Gesund und krank“, Lottes Theater mit sechs Stücken
+- Formeln, die sich beim Umstellen Schritt für Schritt bewegen; Lotte malt Rechenwege in den Sand, ein Scheinwerfer führt durch Diagramme
 - Zehn 3D-Modelle zum Drehen, Aufschneiden und Abfragen: Zelle, Herz, Auge, Ohr, Niere, Lunge, DNA, Molekülformen, Spiegelbilder, Glucose
 - Fünf Labore für Gase, Osmose, chemisches Gleichgewicht, Stromkreis und Erbgang: erst vorhersagen, dann ausprobieren
 - Körperreise als rotes Blutkörperchen, Fall-Detektiv mit zwölf Fällen, zwölf Kurven zum Selbstzeichnen
 - „Wahr oder falsch“ mit 252 eigenen Aussagen zum Wischen, Auffrischen in 60 Sekunden, Abendfrage zum Tag
-- Aufgaben mit Stern merken, die letzten 20 Lösungen ansehen, Suche über alles, Fachwörter antippen und lesen, was sie bedeuten
+- Aufgaben mit Stern merken, die letzten 20 Lösungen ansehen, Suche über alles, 427 Fachwörter zum Antippen, bei 130 davon zeichnet sich ein Bild dazu
 - Takt-Signal bei zu langen Aufgaben und Zeitfresser nach jeder Simulation; der Bildschirm bleibt dabei an
 - Fallen-Trainer: Lotte hat sich vertan, und du findest heraus, wo. Fehlerkur: fünf Tage gegen den häufigsten Fehlertyp, mit Test vorher und nachher
 - Einstufungstest, der Sicheres überspringt und Lücken nach vorn holt; „So viel Zeit habe ich“ stellt die passende Runde zusammen
 - Trainer für Tempo, Kopfrechnen und Merktechniken, Stresstraining mit Saalgeräuschen und Atempause
 - Gedächtnisriff: Jede Koralle ist ein Thema und verliert Farbe, wenn es verblasst. Wochenrückblick als kurze Bildergeschichte
-- Ein inszenierter Bosskampf mit eigener Spielregel und eigenen Angriffen am Ende jedes Pfads, dazu „Blackout“, der Endgegner aus allen sieben Bereichen, und Lotte, die vom Ei bis zum ausgewachsenen Axolotl mitwächst. Besiegte Bosse kommen als Albtraum zurück, mit neuem Angriff und schweren Aufgaben
+- Ein Bosskampf wie im Kino am Ende jedes Pfads: eigene Arena, eigene Spielregel, eigener Angriff, und beim letzten Treffer zerspringt das Bild, dazu „Blackout“, der Endgegner aus allen sieben Bereichen, und Lotte, die vom Ei bis zum ausgewachsenen Axolotl mitwächst. Besiegte Bosse kommen als Albtraum zurück, mit neuem Angriff und schweren Aufgaben
 - Lotte und alle zwölf Bosse als 3D-Körper: drehen, antippen, sie schauen dem Finger nach. Lotte kennt 30 Gefühle, die sich nach Uhrzeit, Ergebnis und Vorhaben richten
 - Lottes Zuhause: eine Höhle mit 24 Stücken, die man sich erlernt. Nach drei Lerntagen in einer Woche wartet am Meeresgrund eine Schatztruhe
 - Echter Himmel auf der Startseite: Sonnenstand, Mondphase und Großer Wagen wie draußen, auf dem Gerät gerechnet. Das Wasser folgt der Neigung des Telefons
+- Lebendiges Wasser: Seegras weicht dem Finger aus, Fische werden neugierig, Schatten folgen der echten Sonne, nach ein paar Tagen Pause wischt man die Algen vom Glas
+- Besiegte Bosse kommen als Freunde zu Besuch, sonntags liegt eine Flaschenpost von Lotte am Strand, montags zeigt ein kurzer Film die Woche, und das Riff wächst im Zeitraffer
 - 23 gemalte Plakate für Bereiche und Bosse, Abbildungen, die sich Strich für Strich zeichnen, Zeitlupe nach einer fehlerfreien Runde, ein Fischschwarm, der das Ergebnis formt, und ein Perlenglas zum Schütteln
 - Elf gezeichnete Unterwasserwelten, hell und dunkel, sieben Designs, drei ruhige Klangkulissen; „Weniger Bewegung“ schaltet alle Animationen ab
 - Prüfungstag: Checkliste, Zeitplan, Pausenplan und Antwortbogen als PDF zum Ausdrucken
@@ -59,7 +63,7 @@ Gegen die veröffentlichte Seite: `MTA_URL=https://matdoraritze.github.io/medizi
 
 ## Gestaltung
 
-`DESIGN.md` hält Idee, Farben, Schrift, Flächen und Bewegung fest. `docs/UPDATE-3.md` bis `docs/UPDATE-8.md` enthalten Auftrag, Plan, Messwerte und das Abnahmeprotokoll.
+`DESIGN.md` hält Idee, Farben, Schrift, Flächen und Bewegung fest. `docs/UPDATE-3.md` bis `docs/UPDATE-9.md` enthalten Auftrag, Plan, Messwerte und das Abnahmeprotokoll.
 
 ## Aufbau
 

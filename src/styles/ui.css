@@ -19,7 +19,8 @@
 .bar{height:10px;border-radius:5px;background:var(--soft);overflow:hidden;flex:1;min-width:0}.bar i{display:block;height:100%;border-radius:5px;background:var(--hue-m);transition:width .7s var(--ease)}
 .pearls{display:inline-flex;align-items:center;gap:6px;font-family:var(--hd);font-weight:650;font-size:1.12rem;padding:8px 0;white-space:nowrap}
 .star{color:var(--soft)}.star.on{color:#f5b11f}
-.sheet-bg{position:fixed;z-index:60;inset:0;background:#04161cb3;display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
+/* Die Breitenregeln der Seiten gelten nur für Inhalte, das Fenster dunkelt immer alles ab */
+.sheet-bg{position:fixed;z-index:60;inset:0;width:auto!important;max-width:none!important;margin:0!important;background:#04161cb3;display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
 .sheet{color:var(--ink);width:100%;max-width:560px;max-height:min(90dvh,900px);overflow:auto;overscroll-behavior:contain;background:var(--card);border-radius:var(--r3) var(--r3) 0 0;padding:10px 22px calc(24px + var(--sab));animation:slide .34s var(--ease)}.grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:2px auto 16px}
 .sheet h2{font-size:1.6rem}.sheet p+p,.sheet h2+p{margin-top:8px}.sheet>.btn{margin-top:20px}
 @media(min-width:720px){.sheet-bg{align-items:center;padding:24px}.sheet{border-radius:var(--r3);padding:22px 30px 30px;animation:up .28s var(--ease)}.grab{display:none}}

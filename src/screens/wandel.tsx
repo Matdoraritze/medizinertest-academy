@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { Icon } from '../components/icons';
 import { useZeigen } from '../components/player';
+import { FachZeile } from '../components/fachtext';
 import { inline } from '../components/rich';
 import { Btn, Head } from '../components/ui';
 import { Schieber, WandelBild } from '../components/wandel';
@@ -21,7 +22,7 @@ function Vergleich({ w }: { w: Wandel }) {
   const waehl = (k: number) => { if (da || weg.includes(k)) return; if (k) { play('wrong'); setWeg([...weg, k]); return; } play('right'); setDa(true); drillDone(`krank:${w.id}`, weg.length ? 50 : 100, { xp: weg.length ? 2 : 4, n: 1, ok: weg.length ? 0 : 1, secs: 30 }); };
   return <div class="page wdp" data-w={w.w}><Head title={w.t} back="/wandel" sub={`Gesund und mit ${w.m ?? w.k}`} />
     <div class="rg-g"><div class="rg-l"><Schieber id={w.id} krank={w.k} /></div>
-      <div class="rg-t"><dl class="wd-d"><div><dt>Gesund</dt><dd>{inline(w.g)}</dd></div><div><dt>{w.k}</dt><dd>{inline(w.x)}</dd></div><div><dt>Was das ausmacht</dt><dd>{inline(w.f)}</dd></div></dl>
+      <div class="rg-t"><dl class="wd-d"><div><dt>Gesund</dt><dd><FachZeile t={w.g} titel={w.t} max={2} /></dd></div><div><dt>{w.k}</dt><dd><FachZeile t={w.x} titel={`${w.t} ${w.g}`} max={2} /></dd></div><div><dt>Was das ausmacht</dt><dd><FachZeile t={w.f} titel={`${w.t} ${w.g} ${w.x}`} max={2} /></dd></div></dl>
         <section class="wd-q"><h2>{w.q}</h2><div class="opts">{ord.map((k, n) => { const falsch = weg.includes(k), ok = da && k === 0; return (!da || ok) && <button type="button" key={k} disabled={da || falsch} class={`opt ${ok ? 'ok' : falsch ? 'no' : ''}`} onClick={() => waehl(k)}><span class="ol">{ok ? <Icon n="check" s={18} w={3} /> : falsch ? <Icon n="x" s={18} w={3} /> : 'ABC'[n]}</span><span class="ot">{inline(w.o[k][0])}{falsch && !da && <small>{inline(w.o[k][1])}</small>}</span></button>; })}</div>
-          <div role="status">{da && <p class="wd-e">{inline(w.ex)}</p>}</div>{da && <Btn full to={`/wandel/${next.id}`}><span class="dn">Weiter<small>{next.t}: {next.k}</small></span></Btn>}</section></div></div></div>;
+          <div role="status">{da && <p class="wd-e"><FachZeile t={w.ex} titel={`${w.t} ${w.g} ${w.x} ${w.f}`} /></p>}</div>{da && <Btn full to={`/wandel/${next.id}`}><span class="dn">Weiter<small>{next.t}: {next.k}</small></span></Btn>}</section></div></div></div>;
 }

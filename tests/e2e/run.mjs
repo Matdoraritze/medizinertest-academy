@@ -6,6 +6,7 @@ import { answer, boot, check, DESKTOP, IPHONE, learn, nav, open, party, practice
 import { serve } from './server.mjs';
 import v7 from './v7.mjs';
 import v8 from './v8.mjs';
+import v9 from './v9.mjs';
 
 const E = await boot(), T0 = Date.now(), fails = []; let checks = 0;
 const ok = (c, m) => { checks++; if (!c) fails.push(m); };
@@ -16,10 +17,10 @@ const full = () => { const p = emptyProfile(day); Object.assign(p, { onboarded: 
 const importIt = async (p, data) => { await nav(p, '#/einstellungen'); await p.locator('input[type=file]').setInputFiles(json(data)); await p.locator('.sheet .btn', { hasText: 'Ersetzen' }).click(); await p.locator('.okmsg').waitFor(); };
 /** Meldet Elemente, die über den Bildschirmrand ragen – auch wenn die Seite sie abschneidet */
 /** Misst die Endlage: Hereinfliegende Überschriften werden vorher zu Ende geführt */
-const wideNow = p => p.evaluate(() => { document.querySelectorAll('.b-fx h1,.b-name h1,.fin-ally,.fin-card,.fin-crowd>span').forEach(e => e.getAnimations().forEach(a => a.finish())); const w = Math.min(document.documentElement.clientWidth, screen.width); if (document.documentElement.scrollWidth > w) return `Seite ${document.documentElement.scrollWidth}`; const e = [...document.querySelectorAll('.view *')].find(x => { const r = x.getBoundingClientRect(); return r.width > 1 && r.height > 1 && (r.right > w + 1 || r.left < -1) && !x.closest('.gast,.strip,.fld *,.tbl-s,.bubbles,.water,.waves,.bub,svg,.party,.zoom,.arena-bg,.finrun .bossbox,.dawn-bg,.fin-bg,.b-hero>.boss-art,.veil,.shot,.rings,.finale,.ghost,.fly,.b3c,.bkino,.tb-h,.vorspann,.l3c,.spiegel,.himmel,.chips'); }); if (!e) return ''; const r = e.getBoundingClientRect(); return `${e.tagName}.${e.className} ${Math.round(r.left)}–${Math.round(r.right)}`; });
+const wideNow = p => p.evaluate(() => { document.querySelectorAll('.b-fx h1,.b-name h1,.fin-ally,.fin-card,.fin-crowd>span').forEach(e => e.getAnimations().forEach(a => a.finish())); const w = Math.min(document.documentElement.clientWidth, screen.width); if (document.documentElement.scrollWidth > w) return `Seite ${document.documentElement.scrollWidth}`; const f = document.querySelector('.sheet-bg')?.getBoundingClientRect(); if (f && (f.left > 1 || f.right < w - 1)) return `Fenster dunkelt nur ${Math.round(f.left)}–${Math.round(f.right)} ab`; const e = [...document.querySelectorAll('.view *')].find(x => { const r = x.getBoundingClientRect(); return r.width > 1 && r.height > 1 && (r.right > w + 1 || r.left < -1) && !x.closest('.raf-b *,.gast,.strip,.fld *,.tbl-s,.bubbles,.water,.waves,.bub,svg,.party,.zoom,.arena-bg,.finrun .bossbox,.dawn-bg,.fin-bg,.b-hero>.boss-art,.veil,.shot,.rings,.finale,.ghost,.fly,.b3c,.bkino,.tb-h,.vorspann,.l3c,.spiegel,.himmel,.chips'); }); if (!e) return ''; const r = e.getBoundingClientRect(); return `${e.tagName}.${e.className} ${Math.round(r.left)}–${Math.round(r.right)}`; });
 /** Liest einen Text, sobald hochzählende Zahlen stehen geblieben sind */
 const still = async l => { let a = '', b = await l.innerText(); for (let i = 0; i < 20 && a !== b; i++) { a = b; await l.page().waitForTimeout(250); b = await l.innerText(); } return b; };
-const wide = async p => { const a = await wideNow(p); if (!a) return ''; await p.waitForTimeout(450); return wideNow(p); };
+const wide = async p => { const a = await wideNow(p); if (!a) return ''; await p.waitForTimeout(450); const b = await wideNow(p); if (!b) return ''; /* Unter Last läuft der Seitenwechsel länger */ await p.evaluate(() => Promise.race([Promise.all(document.getAnimations().filter(a => a.effect?.target?.closest?.('.view') && a.effect.getComputedTiming().endTime < 3000).map(a => a.finished.catch(() => 0))), new Promise(r => setTimeout(r, 2500))])); return wideNow(p); };
 const fits = async (p, name) => { const o = await wide(p); ok(!o, `${name} (${o})`); };
 const { BILDER } = await E.load('/src/content/bilder.ts'), { FILMS } = await E.load('/src/core/films.ts'), { BLOCKS } = await E.load('/src/core/smart.ts'), { skillKey } = await E.load('/src/core/model.ts'), { CONTENT } = await E.load('/src/content/index.ts'), { addDays } = await E.load('/src/lib/date.ts');
 const { MODELLE } = await E.load('/src/core/modelle.ts'), { LABORE } = await E.load('/src/core/labor.ts'), { KURVEN } = await E.load('/src/core/kurven.ts'), { FAELLE } = await E.load('/src/core/faelle.ts'), { REISEN } = await E.load('/src/core/reisen.ts');
@@ -241,7 +242,7 @@ for (const a of AREAS) S[`lektionen-${a.id}`] = async () => {
 };
 /* ── Update 4 ── */
 /** Ein frisches Profil mit den nötigsten Angaben */
-const data = (over = {}, set = {}) => { const d = full(), p = emptyProfile(day); Object.assign(p, { onboarded: true, name: 'Test', count: { ...p.count, answers: 40 }, rec: { 'neu:8': 1, album: 1, lotte: 1 } }, over); d.kv.profile = p; d.settings = { ...d.settings, motion: 'less', sure: false, ...set }; return d; };
+const data = (over = {}, set = {}) => { const d = full(), p = emptyProfile(day); Object.assign(p, { onboarded: true, name: 'Test', count: { ...p.count, answers: 40 }, rec: { 'neu:9': 1, album: 1, lotte: 1 } }, over); d.kv.profile = p; d.settings = { ...d.settings, motion: 'less', sure: false, ...set }; return d; };
 /** Beantwortet die sichtbare Aufgabe, ohne auf Weiter zu tippen */
 const pickOpt = async (p, right) => { const id = await p.locator('[data-task]').first().getAttribute('data-task'), t = E.getTask(id); if (await p.locator('.toq').isVisible().catch(() => false)) await p.locator('.toq').click(); const o = p.locator('.play-main .opt'); if (right) await o.nth(t.answer).click(); else for (let i = 0; i < t.options.length; i++) if (i !== t.answer && await o.nth(i).isEnabled()) { await o.nth(i).click(); break; } return t; };
 /** Kämpft gegen Blackout: Die ersten „hits“ Aufgaben sind richtig */
@@ -371,7 +372,7 @@ for (const m of MODELLE) S[`v5-modell-${m.id}`] = async () => {
   const errs = [], p = await open(E, IPHONE, { errs }); await importIt(p, data()); await nav(p, `#/modelle/${m.id}`); await p.waitForSelector('.mdp canvas'); await p.waitForTimeout(500); const cv = p.locator('.mdp canvas').first(), pic = async () => (await cv.screenshot()).toString('base64'), a = await pic(), bb = await cv.boundingBox();
   await p.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.mouse.down(); await p.mouse.move(bb.x + bb.width / 2 + 90, bb.y + bb.height / 2 + 20, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(250); ok(await pic() !== a, `${m.id}: dreht sich nicht`);
   for (const t of m.tabs) { if (m.tabs.length > 1) { await p.locator('.md-l .seg button').nth(m.tabs.indexOf(t)).click(); await p.waitForTimeout(80); } for (let i = 0; i < t.teile.length; i++) { await p.locator('.bild-b button').last().click(); await p.waitForTimeout(30); ok((await p.locator('.bild-t h2').innerText()).length > 1 && (await p.locator('.bild-t p').first().innerText()).length > 30, `${m.id}/${t.id}: Teil ${i + 1} ohne Text`); if (i % 3 === 0) await fits(p, `${m.id}/${t.id} Teil ${i + 1}`); } ok(await p.locator('.bild-b button').last().isDisabled(), `${m.id}/${t.id}: mehr Teile als erwartet`); }
-  const cut = p.locator('.md-c input'); if (await cut.count()) { const c0 = await pic(); await cut.evaluate(e => { e.value = +e.value > 50 ? 0 : 100; e.dispatchEvent(new Event('input', { bubbles: true })); }); await p.waitForTimeout(700); ok(await pic() !== c0, `${m.id}: Aufschneiden ändert nichts`); }
+  const cut = p.locator('.md-c input').first(); if (await cut.count()) { const c0 = await pic(); await cut.evaluate(e => { e.value = +e.value > 50 ? 0 : 100; e.dispatchEvent(new Event('input', { bubbles: true })); }); await p.waitForTimeout(700); ok(await pic() !== c0, `${m.id}: Aufschneiden ändert nichts`); }
   await p.locator('.mdp > .btn').click(); await p.waitForSelector('.mdq'); const { n, good } = await raten(p, `Modell ${m.id}`); ok(n === m.fragen.length, `${m.id}: ${n} statt ${m.fragen.length} Fragen`); ok(await record(p, `modell:${m.id}`) === (good ? Math.round(good / n * 100) : undefined), `${m.id}: Ergebnis nicht gespeichert`); report(`Modell ${m.id}`, errs); await p.context().close();
 };
 for (const l of LABORE.filter(l => !['strom', 'erbgang'].includes(l.id))) S[`v5-labor-${l.id}`] = async () => {
@@ -493,6 +494,7 @@ S['v6-still'] = async () => {
 };
 v7(S, { E, ok, data, importIt, fits, report, layout, record, skip, day, addDays, raten, still });
 v8(S, { E, ok, data, importIt, fits, report, layout, record, day, addDays, lessonsOf });
+v9(S, { E, ok, data, importIt, fits, report, layout, day, addDays, lessonsOf });
 const [part, of] = (process.env.TEIL ?? '1/1').split('/').map(Number), want = process.argv.slice(2), todo = Object.entries(S).filter(([k]) => !want.length || want.some(w => k === w || k.startsWith(`${w}-`))).filter((_, i) => i % of === part - 1);
 const worker = async () => { for (let j; (j = todo.shift());) { const t = Date.now(); let m = 'ok'; const b = fails.length; try { await j[1](); } catch (e) { fails.push(`${j[0]}: ${String(e.message).split('\n').slice(0, 14).join(' ').slice(0, 1400)}`); } if (fails.length > b) m = 'FEHLER'; console.log(`${m.padEnd(7)}${j[0]} (${((Date.now() - t) / 1000).toFixed(1)} s)`); } };
 await Promise.all(Array.from({ length: +(process.env.N ?? 4) }, worker)); await E.end();

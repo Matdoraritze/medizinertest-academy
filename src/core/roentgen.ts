@@ -89,3 +89,5 @@ export function wasIst(l: Lage, x: number, y: number): Ort | null {
 }
 /** Ein guter Punkt, um die Lupe hinzustellen */
 export const mitte = (o: Ort): [number, number] => { const f = o.f[0]; return [(f[0] + f[2]) / 2, (f[1] + f[3]) / 2]; };
+/** Rippen liegen, die Leber liegt */
+export const liegt = (a: string) => (/^die .*(?:Rippen|knochen|bronchien|[Nn]ieren|leiter|gefäße|arterien)$/.test(a) ? 'liegen' : 'liegt');

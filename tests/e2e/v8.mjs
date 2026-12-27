@@ -16,7 +16,7 @@ const neigen = (p, beta, gamma) => p.evaluate(([b, g]) => new Promise(r => { let
 
 export default function v8(S, { E, ok, data, importIt, fits, report, layout, record, day, addDays, lessonsOf }) {
   const start = async (over = {}, set = {}, opts = PHONE, extra = {}) => { const errs = [], p = await open(E, opts, { errs, ...extra }), d = data(over, { ...DUNKEL, ...set }); if (extra.days) d.days = extra.days; await importIt(p, d); return { p, errs }; };
-  const zu = async (name, p, errs) => { report(name, errs); await p.context().close(); }, WACH = { motion: 'auto', sound: false }, REC = { 'neu:8': 1, album: 1, lotte: 4 };
+  const zu = async (name, p, errs) => { report(name, errs); await p.context().close(); }, WACH = { motion: 'auto', sound: false }, REC = { 'neu:9': 1, album: 1, lotte: 4 };
   const gut = async (p, name) => { await fits(p, `${name} läuft über`); const l = await layout(p); ok(!l, `${name}: ${l}`); };
   const montag = d => { const t = new Date(`${d}T12:00:00Z`); return addDays(d, -((t.getUTCDay() + 6) % 7)); }, tage = l => l.map(x => ({ day: x, xp: 60, n: 12, ok: 9, secs: 600, goal: true, areas: {} }));
 

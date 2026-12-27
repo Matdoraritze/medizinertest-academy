@@ -49,8 +49,8 @@ export const alsText = (f: Formel, s: Seite) => { const o = s.o.map(k => f.b[k][
 const zahl = (n: number) => String(+n.toPrecision(6)).replace('.', ',').replace(/(\d)(?=(\d{3})+$)/g, '$1.');
 /** Setzt die Beispielwerte in die umgestellte Formel ein */
 export function probe(f: Formel, x: string, s: Schritt): string {
-  const r = s.r, w = (k: string) => { const q = f.b[k][0].endsWith('²'), e = f.b[k][2]; return `${zahl(f.z[k])}${q ? '²' : ''}${e && !q ? ` ${e}` : ''}`; }, o = r.o.map(w).join(' · ') || '1', u = r.u.map(w).join(' · '), t = u ? `${o} : ${r.u.length > 1 ? `(${u})` : u}` : o;
-  return `${f.b[x][0].replace('²', '')} = ${r.w ? `√(${t})` : t} = ${zahl(rechne(f, r))} ${f.b[x][2] ?? ''}`;
+  const r = s.r, w = (k: string) => { const q = f.b[k][0].endsWith('²'), e = f.b[k][2]; return `${zahl(f.z[k])}${q ? '²' : ''}${e && !q ? `\u00a0${e}` : ''}`; }, o = r.o.map(w).join(' · ') || '1', u = r.u.map(w).join(' · '), t = u ? `${o} : ${r.u.length > 1 ? `(${u})` : u}` : o;
+  return `${f.b[x][0].replace('²', '')} = ${r.w ? `√(${t})` : t} = ${zahl(rechne(f, r))}${f.b[x][2] ? `\u00a0${f.b[x][2]}` : ''}`;
 }
 export interface Frage { f: Formel; x: string; o: { t: string; ok: boolean }[] }
 /** Eine Umstellfrage mit drei typischen Verwechslungen */

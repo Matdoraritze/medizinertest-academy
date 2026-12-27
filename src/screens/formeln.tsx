@@ -24,8 +24,9 @@ export function Formeln() {
 }
 /** Läuft die Schritte von selbst durch, bis zum letzten */
 function useLauf(n: number, key: string, start: number): [number, (i: number) => void, () => void] {
-  const [i, set] = useState(start), [an, los] = useState(false); useEffect(() => { set(start); }, [key]);
-  useEffect(() => { if (!an) return; if (i >= n - 1) { los(false); return; } const t = setTimeout(() => { play('wisch'); set(i + 1); }, i === 0 ? 420 : 1650); return () => clearTimeout(t); }, [an, i, n]);
+  // Der Stand gehört zu einem bestimmten Weg: Wechselt der Weg, gilt sofort wieder der Anfang, nie ein Schritt, den es dort nicht gibt
+  const [st, setSt] = useState({ key, i: start }), [an, los] = useState(false), i = Math.max(0, Math.min(st.key === key ? st.i : start, n - 1)), set = (k: number) => setSt({ key, i: k });
+  useEffect(() => { if (!an) return; if (i >= n - 1) { los(false); return; } const t = setTimeout(() => { play('wisch'); set(i + 1); }, i === 0 ? 420 : 1650); return () => clearTimeout(t); }, [an, i, n, key]);
   return [i, k => { los(false); set(k); }, () => { if (reduced()) { set(n - 1); return; } set(0); los(true); }];
 }
 export function FormelScreen({ id }: { id: string }) {

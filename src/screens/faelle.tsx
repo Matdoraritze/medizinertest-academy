@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icon } from '../components/icons';
 import { inline } from '../components/rich';
+import { Weiter } from '../components/kopf';
+import { Me } from '../components/player';
 import { Tauchraum } from '../components/tauchraum';
 import { Btn, Head } from '../components/ui';
+import { Scene } from '../components/world';
 import { FAELLE, HOCH, punkte, type Fall } from '../core/faelle';
 import { fmt } from '../lib/format';
 import { newSeed, Rng } from '../lib/rng';
@@ -15,7 +18,7 @@ const Punkte = ({ n }: { n: number }) => <span class="fd-p" role="img" aria-labe
 export function Faelle() {
   const { p } = useStore(), da = FAELLE.filter(f => p.rec[`fall:${f.id}`] !== undefined), sum = da.reduce((s, f) => s + p.rec[`fall:${f.id}`], 0), next = FAELLE.find(f => p.rec[`fall:${f.id}`] === undefined);
   return <div class="page"><Head title="Fall-Detektiv" back="/ausprobieren" sub={da.length ? `${da.length} von ${FAELLE.length} gelöst, ${fmt(sum)} von ${FAELLE.length * HOCH} Punkten` : 'Fünf Hinweise. Je früher du es weißt, desto mehr Punkte'} />
-    {next && <Btn full to={`/faelle/${next.id}`}>{da.length ? 'Nächster Fall' : 'Ersten Fall öffnen'}</Btn>}
+    {next && <a class="fd-t" href={`#/faelle/${next.id}`} data-w={next.w} onClick={() => play('tap')}><Scene w={next.w} wide licht={{ boden: .3, netz: .7 }} /><i class="fd-l1" aria-hidden="true" /><Me mood="think" size={112} /><span><small>{da.length ? 'Nächster Fall' : 'Dein erster Fall'}: {next.wer}</small><b>{next.title}</b></span><Weiter /></a>}
     <ul class="fd-l">{FAELLE.map((f, i) => { const b = p.rec[`fall:${f.id}`]; return <li key={f.id}><a href={`#/faelle/${f.id}`} onClick={() => play('tap')}><span class="fd-nr" aria-hidden="true">{i + 1}</span><span><b>{f.title}</b><small>{f.wer}</small></span>{b !== undefined ? <Punkte n={b} /> : <Icon n="chev" s={18} />}</a></li>; })}</ul>
     <p class="mut sm fd-w">Alle Personen sind erfunden. Die Fälle sind zum Lernen da und ersetzen keinen ärztlichen Rat.</p></div>;
 }

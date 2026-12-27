@@ -1,0 +1,25 @@
+/* Titelbild der Bereichsseite */
+.titelb{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:calc(clamp(300px,45svh,400px) + var(--sat));background:var(--w3);color:#fff;isolation:isolate}
+.titelb img{display:block;object-fit:cover}.titelb .tb-h{display:none}
+.tb-p{position:absolute;inset:0;overflow:hidden;width:100%;height:100%}.titelb .round,.schau .round{color:var(--ink)}.tb-p img{position:absolute;left:0;top:32%;width:100%;height:auto;transform:translateY(calc(var(--f)*-100%))}.tb-p::after{content:'';position:absolute;inset:0;background:linear-gradient(#04161c00 26%,#04161c8c 46%,#04161ceb 60%,#04161c 74%)}
+.tb-p:focus-visible{outline-offset:-6px}
+.titelb .wl{z-index:1;bottom:-1px}.dive .water>.rays{top:0;-webkit-mask:linear-gradient(#0000,#000 80px 40%,#0000);mask:linear-gradient(#0000,#000 80px 40%,#0000)}.titelb .wl-b{fill:color-mix(in oklab,var(--w2) 60%,var(--w3));opacity:.8}.titelb .wl-f{fill:color-mix(in oklab,var(--w3) 84%,var(--w4))}:root[data-mode=dark] .titelb .wl-b{fill:var(--w3)}:root[data-mode=dark] .titelb .wl-f{fill:color-mix(in oklab,var(--w3) 58%,var(--w4))}
+.tb-n{position:absolute;z-index:2;left:18px;right:18px;top:calc(18px + var(--sat));display:flex;justify-content:space-between;pointer-events:none}.tb-n .round{pointer-events:auto}
+.tb-t{position:relative;z-index:1;padding:0 18px 34px;pointer-events:none}.tb-t h1{font-size:1.75rem;hyphens:auto;text-wrap:balance}.tb-t p{max-width:60ch;margin:8px 0 0;font-size:.94rem;line-height:1.45;color:#ffffffe6}
+@media(max-width:759px) and (max-height:480px){.titelb{min-height:236px}}
+@media(min-width:760px){.titelb{min-height:372px;overflow:hidden}.titelb .tb-h{display:block;position:absolute;inset:-40px;z-index:-1;width:calc(100% + 80px);height:calc(100% + 80px);object-position:50% 40%;filter:blur(26px) brightness(.5) saturate(1.1)}
+.tb-p{inset:auto;right:48px;top:26px;width:212px;height:auto;aspect-ratio:2/3;border-radius:var(--r1);box-shadow:0 18px 40px -14px #000c;transition:transform .3s var(--spring)}.tb-p img{position:static;height:100%;transform:none}.tb-p::after{content:none}.tb-p:focus-visible{outline-offset:3px}
+.tb-n{left:48px;right:auto;top:34px;gap:12px}.tb-t{padding:0 300px 56px 48px}.tb-t h1{font-size:2.6rem}}
+@media(hover:hover) and (min-width:760px){.tb-p:hover{transform:translateY(-4px) rotate(-1deg)}}
+/* Vorspann vor dem Bosskampf */
+.vorspann{position:fixed;inset:0;z-index:58;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;overflow:hidden;background:#05060c;cursor:pointer;animation:fade .28s both}.vorspann img{display:block;width:auto;height:100%;max-width:none;object-fit:cover;animation:pl-fahrt 2.6s cubic-bezier(.2,.6,.3,1) both}
+@media(max-aspect-ratio:2/3){.vorspann img{width:100%;object-fit:contain}}.vorspann.weg{animation:pl-weg .5s ease-in both;pointer-events:none}
+@keyframes pl-fahrt{from{transform:scale(1.07)}to{transform:scale(1)}}@keyframes pl-weg{to{opacity:0;transform:scale(1.12)}}
+/* Ein Plakat ganz groß */
+.schau{position:fixed;inset:0;z-index:62;display:grid;grid-template:minmax(0,1fr) auto auto/minmax(0,1fr);justify-items:center;align-items:center;gap:14px;padding:calc(16px + var(--sat)) 16px calc(12px + var(--sab));background:#05060c;color:#fff;animation:fade .2s;touch-action:none;user-select:none;-webkit-user-select:none}.schau:focus{outline:none}
+.schau>.round{position:absolute;z-index:2;right:16px;top:calc(16px + var(--sat))}.sch-b{position:relative;height:100%;aspect-ratio:2/3;max-width:100%;display:grid;align-items:center;will-change:transform}.sch-b img{display:block;width:100%;height:auto;max-height:100%;object-fit:contain;border-radius:var(--r1);box-shadow:0 24px 60px -20px #000;animation:pl-rein .32s var(--ease) both;-webkit-user-drag:none}
+@keyframes pl-rein{from{opacity:0;transform:scale(.96)}}.sch-l{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:clamp(6px,3vw,12px);width:100%}.sch-l .btn{flex:0 1 150px;min-width:0;padding-inline:8px;font-size:clamp(.88rem,4.5vw,1.06rem);white-space:nowrap}.sch-l .round{flex:none}.sch-l .um{display:grid;transform:scaleX(-1)}.sch-m{margin:0;min-height:1.3em;font-size:.94rem;color:#ffffffd9;text-align:center}
+/* Stempel und Wand */
+.pl-s{position:absolute;left:6%;top:7%;padding:.22em .6em .16em;border:.1em solid #ffd663;border-radius:.3em;background:#0a0d18d9;color:#ffd663;font:800 clamp(.9rem,4.6vh,2.1rem)/1.1 var(--hd);text-transform:uppercase;transform:rotate(-9deg);pointer-events:none}
+.pwand{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:16px;margin:0 0 32px;padding:0;list-style:none}.pwand button{position:relative;display:block;width:100%;border-radius:var(--r1);overflow:hidden;background:var(--line);aspect-ratio:2/3}.pwand img{display:block;width:100%;height:100%;object-fit:cover}.pwand .pl-s{font-size:.94rem}.sammlung section>h2{margin:0 0 12px}
+@media(hover:hover){.pwand button{transition:transform .25s var(--spring)}.pwand button:hover{transform:translateY(-3px)}}

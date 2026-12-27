@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import { reduced } from '../state/settings';
+import { useKipp } from './himmel';
 import { Icon } from './icons';
 import { Sand, Scene, type WorldId } from './world';
 
@@ -17,7 +18,7 @@ export function useRollen<T extends HTMLElement>() {
 interface P { w: WorldId; title: string; sub?: string; cls?: string; licht?: { boden?: number; netz?: number; strahl?: number }; /** Knopf oben rechts */ oben?: ComponentChildren; children?: ComponentChildren }
 /** Randloser Kopf einer Hauptseite: oben der Titel im Wasser, unten auf dem Meeresboden das Wichtigste */
 export function Kopf({ w, title, sub, cls, licht, oben, children }: P) {
-  const ref = useRollen<HTMLElement>();
+  const ref = useRollen<HTMLElement>(); useKipp(ref);
   return <header class={`kopf ${cls ?? ''}`} data-w={w} ref={ref}><Scene w={w} wide licht={{ boden: .42, ...licht }} /><div class="kopf-o"><div><h1>{title}</h1>{sub && <p>{sub}</p>}</div>{oben}</div>{children}<Sand /></header>;
 }
 /** Runder Pfeil am Ende einer Kopfzeile */

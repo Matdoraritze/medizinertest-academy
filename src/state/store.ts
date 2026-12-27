@@ -2,6 +2,7 @@ import { albKey, albSterne, ALB_PASS } from '../core/alb';
 import { useEffect, useState } from 'preact/hooks';
 import { lessonsOf } from '../content';
 import { gaeste, neueKarten } from '../core/album';
+import { besitz, geoeffnet, inhalt, truhen } from '../core/hoehle';
 import { AREA } from '../core/areas';
 import { heutige } from '../core/aussagen';
 import { getTask, hasTask } from '../core/tasks';
@@ -17,13 +18,13 @@ import { kurDay, kurEnd, kurOpen } from '../core/kur';
 import { emptyProfile, lessonKey, skillKey, upgrade, type Attempt, type Conf, type Day, type DayPlan, type KurEnd, type Mode, type Profile, type ReviewItem } from '../core/model';
 import { buildExam, restSecs, scoreExam, type Exam, type ExamKind } from '../core/exam';
 import type { AreaId, Diff, Lesson, Task, Trap } from '../core/types';
-import { addDays, dayKey, diffDays } from '../lib/date';
+import { addDays, dayKey, diffDays, weekStart } from '../lib/date';
 import * as db from '../lib/db';
 import { newSeed } from '../lib/rng';
 import { path } from '../lib/router';
 import { applySettings } from './settings';
 
-export type Celebration = { k: 'level'; level: number } | { k: 'trophy'; t: Trophy } | { k: 'streak'; n: number } | { k: 'goal' } | { k: 'find'; find: Find } | { k: 'grow'; step: number } | { k: 'welt'; area: AreaId } | { k: 'figur'; area: AreaId } | { k: 'karte'; id: string };
+export type Celebration = { k: 'level'; level: number } | { k: 'trophy'; t: Trophy } | { k: 'streak'; n: number } | { k: 'goal' } | { k: 'find'; find: Find } | { k: 'grow'; step: number } | { k: 'welt'; area: AreaId } | { k: 'figur'; area: AreaId } | { k: 'karte'; id: string } | { k: 'moebel'; id: string };
 interface State { ready: boolean; error?: string; p: Profile; days: Map<string, Day>; review: Map<string, ReviewItem>; exams: Exam[]; attempts: Attempt[]; party: Celebration[]; hold: boolean }
 const S: State = { ready: false, p: emptyProfile(dayKey()), days: new Map(), review: new Map(), exams: [], attempts: [], party: [], hold: false };
 const subs = new Set<() => void>();
@@ -55,6 +56,7 @@ export async function load() {
   // Schon Verdientes liegt beim ersten Start still im Album
   if (!S.p.rec.album) { const rec: Record<string, number> = { ...S.p.rec, album: 1 }; for (const k of neueKarten(S.p)) rec[`karte:${k.id}`] = Date.now(); S.p = { ...S.p, rec };
     for (const key of [...placed(S.p).map(d => d.id), ...guests(S.p).map(a => `boss-${a}`), ...gaeste(S.p).map(k => `karte-${k.id}`)]) rec[`aq:${key}`] = 1; S.p = { ...S.p, rec }; }
+  zuhause();
   checkStreak(); S.ready = true; applySettings(S.p.theme); emit();
 }
 
@@ -98,9 +100,15 @@ function gain(xp: number, pearls = 0) {
 function trophies() {
   const g = growStep(S.p, today()); if (g > lotteStep(S.p)) { S.p = { ...S.p, rec: { ...S.p.rec, lotte: g } }; S.party.push({ k: 'grow', step: g }); }
   for (const k of neueKarten(S.p)) { S.p = { ...S.p, rec: { ...S.p.rec, [`karte:${k.id}`]: Date.now() } }; S.party.push({ k: 'karte', id: k.id }); }
+  for (const s of besitz(S.p)) if (!S.p.rec[`hs:${s.id}`]) { S.p = { ...S.p, rec: { ...S.p.rec, [`hs:${s.id}`]: 1 } }; S.party.push({ k: 'moebel', id: s.id }); }
   for (const t of newTrophies(S.p, today())) { S.p = { ...S.p, trophies: { ...S.p.trophies, [t.id]: today() }, pearls: S.p.pearls + PEARLS.trophy * t.tier }; S.party.push({ k: 'trophy', t }); }
 }
 const BIG = new Set(['level', 'streak', 'find', 'grow', 'welt', 'figur']);
+/** Öffnet die älteste wartende Schatztruhe. Liefert den Inhalt oder null, wenn keine wartet. */
+export function oeffneTruhe() {
+  const m = truhen(S.p, S.days, today())[0]; if (!m) return null; const i = inhalt(S.p);
+  S.p = { ...S.p, pearls: S.p.pearls + i.perlen, earned: S.p.earned + i.perlen, rec: { ...S.p.rec, 'truhe:n': geoeffnet(S.p) + 1, [`truhe:${dayNum(m)}`]: 1, ...(i.stueck ? { [`hs:${i.stueck.id}`]: 1 } : {}) } }; trophies(); save([pOp()]); emit(); return i;
+}
 /** Große Feiern zuerst – sie gehören zum Ergebnis. Hinweise am Rand folgen danach. */
 export const nextParty = (): Celebration | undefined => S.party.find(c => BIG.has(c.k)) ?? S.party[0];
 /** Neue Karten, die eine offene Muschel selbst zeigt */
@@ -283,6 +291,8 @@ export function finishExam(e: Exam): Exam {
 }
 
 /* ── Profil ── */
+/** Merkt sich, dass du ein Gefühl an Lotte gesehen hast */
+export function gefuehlGesehen(id: string) { if (!S.p.onboarded || S.p.rec[`gef:${id}`]) return; S.p = { ...S.p, rec: { ...S.p.rec, [`gef:${id}`]: 1 } }; save([pOp()]); }
 export function patch(c: Partial<Profile>) { S.p = { ...S.p, ...c }; trophies(); save([pOp()]); emit(); }
 /** Stern setzen oder entfernen */
 /** Aussagen aus „Wahr oder falsch“, Auffrischen und Abendfrage: gewusst zählt hoch, nicht gewusst beginnt von vorn */
@@ -314,4 +324,6 @@ export function feed(): boolean {
   S.p = { ...S.p, tank: { ...S.p.tank, fed: today(), meals: S.p.tank.meals + 1 } }; gain(0, MEAL_PEARLS); trophies(); save([pOp(), dOp(today())]); emit(); return true;
 }
 export function wear(id: string) { const [k, v] = id.split(':'); if (k === 'theme') { patch({ theme: v }); applySettings(v); } else patch({ avatar: { ...S.p.avatar, [k]: v } }); }
-export async function reset() { await chain; await db.clearAll(); S.p = emptyProfile(today()); S.days = new Map(); S.review = new Map(); S.exams = []; S.attempts = []; S.party = []; applySettings('standard'); await db.write([pOp()]); emit(); }
+/** Lottes Zuhause: Was schon erlernt ist, steht beim ersten Besuch bereit. Truhen zählen ab der letzten Woche. */
+function zuhause() { if (S.p.rec['truhe:ab']) return; const rec: Record<string, number> = { ...S.p.rec, 'truhe:ab': dayNum(addDays(weekStart(today()), -7)) }; for (const s of besitz(S.p)) rec[`hs:${s.id}`] = 1; S.p = { ...S.p, rec }; }
+export async function reset() { await chain; await db.clearAll(); S.p = emptyProfile(today()); zuhause(); S.days = new Map(); S.review = new Map(); S.exams = []; S.attempts = []; S.party = []; applySettings('standard'); await db.write([pOp()]); emit(); }

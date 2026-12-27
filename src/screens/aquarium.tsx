@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { BossArt } from '../components/bosses';
 import { DekoArt } from '../components/deko';
+import { Wasserlinie } from '../components/himmel';
 import { Icon, Pearl } from '../components/icons';
 import { Lotte } from '../components/lotte';
 import { inline } from '../components/rich';
@@ -41,10 +42,10 @@ export function Tank({ edit, onTap, meal = 0, mini }: { edit?: boolean; onTap?: 
   const up = (t: Thing) => { if (from.current && drag?.key === t.key) { moveDeko(t.key, drag.at); play('tap'); } from.current = null; setDrag(null); };
   const keys = (e: KeyboardEvent, t: Thing) => { const d = ({ ArrowLeft: [-3, 0], ArrowRight: [3, 0], ArrowUp: [0, -3], ArrowDown: [0, 3] } as Record<string, [number, number]>)[e.key]; if (!edit || !d) return; e.preventDefault(); const a = at(t); moveDeko(t.key, clampAt(t.zone, a[0] + d[0], a[1] + d[1])); };
   return <div class={`tank s${st} ${edit ? 'edit' : ''} ${mini ? 'mini-t' : ''}`} ref={ref} style={{ height: px(H), '--air': px(air) } as Record<string, string>}>
-    <Scene st={st} rays={lit('strahlen')} glow={lit('funkeln')} />{!mini && <Bubbles n={8} />}
+    <Scene st={st} mini={mini} rays={lit('strahlen')} glow={lit('funkeln')} />{!mini && <Bubbles n={8} />}
     {things.map((t, i) => { const [x, y] = at(t), near = t.zone === 'floor' ? .78 + (y - 74) / 24 * .34 : 1, s = Math.round(t.size * k * near), Tag = mini ? 'span' : 'button';
-      return <Tag key={t.key} data-neu={rein(t.key) || undefined} {...(mini ? {} : { type: 'button' as const, 'aria-label': edit ? `${t.name} verschieben` : t.name, onClick: () => { if (!edit) onTap?.(t.key); }, onPointerDown: (e: PointerEvent) => down(e, t), onPointerMove: (e: PointerEvent) => move(e, t), onPointerUp: () => up(t), onPointerCancel: () => { from.current = null; setDrag(null); }, onKeyDown: (e: KeyboardEvent) => keys(e, t) })} data-thing={t.key} class={`thing z-${t.zone} ${t.key === 'lotte' ? 'is-l' : ''} ${drag?.key === t.key ? 'drag' : ''}`} style={{ left: `${x}%`, top: t.zone === 'top' ? px(air) : `${y}%`, zIndex: t.key === 'lotte' ? 85 : t.zone === 'floor' ? Math.round(y) : 40, animationDelay: `${-i * 1.3}s` }}>
-        <span class="drift" style={{ animationDelay: `${-i * 1.7}s` }}>{t.key === 'lotte' ? <Lotte size={s} morph={p.avatar.morph} item={p.avatar.item} mood={meal ? 'wow' : 'happy'} still={mini} /> : t.boss ? <BossArt area={t.boss} mood="calm" t={t.boss === 'quanti' ? .3 : 1} size={s} still={mini} patches={Array(10).fill(true)} /> : <DekoArt id={t.key} size={s} />}</span></Tag>; })}
+      return <Tag key={t.key} data-neu={rein(t.key) || undefined} {...(mini ? {} : { type: 'button' as const, 'aria-label': edit ? `${t.name} verschieben` : t.name, onClick: () => { if (!edit) onTap?.(t.key); }, onPointerDown: (e: PointerEvent) => down(e, t), onPointerMove: (e: PointerEvent) => move(e, t), onPointerUp: () => up(t), onPointerCancel: () => { from.current = null; setDrag(null); }, onKeyDown: (e: KeyboardEvent) => keys(e, t) })} data-thing={t.key} class={`thing z-${t.zone} ${t.key === 'lotte' ? 'is-l' : ''} ${drag?.key === t.key ? 'drag' : ''}`} style={{ left: `${x}%`, top: t.zone === 'top' ? px(air) : t.zone === 'swim' ? `max(${y}%, ${Math.round(air + s * .4)}px)` : `${y}%`, zIndex: t.key === 'lotte' ? 85 : t.zone === 'floor' ? Math.round(y) : 40, animationDelay: `${-i * 1.3}s` }}>
+        <span class="drift" style={{ animationDelay: `${-i * 1.7}s` }}>{t.key === 'lotte' ? <Lotte size={s} morph={p.avatar.morph} item={p.avatar.item} mood={meal ? 'satt' : canFeed() ? 'hungrig' : 'happy'} still={mini} /> : t.boss ? <BossArt area={t.boss} mood="calm" t={t.boss === 'quanti' ? .3 : 1} size={s} still={mini} patches={Array(10).fill(true)} /> : <DekoArt id={t.key} size={s} />}</span></Tag>; })}
     {tiere.map((g, i) => <span key={g.id} class={`gast ${/qualle|unsterblich/.test(g.id) ? 'schwebt' : ''} ${rein(`karte-${g.id}`)}`} aria-hidden="true" style={{ top: `${12 + (i * 23) % 62}%`, left: `${8 + (i * 31) % 70}%`, animationDuration: `${24 + i * 5}s`, animationDelay: `${-i * 7}s` }}><span class={LINKS.includes(g.id) ? 'g-um' : OBEN.includes(g.id) ? 'g-dreh' : ''}><Tier id={g.id} w={Math.round((g.s === 3 ? 58 : 38) * k)} /></span></span>)}
     {meal > 0 && <div class="pellets" key={meal} aria-hidden="true">{Array.from({ length: 9 }, (_, i) => <i key={i} style={{ left: `${36 + (i * 37) % 30}%`, animationDelay: `${(i * 53 % 60) / 100}s` }} />)}</div>}
   </div>;
@@ -56,8 +57,8 @@ export function Growth() {
     <p>{GROW[at].text}</p>{nx ? <><Bar v={nx.v / nx.need} label="Weg zur nächsten Entwicklungsstufe" /><p class="mut">{at === 0 ? 'Bestehe deine erste Lektion, dann schlüpft sie.' : `Sicheres Können: ${fmt(Math.round(nx.v * 1000) / 10)} % vom Prüfungsstoff. Ab ${fmt(nx.need * 100)} % wächst sie weiter.`}</p></> : <p class="mut">Größer wird sie nicht mehr. Halte dein Können frisch, dann bleibt sie munter.</p>}</section>;
 }
 /** Hintergrund, der mit jeder Ausbaustufe reicher wird */
-function Scene({ st, rays, glow }: { st: number; rays: boolean; glow: boolean }) {
-  return <><svg class="t-wave" viewBox="0 0 600 24" preserveAspectRatio="none" aria-hidden="true"><path d="M0 14q37-14 75 0t75 0 75 0 75 0 75 0 75 0 75 0 75 0V24H0Z" /></svg>
+function Scene({ st, rays, glow, mini }: { st: number; rays: boolean; glow: boolean; mini?: boolean }) {
+  return <>{mini ? <svg class="t-wave" viewBox="0 0 600 24" preserveAspectRatio="none" aria-hidden="true"><path d="M0 14q37-14 75 0t75 0 75 0 75 0 75 0 75 0 75 0 75 0V24H0Z" /></svg> : <Wasserlinie cls="t-wasser" hoch={64} mitte={28} />}
     <svg class="t-back" viewBox="0 0 360 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       {st >= 3 && <path d="M0 150V84c20-22 44-30 66-12s34 4 54-14 44-14 62 6 40 18 58 0 42-26 62-10 38 20 58 6v90Z" fill="#0c3a55" opacity=".32" />}
       {st >= 1 && <g fill="none" stroke="#0f5a55" stroke-width="7" stroke-linecap="round" opacity=".45"><path d="M22 146c-8-26 8-40-2-70M38 146c6-22-6-34 2-56M322 146c-8-24 6-38-2-64M340 146c6-24-8-34 2-58" />{st >= 2 && <path d="M96 146c-6-20 6-30 0-50M110 146c5-26-7-36 2-62M246 146c-7-24 7-34-1-58M262 146c5-18-5-28 2-46" />}</g>}

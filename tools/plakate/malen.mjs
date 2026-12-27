@@ -1,0 +1,8 @@
+// Malt die Plakate und legt sie nach src/plakate. Aufruf: node tools/plakate/malen.mjs [name …]  Umgebung: ROH=1 ohne Pinsel, ZIEL=<ordner>, BREITE=720
+import { mkdirSync, writeFileSync } from 'node:fs'; import { createRequire } from 'node:module'; import { createServer } from 'vite';
+const { chromium } = createRequire(import.meta.url)('playwright'), ziel = process.env.ZIEL ?? 'src/plakate', roh = !!process.env.ROH, w = +(process.env.BREITE ?? 720), port = +(process.env.PORT ?? 5230);
+const v = await createServer({ configFile: 'vite.config.ts', server: { port, hmr: false, ws: false, watch: null }, logLevel: 'error' }); await v.listen(); mkdirSync(ziel, { recursive: true });
+const b = await chromium.launch(), neu = async () => { const p = await b.newPage(); p.on('pageerror', e => console.log('FEHLER', e.message.slice(0, 500))); await p.goto(`http://localhost:${port}/tools/plakate/index.html`); await p.waitForFunction(() => window.bereit, null, { timeout: 30000 }); return p; };
+const erste = await neu(), alle = await erste.evaluate(() => window.namen), liste = process.argv.length > 2 ? process.argv.slice(2) : alle, seiten = [erste, ...await Promise.all(Array.from({ length: Math.min(3, liste.length) - 1 }, neu))];
+await Promise.all(seiten.map(async p => { for (let id; (id = liste.shift());) try { const t = Date.now(), d = await p.evaluate(([i, o]) => window.plakat(i, o), [id, { roh, w, q: +(process.env.GUETE ?? .8) }]), f = Buffer.from(d.split(',')[1], 'base64'); writeFileSync(`${ziel}/${id}.webp`, f); console.log(id, `${Math.round(f.length / 1024)} KB`, `${((Date.now() - t) / 1000).toFixed(1)} s`); } catch (e) { console.log(id, 'FEHLER', String(e).slice(0, 400)); } }));
+await b.close(); await v.close();

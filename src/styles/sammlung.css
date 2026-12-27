@@ -1,13 +1,13 @@
 /* Sammlung: Pokale, Vitrine, Album */
-.kb{display:flex;flex-direction:column;width:100%;overflow:hidden;border-radius:var(--r2);background:var(--card);box-shadow:0 0 0 1px var(--line);text-align:center}
-.kb-b{display:grid;place-items:center;aspect-ratio:4/3;background:linear-gradient(#bfe9ee,#4aa3ad)}.kb.r2 .kb-b{background:linear-gradient(#8f86d8,#2c2566)}.kb.r3 .kb-b{background:linear-gradient(#ffe9a3,#e29a12)}
-.kb-b .tier{width:88%;height:auto}.kb b{padding:8px 6px 0;font-family:var(--hd);font-weight:650;font-size:.95rem;line-height:1.2;hyphens:auto}.kb small{padding:2px 6px 10px;color:var(--ink2)}
-.kb.zu .kb-b .tier{filter:brightness(0);opacity:.24}
+.kbild{display:flex;flex-direction:column;width:100%;overflow:hidden;border-radius:var(--r2);background:var(--card);box-shadow:0 0 0 1px var(--line);text-align:center}
+.kbild-b{display:grid;place-items:center;aspect-ratio:4/3;background:linear-gradient(#bfe9ee,#4aa3ad)}.kbild.r2 .kbild-b{background:linear-gradient(#8f86d8,#2c2566)}.kbild.r3 .kbild-b{background:linear-gradient(#ffe9a3,#e29a12)}
+.kbild-b .tier{width:88%;height:auto}.kbild b{padding:8px 6px 0;font-family:var(--hd);font-weight:650;font-size:.95rem;line-height:1.2;hyphens:auto}.kbild small{padding:2px 6px 10px;color:var(--ink2)}
+.kbild.zu .kbild-b .tier{filter:brightness(0);opacity:.24}
 .album{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin:0;padding:0;list-style:none}
 .album li{display:flex}.album button{display:flex;flex-direction:column;gap:8px;width:100%;padding:0;text-align:center}.album .bar{height:6px;margin:0 12px;flex:none}
-.kd{display:grid;justify-items:center;gap:8px;text-align:center}.kd .kb{max-width:260px}.kd i{color:var(--ink2)}.kd p{margin:0}
+.kd{display:grid;justify-items:center;gap:8px;text-align:center}.kd .kbild{max-width:260px}.kd i{color:var(--ink2)}.kd p{margin:0}
 /* Karten, die aus der Muschel kommen */
-.neuk{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:12px 0 0;padding:0;list-style:none}.neuk li{width:112px}.neuk .kb{color:var(--ink);animation:karte .7s var(--spring) both;animation-delay:inherit}.neuk li:nth-child(2) .kb{animation-delay:.18s}.neuk li:nth-child(3) .kb{animation-delay:.36s}
+.neuk{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:12px 0 0;padding:0;list-style:none}.neuk li{width:112px}.neuk .kbild{color:var(--ink);animation:karte .7s var(--spring) both;animation-delay:inherit}.neuk li:nth-child(2) .kbild{animation-delay:.18s}.neuk li:nth-child(3) .kbild{animation-delay:.36s}
 @keyframes karte{from{transform:translateY(-40px) rotateY(160deg) scale(.4);opacity:0}}
 .toast .tier{flex:none;border-radius:var(--r1);background:linear-gradient(#bfe9ee,#4aa3ad)}
 .neuk-h{margin:14px 0 0;font-family:var(--hd);font-weight:650}
@@ -59,14 +59,6 @@
 .qu1 .qu-s{fill:#e7a9ff;stroke:#f5d8ff}.qu1 .qu-h{fill:#e7a9ff}.qu1 .qu-f{stroke:#e7a9ff}
 @keyframes qualle{0%,100%{translate:0 8px;scale:1 1}50%{translate:6px -14px;scale:.94 1.06}}
 /* Tageszeit über dem Wasser */
-.air{position:relative;isolation:isolate}.himmel{position:absolute;z-index:-1;pointer-events:none;right:26px;bottom:8px;width:40px;height:40px;border-radius:50%}
-[data-tz=morgen] .air{background:linear-gradient(transparent 30%,#ffd9b8)}[data-tz=morgen] .himmel{background:radial-gradient(circle at 50% 60%,#fff3d0,#ffc56b 60%,#ffa45c);box-shadow:0 0 34px 10px #ffc56b80;bottom:-12px}
-[data-tz=tag] .himmel{background:radial-gradient(circle,#fff8d6,#ffd84d);box-shadow:0 0 30px 8px #ffe27a80;bottom:auto;top:66px}
-[data-tz=abend] .air{background:linear-gradient(transparent 20%,#f8cfd8 62%,#ffbf94)}[data-tz=abend] .himmel{background:radial-gradient(circle,#ffd59a,#ff7a59);box-shadow:0 0 34px 10px #ff9a6b73;bottom:-14px}
-[data-tz=nacht] .air{background:linear-gradient(transparent 20%,#cdd5f0)}[data-tz=nacht] .himmel{width:30px;height:30px;box-shadow:inset -9px 5px 0 0 #8d98c8;bottom:auto;top:66px}
-:root[data-mode=dark] [data-tz=morgen] .air{background:linear-gradient(transparent 20%,#4a2b33)}:root[data-mode=dark] [data-tz=abend] .air{background:linear-gradient(transparent 20%,#46233a)}:root[data-mode=dark] [data-tz=nacht] .air,:root[data-mode=dark] [data-tz=tag] .air{background:none}
-:root[data-mode=dark] [data-tz=nacht] .himmel{box-shadow:inset -9px 5px 0 0 #e8ecff,0 0 20px 2px #aab6ff40}:root[data-mode=dark] :is([data-tz=morgen],[data-tz=abend],[data-tz=tag]) .himmel{opacity:.75}
-.home.eve .himmel{display:none}
 /* Wasser-Berührung und Tauchen */
 .wring{position:fixed;z-index:15;width:150px;height:150px;margin:-75px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 14px #9beeff66,inset 0 0 14px #9beeff66;opacity:0;pointer-events:none}
 :root:not([data-mode=dark]) .wring{border-color:#fff;box-shadow:0 0 0 1px #0d5c6b40,inset 0 0 0 1px #0d5c6b40}

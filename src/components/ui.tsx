@@ -1,4 +1,4 @@
-import type { ComponentChildren } from 'preact';
+import type { ComponentChildren, RefObject } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { reduced } from '../state/settings';
 import { play } from '../lib/sound';
@@ -40,6 +40,11 @@ export function Count({ to, from = 0, pre = '', suf = '' }: { to: number; from?:
   return <span ref={ref} class="cnt">{pre}{v.toLocaleString('de-DE')}{suf}</span>;
 }
 /** Blatt von unten; lässt sich auf dem Telefon nach unten wegziehen */
+/** Fokus festhalten, Escape schließt, der Hintergrund rollt nicht. Vor dem ersten Bild, damit Escape vom ersten Moment an wirkt. */
+export function useDialog(ref: RefObject<HTMLDivElement>, onClose: () => void, tasten: Record<string, () => void> = {}) {
+  const jetzt = useRef({ onClose, tasten }); jetzt.current = { onClose, tasten };
+  useLayoutEffect(() => { const old = document.activeElement as HTMLElement | null; ref.current?.focus(); const k = (e: KeyboardEvent) => { if (e.key === 'Escape') jetzt.current.onClose(); jetzt.current.tasten[e.key]?.(); if (e.key === 'Tab') { const f = [...ref.current!.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input,select')]; if (!f.length) return; const a = document.activeElement; if (e.shiftKey && (a === f[0] || a === ref.current)) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && a === f[f.length - 1]) { e.preventDefault(); f[0].focus(); } } }; addEventListener('keydown', k); document.body.classList.add('locked'); return () => { removeEventListener('keydown', k); document.body.classList.remove('locked'); old?.focus?.(); }; }, []);
+}
 export function Sheet({ children, onClose, label }: { children: ComponentChildren; onClose: () => void; label: string }) {
   const ref = useRef<HTMLDivElement>(null), close = useRef(onClose); close.current = onClose;
   useEffect(() => {
@@ -50,8 +55,7 @@ export function Sheet({ children, onClose, label }: { children: ComponentChildre
     el.addEventListener('touchstart', start, { passive: true }); el.addEventListener('touchmove', move, { passive: false }); el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
     return () => { el.removeEventListener('touchstart', start); el.removeEventListener('touchmove', move); el.removeEventListener('touchend', end); el.removeEventListener('touchcancel', end); };
   }, []);
-  // Vor dem ersten Bild, damit Escape vom ersten Moment an wirkt
-  useLayoutEffect(() => { const old = document.activeElement as HTMLElement | null; ref.current?.focus(); const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); if (e.key === 'Tab') { const f = [...ref.current!.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input,select')]; if (!f.length) return; const a = document.activeElement; if (e.shiftKey && (a === f[0] || a === ref.current)) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && a === f[f.length - 1]) { e.preventDefault(); f[0].focus(); } } }; addEventListener('keydown', k); document.body.classList.add('locked'); return () => { removeEventListener('keydown', k); document.body.classList.remove('locked'); old?.focus?.(); }; }, []);
+  useDialog(ref as RefObject<HTMLDivElement>, onClose);
   return <div class="sheet-bg" onClick={e => { if (e.target === e.currentTarget) onClose(); }}><div class="sheet" role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} ref={ref}><div class="grab" />{children}</div></div>;
 }
 export function Seg<T extends string | number>({ opts, v, set, label }: { opts: [T, ComponentChildren][]; v: T; set: (v: T) => void; label: string }) {

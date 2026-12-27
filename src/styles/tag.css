@@ -34,5 +34,5 @@
 .fallw{display:grid;margin-top:8px}.fallw button{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 4px;text-align:left;border-bottom:1px solid var(--line)}.fallw span{flex:1;min-width:0}.fallw b,.fallw small{display:block}.fallw b{font-family:var(--hd);font-size:1.08rem;font-weight:640}.fallw .on b,.fallw .on svg{color:var(--brand-t)}
 /* Abend: dunkleres Wasser, ruhigere Bilder */
 :root[data-abend=an][data-mode=dark]{--bg:#041318}:root[data-abend=an] :is(.rays,.home .bubbles,.sc .fish){display:none}:root[data-abend=an] .sc *{animation-play-state:paused!important}
-.home.eve [data-w]{--w1:#1f5f72;--w2:#114250;--w3:#0a2c38;--w4:#051b24;--wa:#a84a63;--wb:#c98a94}.home.eve .sea{color:#eef8f8}.home.eve .sea :is(.kw,.kb){opacity:.7}
-.moon{position:absolute;top:34px;right:30px;width:52px;height:52px;border-radius:50%;background:#fbf0cf;box-shadow:0 0 0 11px #fbf0cf1f,0 0 0 24px #fbf0cf12}@media(min-width:960px){.moon{top:54px;right:64px;width:72px;height:72px}}
+.home:is(.eve,.nachts) [data-w],.home:is(.eve,.nachts)>[data-w]{--w1:#1f5f72;--w2:#114250;--w3:#0a2c38;--w4:#051b24;--wa:#a84a63;--wb:#c98a94}.home:is(.eve,.nachts) .sea{color:#eef8f8}.home:is(.eve,.nachts) .sea :is(.kw,.kb){opacity:.7}
+

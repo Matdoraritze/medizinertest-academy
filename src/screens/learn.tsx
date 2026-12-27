@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icon, Pearl } from '../components/icons';
+import { Titelbild } from '../components/plakat';
 import { Kopf, Weiter } from '../components/kopf';
 import { Lotte } from '../components/lotte';
 import { Stars } from '../components/result';
 import { Bar, Btn, Bubbles, Head, Sheet, useWidth } from '../components/ui';
-import { Fish, Port, Rays, Scene, Waterline } from '../components/world';
+import { Fish, Port, Rays, Scene } from '../components/world';
 import { lessonsOf } from '../content';
 import { BossArt } from '../components/bosses';
 import { albSterne } from '../core/alb';
@@ -54,7 +55,7 @@ function Ledge({ y, right, z }: { y: number; right: boolean; z: number }) {
 }
 /** Lernpfad als Tauchgang: Über Wasser hell, mit jeder Lektion tiefer und dunkler. Geschafftes reiht sich zur Perlenkette. */
 export function AreaPath({ id }: { id: AreaId }) {
-  const { p } = useStore(), a = AREA[id], ls = lessonsOf(id), cur = nextLesson(p, id)?.i ?? -1, [open, set] = useState<number | null>(null), [ref, W] = useWidth(360), at = useRef<HTMLButtonElement>(null);
+  const { p } = useStore(), ls = lessonsOf(id), cur = nextLesson(p, id)?.i ?? -1, [open, set] = useState<number | null>(null), [ref, W] = useWidth(360), at = useRef<HTMLButtonElement>(null);
   // Eine frisch geschaffte Lektion fädelt ihre Perle sichtbar auf
   const [neu] = useState(() => (feierStufe() >= 2 ? (p.rec[`perle:${id}`] ?? 0) - 1 : -1)), [da, setDa] = useState(neu < 0), perle = useRef<HTMLSpanElement>(null), ziel = neu >= 0 ? neu : cur;
   // Erst die Seite, dann abtauchen bis zur aktuellen Lektion
@@ -76,8 +77,8 @@ export function AreaPath({ id }: { id: AreaId }) {
   }, []);
   return (
     <div class="dive" data-w={id}>
-      <div class="dive-top"><a class="round" href={a.exam ? '#/lernen' : '#/klassik'} aria-label="Zurück zu allen Bereichen"><Icon n="left" s={22} /></a><div><h1>{a.name}</h1><p>{a.official}</p></div>{id === 'natwi' ? <a class="round" href="#/themen" aria-label="Themenkarte"><Icon n="map" s={22} /></a> : null}</div>
-      <div class="water" ref={ref} style={{ height: `${H}px` }}><Waterline /><Rays /><Bubbles n={7} />
+      <Titelbild id={id} />
+      <div class="water" ref={ref} style={{ height: `${H}px` }}><Rays /><Bubbles n={7} />
         <div class="ledges" aria-hidden="true">{ls.map((_, i) => i > 0 && i < n - 1 && i % 2 === 1 && <Ledge key={i} y={Y(i) - 40} right={X(i) < W / 2 ? W > 560 : W <= 560} z={z(i)} />)}</div>
         <div class="shoal" style={{ top: `${H * .3}px` }} aria-hidden="true"><svg viewBox="-30 -30 160 80">{[[0, 0, 1], [38, -14, .8], [44, 16, .9], [82, 2, .7], [92, -20, .6]].map(([x, y, s], i) => <Fish key={i} x={x} y={y} s={s} c="fsh" />)}</svg></div>
         <div class="shoal b" style={{ top: `${H * .58}px` }} aria-hidden="true"><svg viewBox="-30 -30 160 80">{[[0, 0, 1.2], [46, 14, .9], [70, -12, .8]].map(([x, y, s], i) => <Fish key={i} x={x} y={y} s={s} c="fsh" />)}</svg></div>

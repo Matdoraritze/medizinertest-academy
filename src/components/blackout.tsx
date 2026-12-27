@@ -1,10 +1,14 @@
+import { BossRaum, useBoss, type Akt } from './boss3d';
+import { kann3d } from './buehne';
 /** Blackout, der Tiefsee-Angler: riesig, solange es dunkel ist. Zeichenfläche wie die anderen Bosse, 360 × 300. */
 export type BlackMood = 'idle' | 'hit' | 'attack' | 'beaten';
 const UP = 'M70 150C74 128 84 106 100 90 128 60 168 42 214 44 292 46 344 98 344 164 344 226 300 266 236 272 214 274 196 268 186 254 196 232 200 212 196 196 184 172 136 156 70 150Z';
 const LOW = 'M196 196C200 214 198 236 186 254 176 266 150 272 122 266 92 260 66 244 54 224 48 212 56 206 66 210 96 222 150 224 196 196Z';
 const fang = (x: number, y: number, w: number, h: number, l = 0) => `M${x - w / 2} ${y}Q${x - w * .1 + l * .4} ${y + h * .6} ${x + l} ${y + h}Q${x + w * .3 + l * .3} ${y + h * .5} ${x + w / 2} ${y}Z`;
 const TOP = [[82, 151, 9, 34, -3], [99, 153, 10, 50, -4], [117, 156, 11, 40, -2], [135, 161, 10, 52, 0], [152, 167, 10, 34, 2], [168, 174, 9, 30, 3]], BOT = [[68, 212, 9, -36, 4], [86, 219, 11, -54, 4], [106, 223, 10, -36, 2], [126, 224, 11, -46, 0], [146, 221, 10, -32, -2], [164, 215, 9, -24, -3]];
-export function BlackoutArt({ mood = 'idle', lit = .3, size = 360, still, name }: { mood?: BlackMood; /** Wie viel Licht auf ihn fällt, 0–1 */ lit?: number; size?: number; still?: boolean; name?: string }) {
+interface BKP { mood?: BlackMood; /** Wie viel Licht auf ihn fällt, 0–1 */ lit?: number; size?: number; still?: boolean; name?: string }
+export function BlackoutArt({ akt, verz, flach, ...p }: BKP & { akt?: Akt; verz?: number; flach?: boolean }) { const da = useBoss('blackout'); return da && !flach && kann3d() ? <BossRaum area="blackout" t={0} {...p} mood={p.mood ?? 'idle'} size={p.size ?? 360} name={p.name ?? 'Blackout, ein riesiger Tiefsee-Angler'} akt={akt} verz={verz} /> : <BlackoutBild {...p} />; }
+export function BlackoutBild({ mood = 'idle', lit = .3, size = 360, still, name }: BKP) {
   return <svg class={`boss-art b-blackout bm-${mood} ${still ? 'still' : ''}`} style={{ '--lit': `${Math.round(lit * 100)}%` } as Record<string, string>} width={size} height={Math.round(size * .833)} viewBox="0 0 360 300" role="img" aria-label={name ?? 'Blackout, ein riesiger Tiefsee-Angler'}>
     <defs><radialGradient id="bk-lure"><stop offset="0" stop-color="#eafff6" /><stop offset=".22" stop-color="#8ff5dc" stop-opacity=".9" /><stop offset="1" stop-color="#3fd6c0" stop-opacity="0" /></radialGradient></defs>
     <g class="bb">

@@ -12,7 +12,9 @@ import { reduced } from '../state/settings';
 import { hold, record } from '../state/store';
 import { Impact } from './arena';
 import { BlackoutArt, BlackoutTiny, type BlackMood } from './blackout';
+import { bossDa } from './boss3d';
 import { BossArt } from './bosses';
+import { kann3d } from './buehne';
 import { AreaIcon, Icon } from './icons';
 import { Clock } from './memo';
 import { Me, Memo, Quit, type Outcome, type Res } from './player';
@@ -84,6 +86,6 @@ export function FinaleRun({ F, help, onDone, onExit }: { F: Finale; help: AreaId
 }
 /** Bühne: Blackout füllt den Bildschirm, Lotte steht klein davor. */
 function Theatre({ mood, lit, act }: { mood: BlackMood; lit: number; act?: 'in' | 'hit' | 'atk' | 'loom' }) {
-  const quick = reduced(), [on, setOn] = useState(quick || act !== 'hit'); useEffect(() => { if (on) return; const id = setTimeout(() => setOn(true), 420); return () => clearTimeout(id); }, []);
-  return <div class={`stageb ${mood} ${act ? `act-${act}` : ''}`}><div class="cam"><div class="bossbox"><BlackoutArt mood={on ? mood : 'idle'} lit={lit} />{!quick && act === 'hit' && <><span class="shot" aria-hidden="true"><b /></span><Impact /></>}<div class="b-lotte"><Me mood={act === 'hit' ? (on ? 'wow' : 'focus') : act === 'atk' || act === 'loom' ? 'sad' : 'focus'} size={96} fight /></div></div></div>{!quick && act === 'atk' && <svg class="f-iris" viewBox="-200 -400 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle r="900" fill="none" stroke="#010307" stroke-width="1500" /></svg>}</div>;
+  const quick = reduced(), [raum] = useState(() => kann3d() && bossDa('blackout')), [on, setOn] = useState(quick || act !== 'hit'); useEffect(() => { if (on) return; const id = setTimeout(() => setOn(true), 420); return () => clearTimeout(id); }, []);
+  return <div class={`stageb ${mood} ${act ? `act-${act}` : ''}`}><div class="cam"><div class="bossbox"><BlackoutArt mood={on ? mood : 'idle'} lit={lit} akt={act} flach={!raum} verz={act === 'in' ? 3.8 : 0} />{!quick && act === 'hit' && <><span class="shot" aria-hidden="true"><b /></span><Impact /></>}<div class="b-lotte"><Me mood={act === 'hit' ? (on ? 'staunend' : 'kaempferisch') : act === 'atk' || act === 'loom' ? 'erschrocken' : 'kaempferisch'} size={96} fight /></div></div></div>{!quick && act === 'atk' && <svg class="f-iris" viewBox="-200 -400 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle r="900" fill="none" stroke="#010307" stroke-width="1500" /></svg>}</div>;
 }

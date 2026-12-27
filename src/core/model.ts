@@ -67,4 +67,4 @@ export function upgrade(p: Partial<Profile>, day: string): Profile {
 export const lessonKey = (a: AreaId, id: string) => `${a}/${id}`;
 export const skillKey = (a: AreaId, s: string) => `${a}/${s}`;
 /** Merker in `rec`: Die Übersicht zu Version 5 wurde gesehen. */
-export const NEWS = 'neu:7';
+export const NEWS = 'neu:8';

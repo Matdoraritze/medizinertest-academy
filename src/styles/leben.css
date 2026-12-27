@@ -1,0 +1,22 @@
+/* Version 8: Lotte als Körper im Raum. Die Zeichenfläche ist größer als ihr Platz, damit Kiemen und Arme nie abgeschnitten werden. */
+.lotte.l3d{position:relative;display:block;aspect-ratio:1;max-width:100%;animation:none;pointer-events:none}.l3c{position:absolute;left:-20%;top:-20%;width:140%;height:140%;max-width:none;display:block;pointer-events:none}
+.poke .lotte.l3d,.poke.hop .lotte.l3d,.poke.loop .lotte.l3d,.poke.peek .lotte.l3d,.poke.wig .lotte.l3d{animation:none;transform:none}.poke{touch-action:pan-y;-webkit-user-select:none;user-select:none}
+/* Vor einer schweren Aufgabe schaut Lotte kurz vorbei */
+.tagline.schwer{display:flex;align-items:center;gap:12px;min-height:58px;font-weight:600;color:var(--ink2)}.tagline.schwer .lotte{flex:none}.tagline.schwer .tag{margin-left:auto}
+
+/* Himmel: Sonne, Mond und Sterne von jetzt */
+.air{position:relative;isolation:isolate;padding-bottom:clamp(20px,calc(100svh - 772px),64px)}.air.hell{--ink:#f6f9ff;--ink2:#dce5f8;--line:#ffffff3d;color:var(--ink)}
+.himmel{position:absolute;z-index:-1;inset:0 0 -14px;overflow:hidden;pointer-events:none}
+.sonne,.mond-o{position:absolute;translate:-50% 0;transform:translate(calc(var(--kx,0)*-9px),calc(var(--ky,0)*-6px))}
+.sonne{--c1:color-mix(in srgb,#ffb46b calc(var(--gold)*100%),#fff6cf);--c2:color-mix(in srgb,#ff8450 calc(var(--gold)*100%),#ffd84d);width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 42% 38%,var(--c1),var(--c2));box-shadow:0 0 0 9px color-mix(in srgb,var(--c2) 20%,transparent),0 0 46px 16px color-mix(in srgb,var(--c2) 55%,transparent)}
+:root[data-mode=dark] .sonne{opacity:.82}.mond{display:block;overflow:visible;filter:drop-shadow(0 0 13px #f6ecc87a)}.mo-d{fill:#8d9ccf;opacity:.2}.mo-h{fill:#f8efd2}.mo-k{fill:#c9b98f;opacity:.42}
+.sterne{position:absolute;inset:0;width:100%;height:100%}.sterne circle{fill:#eaf0ff}.sterne g:not(.wagen){animation:funkeln 5s ease-in-out infinite}.sterne .st1{animation-delay:-1.4s!important}.sterne .st2{animation-delay:-2.7s!important}.sterne .st3{animation-delay:-3.8s!important}@keyframes funkeln{50%{opacity:.42}}.wagen circle{fill:#fff8de}
+.schnuppe{fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-dasharray:18 90;stroke-dashoffset:18;opacity:0;animation:schnuppe 19s 5s linear infinite}@keyframes schnuppe{0%{stroke-dashoffset:18;opacity:0}.6%{opacity:.95}3.6%{stroke-dashoffset:-60;opacity:0}100%{stroke-dashoffset:-60;opacity:0}}
+.spiegel{position:absolute;z-index:0;top:12px;width:150px;height:150px;margin-left:-75px;pointer-events:none;--c2:color-mix(in srgb,#ff9a5e calc(var(--gold)*100%),#fff3c4);background:radial-gradient(50% 100% at 50% 0,color-mix(in srgb,var(--c2) 78%,transparent),transparent 72%);-webkit-mask-image:linear-gradient(#0000 6%,#000 32%);mask-image:linear-gradient(#0000 6%,#000 32%)}.spiegel.mondlicht{--c2:#dfe8ff}
+/* Wasser, das schwappt */
+.wasser-l{position:absolute;left:0;top:-22px;width:100%;pointer-events:none;-webkit-mask-image:linear-gradient(#000 74%,#0000);mask-image:linear-gradient(#000 74%,#0000)}.wasser-l .wl-b{opacity:.85}
+/* Handy kippen: jede Ebene antwortet anders */
+.kippt .sc>.hills{left:-18px;width:calc(100% + 36px);transform:translate3d(calc(var(--kx)*-9px),0,0)}.kippt .sc>.art{transform:translate3d(calc(var(--kx)*-16px),calc(var(--ky)*-4px),0)}.kippt :is(.sea,.me-sc) .sc>.art{left:-22px;width:calc(100% + 44px)}.kippt.kopf .sc>.art{right:-18px}.kippt .sc>.nah{transform:translate3d(calc(var(--kx)*-34px),calc(var(--ky)*-9px),0)}.kippt .sc>.nah.l{left:-34px}.kippt .sc>.nah.r{right:-34px}.kippt .bubbles{transform:translate3d(calc(var(--kx)*-24px),0,0)}.kippt .spiegel{transform:translateX(calc(var(--kx)*-14px))}
+@media(prefers-reduced-motion:reduce){.sterne g:not(.wagen),.schnuppe{animation:none}}:root[data-motion=less] :is(.sterne g,.schnuppe){animation:none}
+.tank:not(.mini-t){background:linear-gradient(#cfeaf3 0 calc(var(--air) + 14px),#6cc3dc calc(var(--air) + 14px),#2f86ad 46%,#17506f)}.tank.s4:not(.mini-t){background:linear-gradient(#cfeaf3 0 calc(var(--air) + 14px),#58b4d6 calc(var(--air) + 14px),#22709b 46%,#123f63)}.tank.s5:not(.mini-t){background:linear-gradient(#cfeaf3 0 calc(var(--air) + 14px),#3f9fcb calc(var(--air) + 14px),#174f80 46%,#0b2347)}
+.t-wasser{top:calc(var(--air) - 28px)}.t-wasser .wl-f,.t-wasser .wl-b{fill:#6cc3dc!important}.s4 .t-wasser :is(.wl-f,.wl-b){fill:#58b4d6!important}.s5 .t-wasser :is(.wl-f,.wl-b){fill:#3f9fcb!important}.t-wasser .wl-b{opacity:.55}

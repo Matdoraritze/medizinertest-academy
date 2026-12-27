@@ -9,6 +9,7 @@ import { clock, duration, fmt, pct } from '../lib/format';
 import { fly } from '../lib/fx';
 import { play } from '../lib/sound';
 import { feierStufe, reduced } from '../state/settings';
+import { gefuehlErgebnis } from '../core/gefuehle';
 import { Muschel, REAKTION, reaktion, Zaehlen } from './feier';
 import { hold, state, takeCards, useStore } from '../state/store';
 import { KARTE } from '../core/album';
@@ -19,6 +20,7 @@ import type { Outcome, Res } from './player';
 import { Me } from './player';
 import { inline } from './rich';
 import { Stern } from './stern';
+import { Schwarm } from './schwarm';
 import { Solution, TaskView } from './task';
 import { Bubbles, Count, Grow, Ring, Sheet } from './ui';
 import { Waterline } from './world';
@@ -57,12 +59,14 @@ function Wallet({ xp, pearls, go }: { xp: number; pearls: number; go: boolean })
   return <div class="wallet" ref={box}><span class="w-xp" aria-label={`Stufe ${levelOf(end.xp).level}`}><Ring v={l.into / l.need} size={42} w={4}><b>{l.level}</b></Ring><Count from={at} to={gotX ? end.xp : at} suf=" XP" /></span><span class="pearls w-pe" aria-label={`${fmt(end.pearls)} Perlen`}><Pearl s={20} /><Count from={Math.max(0, end.pearls - pearls)} to={gotP ? end.pearls : Math.max(0, end.pearls - pearls)} /></span></div>;
 }
 
-export function ResultView({ o, title, sub, stars, passed, need, xp, pearls, children, actions, record, hue, w = 'see', art }: { w?: WorldId; art?: ComponentChildren; o: Outcome; title: string; sub?: string; stars?: number; passed?: boolean; need?: number; xp: number; pearls?: number; children?: ComponentChildren; actions: ComponentChildren; record?: boolean; hue?: number }) {
+export function ResultView({ o, title, sub, stars, passed, need, xp, pearls, children, actions, record, hue, w = 'see', art, bereich }: { w?: WorldId; art?: ComponentChildren; o: Outcome; title: string; sub?: string; stars?: number; passed?: boolean; need?: number; xp: number; pearls?: number; children?: ComponentChildren; actions: ComponentChildren; record?: boolean; hue?: number; /** ganzer Bereich geschafft */ bereich?: boolean }) {
+  const gef = gefuehlErgebnis({ share: o.share, n: o.results.length, passed, need, record, bereich, back: o.results.some(r => r.back) });
   const an = analyseRound({ results: o.results, share: o.share, passed }), tasks = o.results.filter(r => r.task), good = passed !== false, perfect = o.share >= .999;
   // Die Muschel wartet auf den Tipp; wer ruhig feiert, sieht den Inhalt sofort
   const stufe = feierStufe(), [auf, setAuf] = useState(stufe < 2 || !(xp || pearls)), getippt = useRef(false);
   const selten = good && perfect && o.results.length >= 5, art_ = reaktion(o.share, passed), [wahl] = useState(() => Math.floor(Math.random() * 3)), R = REAKTION[art_];
   // Neue Karten liegen mit in der Muschel
+  const schwarm = stufe >= 2 && !art && o.results.length >= 3, [frei, setFrei] = useState(!schwarm);
   const S = useStore(), [karten, setKarten] = useState<string[]>([]);
   useEffect(() => { if (!auf) return; const ids = takeCards(); if (!ids.length) return; setKarten(k => [...k, ...ids]); play(`card${Math.max(...ids.map(i => KARTE[i].s))}` as 'card1'); }, [auf, S.party]);
   // Erst die Muschel, dann die großen Feiern
@@ -71,7 +75,7 @@ export function ResultView({ o, title, sub, stars, passed, need, xp, pearls, chi
   return (
     <div class={`result ${good ? 'good' : 'again'} ${selten ? 'perfekt' : ''}`} style={hue !== undefined ? { '--h': hue } as Record<string, number> : undefined}>
       <div class="res-top" data-w={w}><Wallet xp={xp} pearls={pearls ?? 0} go={auf} />
-        <div class="finale"><span class="sun" /><div class="fin-a">{art ?? <div class={`lz lz-${art_}${wahl}`}><Me mood={R.mood} size={184} /></div>}</div>{!art && stufe > 0 && <p class="lz-say" aria-hidden="true">{R.say[wahl]}</p>}{art_ === 'trost' && !art && <span class="lz-herz" aria-hidden="true">{[0, 1, 2].map(i => <i key={i} />)}</span>}{good && [0, 1].map(k => <span key={k} class={`drops ${k ? 'b' : ''}`} aria-hidden="true">{DROPS.map(([x, y], i) => <i key={i} style={{ '--x': `${k ? x * .7 : x}px`, '--y': `${k ? y * .45 : y}px`, '--d': `${i * .02}s` } as Record<string, string>} />)}</span>)}{selten && stufe > 0 && <span class="pf-gold" aria-hidden="true">{Array.from({ length: stufe === 3 ? 36 : 22 }, (_, i) => <i key={i} style={{ left: `${(i * 41 + 7) % 98}%`, animationDelay: `${.4 + (i * 37 % 150) / 100}s` }} />)}</span>}<Waterline />{stars !== undefined && good && <Stars n={stars} big />}</div>
+        <div class="finale"><span class="sun" /><div class="fin-a">{!frei ? <span class="fin-platz" /> : art ?? <div class={`lz lz-${art_}${wahl}`}><Me mood={gef} size={184} /></div>}</div>{!art && frei && stufe > 0 && <p class="lz-say" aria-hidden="true">{R.say[wahl]}</p>}{art_ === 'trost' && !art && <span class="lz-herz" aria-hidden="true">{[0, 1, 2].map(i => <i key={i} />)}</span>}{schwarm && <Schwarm text={`${Math.round(o.share * 100)} %`} satt={stufe === 3} onFrei={() => setFrei(true)} />}{good && frei && [0, 1].map(k => <span key={k} class={`drops ${k ? 'b' : ''}`} aria-hidden="true">{DROPS.map(([x, y], i) => <i key={i} style={{ '--x': `${k ? x * .7 : x}px`, '--y': `${k ? y * .45 : y}px`, '--d': `${i * .02}s` } as Record<string, string>} />)}</span>)}{selten && stufe > 0 && <span class="pf-gold" aria-hidden="true">{Array.from({ length: stufe === 3 ? 36 : 22 }, (_, i) => <i key={i} style={{ left: `${(i * 41 + 7) % 98}%`, animationDelay: `${.4 + (i * 37 % 150) / 100}s` }} />)}</span>}<Waterline />{stars !== undefined && good && frei && <Stars n={stars} big />}</div>
         <div class="res-tx">{good && <Bubbles n={14} burst />}<h1>{title}</h1>{sub && <p>{sub}</p>}{selten && <p class="tag gold">Alles richtig</p>}
         <div class="res-n"><div><Ring v={o.share} size={84} w={9}><b><Count to={Math.round(o.share * 100)} suf=" %" /></b></Ring><small>{need !== undefined ? `nötig: ${pct(need)}` : 'richtig'}</small></div>
           {auf ? <><div><b class="big r-xp">{getippt.current ? <Zaehlen to={xp} pre="+" ton /> : <Count to={xp} pre="+" />}</b><small>XP</small></div>{!!pearls && <div><b class="big r-pe"><Pearl s={24} /> {getippt.current ? <Zaehlen to={pearls} ab={12} ton /> : <Count to={pearls} />}</b><small>Perlen</small></div>}</>

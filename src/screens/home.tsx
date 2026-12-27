@@ -1,16 +1,20 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icon, Pearl } from '../components/icons';
+import { gefuehlHeute } from '../core/gefuehle';
+import { HimmelBild, Spiegel, Wasserlinie, lichtVon, useHimmel } from '../components/himmel';
 import { LiveLotte } from '../components/lotte';
 import { DayList, skipEvening, useDay } from '../components/tag';
 import { Bar, Btn, Bubbles, Ring, Sheet } from '../components/ui';
-import { Sand, Scene, Waterline } from '../components/world';
+import { Sand, Scene } from '../components/world';
 import { levelOf, nextActivities, titleOf } from '../core/engine';
 import { heutige } from '../core/aussagen';
 import { dayNum } from '../core/bilder';
 import { NEWS } from '../core/model';
+import { truhen } from '../core/hoehle';
 import { weekWaiting } from '../core/week';
 import { diffDays } from '../lib/date';
 import { fmt, plural } from '../lib/format';
+import { beiKippen } from '../lib/kippen';
 import { play } from '../lib/sound';
 import { reduced } from '../state/settings';
 import { canFeed, dayInput, dayOf, openExam, patch, today, useStore } from '../state/store';
@@ -24,11 +28,11 @@ export function TopStats() {
 }
 /** Einmalige Übersicht für alle, die schon mit einer früheren Fassung gelernt haben */
 const FRESH: [string, string, string][] = [
-  ['wind', 'Echtes Licht im Wasser', 'Die ganze App hat eine neue Tiefe. Unter „Profil“ wartet deine Tauchkarte bis zum Testtag.'],
-  ['flask', 'Ausprobieren', 'In der Bibliothek: Körperreise, Fall-Detektiv, Kurven zeichnen, Stromkreis und Erbgang.'],
-  ['film', 'Neue Filme und Modelle', 'Fünf Erklärfilme, dazu Auge, Ohr, Niere und Lunge in 3D.'],
-  ['star', 'Aufgaben merken', 'Stern antippen und später wiederholen. Mit „Wahr oder falsch“ und den letzten 20 Aufgaben im Training.'],
-  ['search', 'Suche und Fachwörter', 'Die Lupe unter „Lernen“ findet alles. Unterstrichene Fachwörter erklären sich beim Antippen.'],
+  ['heart', 'Lotte ist jetzt wirklich da', 'Dreh sie, tippe sie an, sie schaut deinem Finger nach. 30 Gefühle warten darauf, dass du sie siehst.'],
+  ['chest', 'Lottes Zuhause', 'Unter „Profil“: eine Höhle mit 24 Stücken, die du dir erlernst. Nach drei Lerntagen in einer Woche wartet eine Schatztruhe.'],
+  ['sun', 'Der Himmel von jetzt', 'Sonne und Mond stehen so, wie sie gerade wirklich stehen. Kippst du das Handy, schwappt das Wasser.'],
+  ['bolt', 'Bosse zum Fürchten', 'Jeder Boss hat ein Filmplakat und taucht in 3D aus dem Dunkeln auf.'],
+  ['star', 'Große Momente', 'Zeitlupe nach einer fehlerfreien Runde, ein Schwarm formt dein Ergebnis, und deine Perlen rollen im Glas.'],
 ];
 /** Höchstens ein Hinweis auf einmal, der wichtigste zuerst */
 function Notice({ eve, left }: { eve: boolean; left: number }) {
@@ -40,12 +44,12 @@ function Notice({ eve, left }: { eve: boolean; left: number }) {
   if (left >= 0 && left <= 14) return row('flag', left === 0 ? 'Heute ist dein Test' : left === 1 ? 'Morgen ist dein Test' : `Noch ${left} Tage: Prüfungstag vorbereiten`, 'Checkliste, Zeitplan und Antwortbogen', '/pruefungstag');
   if (eve) { const oe = openExam(); return oe ? row('exam', 'Deine Simulation läuft noch', `${oe.title}, die Uhr steht so lange still`, `/exam/run/${oe.id}`) : null; }
   if (new Date().getHours() >= 18 && p.rec['abend:frage'] !== dayNum(day) && heutige(p, S.attempts, day).length) return row('bulb', 'Abendfrage', 'Was weißt du von heute noch? Zwei Minuten', '/abendfrage');
+  if (truhen(p, S.days, day).length) return row('chest', 'Deine Schatztruhe ist da', 'Drei Lerntage geschafft. Sie wartet am Meeresgrund', '/truhe');
   if (weekWaiting(p, S.days, day)) return row('story', 'Dein Wochenrückblick', 'Was besser wurde und was als Nächstes kommt', '/woche');
   if (canFeed()) return row('fish', 'Futterzeit bei Lotte', 'Dein Lernen für heute zählt schon', '/aquarium');
   return null;
 }
 /** Das Licht über dem Wasser folgt der Uhrzeit */
-const tageszeit = (h: number) => (h >= 5 && h < 11 ? 'morgen' : h >= 11 && h < 17 ? 'tag' : h >= 17 && h < 22 ? 'abend' : 'nacht');
 /** Ziehen zum Tauchen: Beim Scrollen und beim Wischen nach unten bekommt das Wasser Tiefe */
 function useTauchen() {
   const ref = useRef<HTMLElement>(null);
@@ -56,21 +60,22 @@ function useTauchen() {
     const start = (e: TouchEvent) => { von = scrollY <= 0 && e.touches.length === 1 ? e.touches[0].clientY : null; el.classList.remove('los'); };
     const zieh = (e: TouchEvent) => { if (von === null) return; zug = Math.max(0, Math.min(1, (e.touches[0].clientY - von) / 170)); bald(); };
     const ende = () => { if (von === null) return; von = null; if (zug > .55) play('drip'); zug = 0; el.classList.add('los'); bald(); };
+    const kipp = beiKippen((x, y) => { el.classList.add('kippt'); el.style.setProperty('--kx', x.toFixed(3)); el.style.setProperty('--ky', y.toFixed(3)); });
     addEventListener('scroll', bald, { passive: true }); el.addEventListener('touchstart', start, { passive: true }); el.addEventListener('touchmove', zieh, { passive: true }); el.addEventListener('touchend', ende); el.addEventListener('touchcancel', ende);
-    return () => { cancelAnimationFrame(warte); removeEventListener('scroll', bald); el.removeEventListener('touchstart', start); el.removeEventListener('touchmove', zieh); el.removeEventListener('touchend', ende); el.removeEventListener('touchcancel', ende); };
+    return () => { kipp(); cancelAnimationFrame(warte); removeEventListener('scroll', bald); el.removeEventListener('touchstart', start); el.removeEventListener('touchmove', zieh); el.removeEventListener('touchend', ende); el.removeEventListener('touchcancel', ende); };
   }, []);
   return ref;
 }
 export function Home() {
   const { p } = useStore(), { eve, v } = useDay(), day = today(), d = dayOf(day), s = v.steps[v.cur], left = p.exam ? diffDays(day, p.exam) : -1, fresh = p.count.answers === 0, w = eve ? 'see' : s?.area ?? 'see';
-  const hero = useTauchen();
+  const hero = useTauchen(), jetzt = new Date(), z = useHimmel(), dunkel = z.h < -1, hell = Math.round(z.licht * 5) / 5, gef = gefuehlHeute({ stunde: jetzt.getHours(), monat: jetzt.getMonth(), abend: eve, pause: p.streak.last && !d.n ? diffDays(p.streak.last, day) : 0, bis: left, ziel: d.xp >= p.goal, fertig: !s, puls: p.streak.cur, schritt: s?.k, boss: !!s?.to.endsWith('/boss'), tag: jetzt.getDate() });
   return (
-    <div class={`home ${eve ? 'eve' : ''}`}>
-      <section class="dive-hero" ref={hero} data-w={w} data-tz={tageszeit(new Date().getHours())}>
-        <div class="air"><span class="himmel" aria-hidden="true" /><TopStats /><p class="hi">{hello(new Date().getHours())}{p.name ? `, ${p.name}` : ''}{left > 0 && <small>Noch {left} {left === 1 ? 'Tag' : 'Tage'} bis zum Test</small>}</p></div>
-        <div class="sea"><Scene w={w} licht={{ boden: .34, still: eve, netz: eve ? 0 : 1, strahl: eve ? 0 : .9 }} wide>{eve ? <span class="moon" /> : <Bubbles n={5} />}</Scene><Waterline />
+    <div class={`home ${eve ? 'eve' : ''} ${dunkel ? 'nachts' : ''}`}>
+      <section class="dive-hero" ref={hero} data-w={w} data-tz={z.teil}>
+        <div class={`air ${z.farben.hell ? 'hell' : ''}`}><HimmelBild z={z} /><TopStats /><p class="hi">{hello(new Date().getHours())}{p.name ? `, ${p.name}` : ''}{left > 0 && <small>Noch {left} {left === 1 ? 'Tag' : 'Tage'} bis zum Test</small>}</p></div>
+        <div class="sea"><Scene w={w} licht={{ boden: .34, still: eve, netz: eve ? 0 : .35 + .65 * hell, strahl: eve ? 0 : .3 + .6 * hell }} wide>{!eve && <Bubbles n={5} />}</Scene><Spiegel z={z} /><Wasserlinie />
           {s ? <div class="dh-l"><h1>{s.title}</h1><p class="sub">{s.sub}</p></div> : <div class="dh-l"><h1>{eve ? 'Feierabend' : 'Für heute geschafft'}</h1><p class="sub">{eve ? 'Schlaf festigt, was du heute gelernt hast.' : `${plural(d.n, 'Aufgabe', 'Aufgaben')}, ${fmt(d.xp)} XP`}</p></div>}
-          <LiveLotte mood={eve ? 'sleep' : !s ? 'joy' : s.k === 'review' || s.k === 'fallen' ? 'think' : s.k === 'exam' || s.k === 'resume' ? 'focus' : 'happy'} size={172} morph={p.avatar.morph} item={p.avatar.item} />
+          <LiveLotte mood={gef} size={172} morph={p.avatar.morph} item={p.avatar.item} licht={lichtVon(z)} />
           {s ? <Btn id="next" full to={s.to}>{fresh && v.cur === 0 ? 'Los geht’s' : s.k === 'resume' ? 'Fortsetzen' : 'Weiterlernen'} <span class="mins">{s.mins} min</span></Btn> : <Btn id="next" full kind="white" to={eve ? '/atmen' : '/play/zeit/10'}>{eve ? 'Eine Minute durchatmen' : 'Noch eine Runde'}</Btn>}<Sand /></div>
       </section>
       <section class="card tag-c"><div class="row"><h2>{eve ? 'Dein Abend' : 'Dein Tag'}</h2>{v.cur < 0 ? <small>alles geschafft</small> : <p class="zahl"><b>{v.left}</b> min übrig</p>}</div>

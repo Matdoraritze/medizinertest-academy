@@ -1,8 +1,13 @@
+import type { RefObject } from 'preact';
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
+import { GEFUEHL, STIMMUNG } from '../core/gefuehle';
+import { kann3d } from './buehne';
+import { LotteRaum, gefuehlVon, regie, useGebaut, type Regie } from './lotte3d';
 import { play } from '../lib/sound';
+import type { Lichter } from '../lib/wesen';
 import { lotteStep } from '../core/grow';
 import { reduced } from '../state/settings';
-import { state } from '../state/store';
+import { gefuehlGesehen, state } from '../state/store';
 export type Mood = 'happy' | 'think' | 'wow' | 'sad' | 'sleep' | 'focus' | 'joy';
 
 /* Blick: Lottes Pupillen folgen dem Finger oder der Maus und kehren nach kurzer Zeit zurück */
@@ -34,8 +39,8 @@ const Gill = ({ x, y, a, len, p, i }: { x: number; y: number; a: number; len: nu
 );
 /** Größe im Bild je Entwicklungsstufe: Ei, Larve, Larve mit Vorderbeinen, Jungtier, ausgewachsen */
 const SIZE = [1, .8, .86, .93, 1], GILL = [.5, .62, .76, .9, 1];
-/** Lotte, das Axolotl: wächst nach, was verloren geht – auch Wissen. step: Entwicklungsstufe, sonst die erreichte */
-export function Lotte({ mood = 'happy', morph = 'rosa', item = 'ohne', size = 120, still, step: st }: { mood?: Mood; morph?: string; item?: string; size?: number; still?: boolean; step?: number }) {
+/** Die gezeichnete Lotte: für Geräte ohne 3D und bis die Formen gebaut sind */
+export function LotteBild({ mood = 'happy', morph = 'rosa', item = 'ohne', size = 120, still, step: st }: { mood?: Mood; morph?: string; item?: string; size?: number; still?: boolean; step?: number }) {
   const step = st ?? lotteStep(state().p), egg = step === 0, larva = step < 3, gl = GILL[step];
   const p = MORPHS[morph] ?? MORPHS.rosa, id = useId().replace(/\W/g, ''), split = p.body === 'split', body = split ? `url(#s${id})` : p.body, ref = useGaze(still);
   const up = mood === 'wow' || mood === 'joy', think = mood === 'think', eyeY = 88, ex = 33;
@@ -88,11 +93,29 @@ export function Lotte({ mood = 'happy', morph = 'rosa', item = 'ohne', size = 12
   );
 }
 
+interface L { mood?: Mood | string; morph?: string; item?: string; size?: number; still?: boolean; step?: number; /** Blickwinkel im Bogenmaß */ dreh?: number; /** kleiner als 1: näher dran */ nah?: number; r?: RefObject<Regie>; /** nur anschauen, nicht als gesehen merken */ probe?: boolean; /** nach so vielen Sekunden hält sie still */ kurz?: number; licht?: Lichter }
+/** Lotte, das Axolotl: wächst nach, was verloren geht – auch Wissen. mood: Grundstimmung oder eines der 30 Gefühle. step: Entwicklungsstufe, sonst die erreichte */
+export function Lotte({ mood = 'happy', morph = 'rosa', item = 'ohne', size = 120, still, step, dreh, nah, r, probe, kurz, licht }: L) {
+  const da = useGebaut(), st = step ?? lotteStep(state().p), g = gefuehlVon(mood), raum = da && kann3d();
+  useEffect(() => { if (still || probe || !st || size < 50) return; const t = setTimeout(() => gefuehlGesehen(g), 700); return () => clearTimeout(t); }, [g]);
+  if (!raum) return <LotteBild mood={(mood in STIMMUNG ? mood : FLACH[g] ?? 'happy') as Mood} morph={morph} item={item} size={size} still={still} step={st} />;
+  return <span class={`lotte l3d ${still ? 'still' : ''}`} style={{ width: `${size}px` }} data-gef={g} role="img" aria-label={st ? `Lotte, das Axolotl: ${GEFUEHL[g].name.toLowerCase()}` : 'Lotte, noch im Ei'}><LotteRaum gefuehl={g} size={size} morph={MORPHS[morph] ? morph : 'rosa'} pal={MORPHS[morph] ?? MORPHS.rosa} item={item} step={st} still={still} r={r} dreh={dreh} nah={nah} kurz={kurz} licht={licht} /></span>;
+}
+/** Welche gezeichnete Stimmung einem Gefühl am nächsten kommt */
+const FLACH: Record<string, Mood> = { stolz: 'joy', verliebt: 'joy', kichernd: 'joy', geruehrt: 'joy', satt: 'joy', begeistert: 'joy', geistesblitz: 'wow', staunend: 'wow', erschrocken: 'wow', neugierig: 'wow', nachdenklich: 'think', skeptisch: 'think', schwindelig: 'think', nervoes: 'focus', mutig: 'focus', kaempferisch: 'focus', konzentriert: 'focus', traurig: 'sad', sehnsucht: 'sad', frierend: 'sad', schlafend: 'sleep', gaehnend: 'sleep', verschlafen: 'sleep' };
+
 const ACTS: [string, Mood][] = [['hop', 'joy'], ['loop', 'wow'], ['peek', 'joy'], ['wig', 'joy']];
-/** Lotte zum Antippen: hüpft, dreht eine Runde oder kommt ganz nah */
-export function LiveLotte({ mood = 'happy', size = 140, morph, item, step }: { mood?: Mood; size?: number; morph?: string; item?: string; step?: number }) {
-  const [act, set] = useState(-1), n = useRef(0), t = useRef(0);
+/** Lotte zum Anfassen: Antippen lässt sie hüpfen oder zwinkern, Wischen dreht sie. Danach wendet sie sich wieder dir zu. */
+export function LiveLotte({ mood = 'happy', size = 140, morph, item, step, licht }: { mood?: Mood | string; size?: number; morph?: string; item?: string; step?: number; licht?: Lichter }) {
+  const [act, set] = useState(-1), [gef, setG] = useState<string | null>(null), n = useRef(0), t = useRef(0), r = useRef(regie()), zug = useRef<{ x: number; y: number; a: number; weg: number; lt: number; lx: number } | null>(null), kurz = useRef<number[]>([]), war = useRef(false);
   useEffect(() => () => clearTimeout(t.current), []);
-  const poke = () => { play('bubble'); set(n.current++ % ACTS.length); clearTimeout(t.current); t.current = window.setTimeout(() => set(-1), 1300); };
-  return <button type="button" class={`poke ${act >= 0 ? ACTS[act][0] : ''}`} data-fly="lotte" aria-label="Lotte antippen" onClick={poke}><Lotte mood={act >= 0 ? ACTS[act][1] : mood} size={size} morph={morph} item={item} step={step} />{act >= 0 && <span class="pk" key={n.current} aria-hidden="true"><i /><i /><i /><i /></span>}</button>;
+  const zeig = (g: string | null, a: number, ms: number) => { set(a); setG(g); clearTimeout(t.current); t.current = window.setTimeout(() => { set(-1); setG(null); }, ms); };
+  const poke = () => {
+    if (war.current) { war.current = false; return; } play('bubble'); const now = performance.now(), i = n.current++ % ACTS.length; kurz.current = [...kurz.current.filter(x => now - x < 5000), now]; const oft = kurz.current.length;
+    r.current.akt = oft > 2 ? 'wig' : ACTS[i][0] as 'hop'; r.current.seit = now / 1000; r.current.zwinker = now / 1000; r.current.frei = 0; zeig(oft > 6 ? 'verlegen' : oft > 2 ? 'kichernd' : 'frech', i, oft > 2 ? 2200 : 1500);
+  };
+  const ab = (e: PointerEvent) => { if (reduced() || !kann3d()) return; zug.current = { x: e.clientX, y: e.clientY, a: r.current.dreh, weg: 0, lt: performance.now(), lx: e.clientX }; war.current = false; };
+  const zieh = (e: PointerEvent) => { const z = zug.current; if (!z) return; const dx = e.clientX - z.x; z.weg = Math.max(z.weg, Math.abs(dx)); if (z.weg < 8) return; const el = e.currentTarget as HTMLElement; if (!r.current.zieht) { r.current.zieht = true; try { el.setPointerCapture(e.pointerId); } catch { /* Zeiger schon weg */ } } const now = performance.now(), d = Math.max(8, now - z.lt); r.current.dreh = z.a + dx / Math.max(60, el.clientWidth) * 3.4; r.current.vdreh = (e.clientX - z.lx) / Math.max(60, el.clientWidth) * 3.4 / d * 1000; z.lt = now; z.lx = e.clientX; };
+  const los = () => { const z = zug.current; zug.current = null; if (!r.current.zieht) return; r.current.zieht = false; r.current.frei = performance.now(); war.current = true; setTimeout(() => { war.current = false; }, 60); if (Math.abs(r.current.vdreh) > 15) { r.current.vdreh = Math.sign(r.current.vdreh) * Math.min(26, Math.abs(r.current.vdreh)); r.current.frei += 900; zeig('schwindelig', -1, 4200); } else if (z && z.weg > 30) zeig('neugierig', -1, 1600); };
+  return <button type="button" class={`poke ${act >= 0 ? ACTS[act][0] : ''}`} data-fly="lotte" aria-label="Lotte antippen" onClick={poke} onPointerDown={ab} onPointerMove={zieh} onPointerUp={los} onPointerCancel={los}><Lotte mood={gef && kann3d() ? gef : act >= 0 ? ACTS[act][1] : mood} size={size} morph={morph} item={item} step={step} r={r} licht={licht} />{act >= 0 && <span class="pk" key={n.current} aria-hidden="true"><i /><i /><i /><i /></span>}</button>;
 }

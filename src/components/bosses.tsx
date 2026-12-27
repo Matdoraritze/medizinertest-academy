@@ -1,5 +1,7 @@
 import { cloneElement, Fragment, type ComponentChildren, type VNode } from 'preact';
 import type { AreaId } from '../core/types';
+import { BossRaum, useBoss, type Akt } from './boss3d';
+import { kann3d } from './buehne';
 
 /*
  * Die elf Bosse. Zeichenfläche 360 × 300, Licht von oben. Alles ist aus wenigen Flächen gebaut: dunkle Unterseite, Grundton, Lichtkante (.rim).
@@ -164,7 +166,10 @@ function faerbe(x: ComponentChildren, f: (c: string) => string): ComponentChildr
   return cloneElement(v, n, faerbe(p.children as ComponentChildren, f));
 }
 const GLUT = new Set(['#ffd447', '#6b0a12']);
-export function BossArt({ area, mood = 'idle', t = 0, size = 200, still, name, arms, patches, rage, alb }: { /** Albtraum: ganze Gestalt oder nur ihr Schatten */ alb?: 'gestalt' | 'schatten'; area: AreaId; mood?: BMood; t?: number; size?: number; still?: boolean; name?: string; arms?: boolean[]; patches?: boolean[]; rage?: boolean }) {
+/** Boss: im Raum, sobald er gebaut ist und das Gerät es kann, sonst gezeichnet. */
+export function BossArt({ akt, dreh, flach, ...p }: BossP & { akt?: Akt; dreh?: boolean; /** gezeichnet lassen, auch wenn der Körper inzwischen fertig ist */ flach?: boolean }) { const da = useBoss(p.area); return da && !flach && p.alb !== 'schatten' && kann3d() ? <BossRaum {...p} mood={p.mood ?? 'idle'} t={p.t ?? 0} size={p.size ?? 200} akt={akt} dreh={dreh} /> : <BossBild {...p} />; }
+type BossP = { /** Albtraum: ganze Gestalt oder nur ihr Schatten */ alb?: 'gestalt' | 'schatten'; area: AreaId; mood?: BMood; t?: number; size?: number; still?: boolean; name?: string; arms?: boolean[]; patches?: boolean[]; rage?: boolean };
+export function BossBild({ area, mood = 'idle', t = 0, size = 200, still, name, arms, patches, rage, alb }: BossP) {
   const A = ART[area], glow = rage || alb === 'gestalt', p = { mood, t, arms, patches, rage: rage || alb === 'gestalt' };
   return <svg class={`boss-art b-${area} bm-${mood} ${still ? 'still' : ''} ${rage ? 'rg' : ''} ${alb ?? ''}`} width={size} height={Math.round(size * .833)} viewBox="0 0 360 300" role={alb === 'schatten' ? undefined : 'img'} aria-hidden={alb === 'schatten' ? true : undefined} aria-label={alb === 'schatten' ? undefined : name ?? 'Boss'}>{glow && <defs><radialGradient id="boss-aura"><stop offset=".42" stop-color="#ff4a28" stop-opacity=".85" /><stop offset="1" stop-color="#ff4a28" stop-opacity="0" /></radialGradient></defs>}<g class="bb">{alb ? faerbe(A(p), alb === 'schatten' ? () => '#0b0620' : nachtFarbe) : <A {...p} />}</g></svg>;
 }

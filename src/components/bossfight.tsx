@@ -10,9 +10,10 @@ import { play } from '../lib/sound';
 import { reduced } from '../state/settings';
 import { hold, recordMany } from '../state/store';
 import { Arena, Attack, Impact, Lines, Peep } from './arena';
+import { bossDa } from './boss3d';
 import { BossArt, type BMood } from './bosses';
+import { kann3d } from './buehne';
 import { Icon, Pearl } from './icons';
-import type { Mood } from './lotte';
 import { Clock } from './memo';
 import { Me, Memo, Quit, type Outcome, type Res } from './player';
 import { TaskView } from './task';
@@ -102,12 +103,12 @@ interface SP { alb?: boolean; area: AreaId; f: Fight; tasks: Task[]; done: (Done
 const arms = (tasks: Task[], done: (Done | undefined)[]) => ARM_NAMES.map((name, a) => { const mine = tasks.map((t, i) => ({ t, i })).filter(z => armOf(z.t) === a), hits = mine.filter(z => done[z.i]?.ok).length, need = armNeed(mine.length); return { name, a, n: mine.length, hits, need, open: mine.filter(z => !done[z.i]).map(z => z.i), free: mine.length > 0 && hits >= need }; });
 type Act = 'in' | 'hit' | 'last' | 'atk' | 'rage';
 /** Bühne: Boss, Lotte und die Mechanik des Bereichs. act steuert die Choreografie, das Gesicht des Bosses reagiert erst beim Einschlag. */
-function Stage({ mood, end, act, shots = 1, ...s }: SP & { mood: BMood; end?: 'won' | 'lost'; act?: Act; shots?: number }) {
-  const A = arms(s.tasks, s.done), pn = Math.round((1 - s.hp) * 10), quick = reduced(), [on, setOn] = useState(quick || !(act === 'hit' || act === 'last' || act === 'in'));
+export function Stage({ mood, end, act, shots = 1, ...s }: SP & { mood: BMood; end?: 'won' | 'lost'; act?: Act; shots?: number }) {
+  const A = arms(s.tasks, s.done), pn = Math.round((1 - s.hp) * 10), quick = reduced(), [raum] = useState(() => kann3d() && bossDa(s.area)), akt = end ?? act, [on, setOn] = useState(quick || !(act === 'hit' || act === 'last' || act === 'in'));
   useEffect(() => { const ms = quick ? 0 : act === 'in' ? 2300 : act === 'last' ? 880 : act === 'hit' ? 420 : 0; if (!ms) { setOn(true); return; } const id = setTimeout(() => setOn(true), ms); return () => clearTimeout(id); }, [act]);
-  const face: BMood = act === 'in' ? (on ? 'idle' : 'attack') : on ? mood : 'idle', me: Mood = end === 'won' ? 'joy' : end === 'lost' ? 'sad' : mood === 'hit' ? (on ? 'wow' : 'focus') : mood === 'attack' ? 'sad' : 'focus';
-  return <div class={`stageb ${mood} ${act ? `act-${act}` : ''} ${end ?? ''}`}><div class="cam"><div class="bossbox" data-b={s.area}>{end === 'won' && <Bubbles n={16} burst />}{s.alb && end !== 'won' && <span class="alb-s" aria-hidden="true"><BossArt area={s.area} name="" still size={360} alb="schatten" t={.1} /></span>}<BossArt area={s.area} alb={s.alb && end !== 'won' ? 'gestalt' : undefined} mood={s.alb && end === 'won' ? 'calm' : face} name={BOSSES[s.area].name} size={360} rage={s.rage} t={s.area === 'quanti' ? (end === 'won' ? 0 : s.press) : 1 - s.hp} arms={s.area === 'natwi' ? A.map(x => !x.free) : undefined} patches={Array.from({ length: 10 }, (_, i) => i < pn)} />
-    {!quick && act === 'in' && <><span class="veil" /><Peep area={s.area} /></>}{!quick && (act === 'in' || act === 'rage') && <span class="rings" aria-hidden="true"><i /><i /><i /></span>}
+  const face: BMood = act === 'in' ? (on ? 'idle' : 'attack') : on ? mood : 'idle', me = end === 'won' ? 'begeistert' : end === 'lost' ? 'troestend' : act === 'in' ? 'mutig' : mood === 'hit' ? (on ? 'staunend' : 'kaempferisch') : mood === 'attack' ? 'erschrocken' : 'kaempferisch';
+  return <div class={`stageb ${mood} ${act ? `act-${act}` : ''} ${end ?? ''}`}><div class="cam"><div class="bossbox" data-b={s.area}>{raum && !quick && act === 'in' && <span class="veil" />}{end === 'won' && <Bubbles n={16} burst />}{s.alb && end !== 'won' && <span class="alb-s" aria-hidden="true"><BossArt area={s.area} name="" still size={360} alb="schatten" t={.1} /></span>}<BossArt area={s.area} alb={s.alb && end !== 'won' ? 'gestalt' : undefined} mood={s.alb && end === 'won' ? 'calm' : face} name={BOSSES[s.area].name} akt={akt} flach={!raum} size={360} rage={s.rage} t={s.area === 'quanti' ? (end === 'won' ? 0 : s.press) : 1 - s.hp} arms={s.area === 'natwi' ? A.map(x => !x.free) : undefined} patches={Array.from({ length: 10 }, (_, i) => i < pn)} />
+    {!raum && !quick && act === 'in' && <><span class="veil" /><Peep area={s.area} /></>}{!quick && (act === 'in' || act === 'rage') && <span class="rings" aria-hidden="true"><i /><i /><i /></span>}
     {!quick && act === 'hit' && <>{Array.from({ length: Math.min(3, Math.max(1, shots)) }, (_, i) => <span key={i} class={`shot n${i}`} aria-hidden="true"><b /></span>)}<Impact /></>}{!quick && act === 'last' && <><span class="shot last" aria-hidden="true"><b /></span><Impact big /></>}
     <div class="b-lotte"><Me fight mood={me} size={104} /></div></div></div>{!quick && act === 'last' && <Lines />}{!quick && act === 'atk' && <Attack area={s.area} />}{!end && act !== 'in' && <Mech {...s} />}</div>;
 }

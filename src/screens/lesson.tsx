@@ -4,6 +4,7 @@ import { BossRun } from '../components/bossfight';
 import { Check } from '../components/check';
 import { Figure } from '../components/figure';
 import { Icon, Pearl } from '../components/icons';
+import { Vorspann } from '../components/plakat';
 import { Me, PlayBar, Practice, Quit, TestRun, type Outcome } from '../components/player';
 import { ResultView } from '../components/result';
 import { fachSetz, mitFach } from '../components/fachtext';
@@ -15,13 +16,14 @@ import { Scene } from '../components/world';
 import { lessonsOf } from '../content';
 import { AREA } from '../core/areas';
 import { BOSSES } from '../core/boss';
-import { lessonState } from '../core/engine';
+import { isPassed, lessonState } from '../core/engine';
 import { lessonKey } from '../core/model';
 import { passOf, practiceSteps, repairSteps, testSecs, testSteps } from '../core/rounds';
 import type { AreaId, LearnCard, Lesson, Step, Task } from '../core/types';
 import { duration, pct } from '../lib/format';
 import { go } from '../lib/router';
 import { play } from '../lib/sound';
+import { useZeichnen } from '../lib/zeichnen';
 import { useSwipe } from '../lib/swipe';
 import { hold, learnDone, practiceDone, recentTemplates, state, testDone, today, type TestResult } from '../state/store';
 
@@ -54,14 +56,14 @@ function Run({ area, l, i, want, home, next }: { area: AreaId; l: Lesson; i: num
   if (phase === 'practiced' || phase === 'repaired') { const ok = out!.share >= .5; return <ResultView hue={a.hue} w={area} o={out!} title={ok ? 'Übung geschafft' : 'Das braucht noch etwas'} sub={l.title} xp={out!.xp} actions={<>{ok ? <><Btn full hue={a.hue} onClick={() => to('intro')}>Zum Abschlusstest</Btn><Btn full kind="ghost" onClick={() => to('practice')}>Noch eine Übungsrunde</Btn></> : <><Btn full hue={a.hue} onClick={() => to('repair')}>Fehler gezielt nacharbeiten</Btn><Btn full kind="ghost" onClick={() => to('intro')}>Trotzdem zum Test</Btn></>}</>} />; }
   if (phase === 'fight') return <BossRun key={round} area={area} h={a.hue} steps={keep.current} secs={testSecs(keep.current, l)} pass={pass} onExit={exit} onDone={(o, bonus) => { note(o); const r = testDone(area, l, o.share, pass, o.results, bonus); setOut(o); setRes(r); setFought(true); setPhase('result'); scrollTo(0, 0); }} />;
   if (phase === 'test') return <TestRun hue={a.hue} steps={keep.current} secs={testSecs(keep.current, l)} onExit={exit} onDone={o => { note(o); const r = testDone(area, l, o.share, pass, o.results); setFought(false); setOut(o); setRes(r); play(r.passed ? 'pass' : 'fail'); setPhase('result'); scrollTo(0, 0); }} />;
-  if (phase === 'result') return <ResultView hue={a.hue} w={area} o={out!} passed={res!.passed} stars={res!.stars} need={pass} xp={out!.xp + res!.xp} pearls={res!.pearls}
+  if (phase === 'result') return <ResultView hue={a.hue} w={area} o={out!} bereich={!!res!.passed && res!.first && lessonsOf(area).every(x => isPassed(state().p, area, x.id))} passed={res!.passed} stars={res!.stars} need={pass} xp={out!.xp + res!.xp} pearls={res!.pearls}
     art={boss && fought ? <BossArt area={area} mood={res!.passed ? 'beaten' : 'calm'} t={area === 'quanti' ? 0 : res!.passed ? 1 : .2} size={210} name={B.name} patches={Array(10).fill(res!.passed)} /> : undefined}
     title={boss && fought ? (res!.passed ? `${B.name} ist besiegt!` : `${B.name} war stärker`) : res!.passed ? (boss ? 'Pfad gemeistert!' : out!.share >= .999 ? 'Fehlerfrei!' : 'Bestanden!') : 'Noch nicht ganz'} sub={boss && fought && res!.passed ? (res!.first ? `Pfad gemeistert. ${B.name} zieht in dein Aquarium.` : l.title) : res!.passed ? (res!.first && next ? `„${next.title}“ ist jetzt offen.` : l.title) : `Zum Bestehen brauchst du ${pct(pass)}. Bis dahin bleibt die nächste Lektion geschlossen.`}
     actions={res!.passed ? <><DayNext hue={a.hue} />{next ? <Btn full kind="soft" hue={a.hue} to={`/lesson/${area}/${next.id}`}>{next.id === 'boss' ? 'Zum großen Abschlusstest' : 'Nächste Lektion'}</Btn> : boss ? <><p class="alb-n"><Icon n="moon" s={18} />{`${B.name} kommt als Albtraum zurück, stärker als zuvor.`}</p><Btn full kind="soft" hue={a.hue} to={`/play/alb/${area}`}>Zum Albtraum-Boss</Btn></> : null}<Btn full kind="ghost" to={home}>Zum Pfad</Btn></> : <><Btn full hue={a.hue} onClick={() => to('repair')}>Fehler gezielt nacharbeiten</Btn><Btn full kind="soft" onClick={() => to('intro')}>{boss && fought ? 'Revanche' : 'Test wiederholen'}</Btn>{l.learn.length > 0 && <Btn full kind="ghost" onClick={() => to('learn')}>Erklärungen noch einmal ansehen</Btn>}</>} />;
   // Testbeschreibung
   const n = steps.filter(s => s.t === 'task' && !s.filler).length, secs = testSecs(steps, l), grids = steps.filter(s => s.t === 'grid'), memo = steps.find(s => s.t === 'persons' || s.t === 'figures') as { n: number; secs: number; t: string } | undefined;
   if (boss) return <div class="intro bossi" style={{ '--h': a.hue } as Record<string, number>}><button type="button" class="round plain" aria-label="Zurück" onClick={exit}><Icon n="x" /></button>
-    <div class="b-hero" data-w={area}><Scene w={area} cls="lair" /><BossArt area={area} size={330} name={B.name} t={.12} /><h1>{B.name}</h1><b class="b-kind">{B.kind}</b></div><p>{B.story}</p>
+    <Vorspann id={`boss-${area}`} /><div class="b-hero" data-w={area}><Scene w={area} cls="lair" /><BossArt area={area} size={330} name={B.name} t={.12} dreh /><h1>{B.name}</h1><b class="b-kind">{B.kind}</b></div><p>{B.story}</p>
     <ul class="facts">{B.rules.map(([ic, x]) => <li key={x}>{ic === 'pearl' ? <Pearl s={24} /> : <Icon n={ic} />}<span>{x}</span></li>)}{memo && <li><Icon n="eye" /><span><b>{memo.n} {memo.t === 'persons' ? 'Personen' : 'Figuren'}</b> in {duration(memo.secs)} einprägen, dann beginnt der Kampf.</span></li>}<li><Icon n="heart" /><span>{grids.length ? <>Besiegt ab <b>{pct(pass)}</b> der möglichen Punkte.</> : <><b>{Math.ceil(n * pass - 1e-9)} Treffer</b> besiegen {B.name}. Beim <b>{n - Math.ceil(n * pass - 1e-9) + 1}. Fehler</b> ist der Kampf vorbei.</>}</span></li></ul>
     <Btn full hue={a.hue} onClick={() => setPhase('fight')}>Kampf beginnen</Btn><Btn full kind="ghost" onClick={() => setPhase('test')}>Lieber als normaler Test</Btn></div>;
   return <div class="intro" style={{ '--h': a.hue } as Record<string, number>}><button type="button" class="round plain" aria-label="Zurück" onClick={exit}><Icon n="x" /></button>
@@ -88,9 +90,11 @@ function Card({ c, ok, seed, setz }: { c: LearnCard; ok: () => void; seed: numbe
   if (c.k === 'text') return <article class="lc"><h1>{inline(c.title)}</h1>{c.fig && <Figure f={c.fig} solved />}<Rich text={c.body} setz={setz} /></article>;
   if (c.k === 'steps') return <article class="lc"><h1>{inline(c.title)}</h1>{c.body && <Rich text={c.body} setz={setz} />}<ol class="lsteps">{c.steps.map(([t, d], i) => <li key={i} style={{ animationDelay: `${i * .09}s` }}><b>{inline(t)}</b><span>{inline(d, setz)}</span></li>)}</ol></article>;
   if (c.k === 'example') return <Example c={c} ok={ok} setz={setz} />;
-  if (c.k === 'widget') { const W = WIDGETS[c.w]; return <article class="lc"><h1>{inline(c.title)}</h1><Rich text={c.body} setz={setz} /><div class="widget"><W /></div></article>; }
+  if (c.k === 'widget') return <Versuch c={c} setz={setz} />;
   return <Check c={c} ok={ok} seed={seed} setz={setz} />;
 }
+/** Zum Ausprobieren: Die Zeichnung entsteht vor deinen Augen, dann gehört sie dir */
+function Versuch({ c, setz }: { c: Extract<LearnCard, { k: 'widget' }>; setz?: Setz }) { const W = WIDGETS[c.w], ref = useZeichnen<HTMLDivElement>(c.w); return <article class="lc"><h1>{inline(c.title)}</h1><Rich text={c.body} setz={setz} /><div class="widget" ref={ref}><W /></div></article>; }
 /** Beispiel wird Schritt für Schritt aufgedeckt – erst selbst denken */
 function Example({ c, ok, setz }: { c: Extract<LearnCard, { k: 'example' }>; ok: () => void; setz?: Setz }) {
   const [n, set] = useState(0), all = n > c.steps.length;

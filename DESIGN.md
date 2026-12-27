@@ -22,12 +22,27 @@ Es gibt genau **ein Licht**, es kommt von oben links. Es trifft Wasser, Meeresbo
 - **Tasten haben eine Kante.** Der volle Knopf ist oben heller und steht auf seiner dunkleren Unterkante; beim Drücken sinkt er darauf. Nur der volle Knopf hat das.
 - **Schatten sind Wasser**, also petrol und weich, nie schwarz. Karten liegen knapp über dem Grund, die Reiterleiste schwebt.
 
+## Körper
+Lotte, die Bosse, die Höhle und die Truhe sind Körper, keine Bilder (`lib/wesen.ts`). Eine einzige Bühne rechnet alle Figuren im selben Licht.
+
+- **Dieselbe Lotte.** Die 3D-Fassung hat dieselben Farben, denselben Umriss und dieselben Entwicklungsstufen wie die gezeichnete. Kann ein Gerät kein 3D, bleibt die gezeichnete.
+- **Weich und matt.** Haut streut Licht, sie glänzt nicht wie Plastik. Nur Augen, Glas und Perlen haben einen harten Glanzpunkt.
+- **Sie reagiert, sie führt nichts vor.** Augen und Kopf folgen dem Finger, Kiemen haben Masse und schwingen nach. Hinter Aufgaben ist sie still.
+- **Ein Gefühl je Lage.** `core/gefuehle.ts` legt fest, wann welches Gesicht kommt. Kein Gesicht zufällig, keins als Vorwurf.
+- **Schwache Geräte** bekommen erst weniger Auflösung, dann weniger Bilder, dann ein Standbild.
+
+## Plakate
+Jeder Bereich und jeder Boss hat ein Plakat im Hochformat 2 : 3, gemalt aus derselben 3D-Szene mit Pinselstrich und eigenem Schriftzug. Es ist Kopf der Bereichsseite, Vorspann vor dem Boss und Sammelstück. Text über einem Plakat steht immer auf dunklem Grund.
+
 ## Räume
-Neben den Hauptseiten gibt es drei Räume, die man an ihrem Bild erkennt:
+Neben den Hauptseiten gibt es fünf Räume, die man an ihrem Bild erkennt:
 
 - **Tauchraum** (`components/tauchraum.tsx`): Kurven, Fälle, Reisen, Wahr oder falsch, Abendfrage. Die Szene füllt den ganzen Bildschirm, davor liegt genau eine Karte. Beim Fall-Detektiv ist das Wasser dunkel und wird mit jedem Hinweis heller.
 - **Tauchkarte** (`screens/plan.tsx`): ein Seil von der Oberfläche bis zum Testtag am Meeresboden. Jede Station ist eine Woche, Lotte hängt dort, wo der eigene Stand ist, eine Linie zeigt heute.
 - **Filmregal** (`screens/film.tsx`): das Plakat des nächsten Films groß, die anderen als echte Standbilder nach Themen.
+
+- **Lottes Zuhause** (`screens/hoehle.tsx`): eine Höhle mit acht festen Plätzen. Was dort steht, ist erlernt, nie gekauft.
+- **Meeresgrund** (`screens/truhe.tsx`): nur die Truhe, sonst nichts. Der Inhalt steht fest, es gibt kein Glücksspiel und keinen Ablauf.
 
 ## Übersicht
 - Jede Hauptseite beantwortet eine Frage: Heute = was jetzt, Lernen = welcher Stoff, Training = was üben, Prüfung = wie am Testtag, Profil = wo stehe ich.
@@ -35,7 +50,7 @@ Neben den Hauptseiten gibt es drei Räume, die man an ihrem Bild erkennt:
 - Kein Eingang steht zweimal da. Wer etwas Neues anbaut, räumt dafür etwas anderes weg: Die fünf Hauptseiten haben zusammen höchstens 68 Bedienelemente, ein Test zählt nach.
 - Jede Funktion ist in höchstens drei Schritten erreichbar, ein einzelner Film, Fall oder Versuch in vier.
 - Was man anfasst statt liest, liegt zusammen unter Bibliothek → Ausprobieren.
-- Sammelsachen (Pokale, Vitrine, Album) liegen zusammen unter Profil → Sammlung. Sie bekommen keinen eigenen Reiter.
+- Sammelsachen (Pokale, Vitrine, Album, Plakate) liegen zusammen unter Profil → Sammlung. Sie bekommen keinen eigenen Reiter.
 - Fortschritt steht als große Zahl da, nicht als Satz.
 
 ## Farbe
@@ -108,7 +123,17 @@ Jede Bewegung hat einen Zweck:
 | Echter Verlauf läuft durch die gezeichnete Kurve | macht den Unterschied Punkt für Punkt sichtbar |
 | Blutkörperchen schwimmt weiter | verbindet Entscheidung und nächsten Ort |
 | Ladungen im Stromkreis | die Bewegung ist der Inhalt: schneller heißt mehr Strom |
-| Quallen im dunklen Modus, Licht nach Uhrzeit | Stimmung: Nacht, Morgen und Abend sehen anders aus |
+| Quallen im dunklen Modus | Stimmung: Nacht im Wasser |
+| Sonne, Mond und Sterne | stehen wie draußen gerade auch; der Blick auf die App sagt, wie spät es ist |
+| Wasser schwappt, Ebenen verschieben sich beim Kippen | macht aus dem Bildschirm ein Fenster; abschaltbar |
+| Lotte dreht sich, zwinkert, kichert | Antwort auf die Hand |
+| Boss taucht aus dem Dunkeln auf, Kamera fährt um ihn | Auftritt, einmal je Kampf, überspringbar |
+| Plakat vor dem Boss | Vorfreude, einmal je Besuch |
+| Zeichnung entsteht Strich für Strich | zeigt den Aufbau in der Reihenfolge, in der man ihn liest; nie in Prüfungen |
+| Zeitlupe | selten: nur die letzte richtige Antwort einer fehlerfreien Runde |
+| Schwarm formt die Zahl | das Ergebnis selbst ist die Szene; antippen scheucht ihn auf |
+| Perlen im Glas | zeigt den Besitz als Menge zum Anfassen |
+| Sand wegwischen, dreimal klopfen | die Belohnung wird selbst geborgen |
 
 Wie laut gefeiert wird, entscheidet eine Einstellung: **Ruhig** (Ergebnis sofort, keine Muschel, keine Vollbild-Szenen), **Normal** oder **Voll** (mehr Fische und Glanz). Gefeiert wird nur nach einer Antwort, nie während man eine Aufgabe liest und nie in Prüfungen.
 

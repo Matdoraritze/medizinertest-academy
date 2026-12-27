@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Figure as Fig, LookStep } from '../core/types';
 import { blobFill, makeBlob, polyPath } from '../lib/blob';
+import { useZeichnen } from '../lib/zeichnen';
 import { alter, CROP, drawScene, makeScene } from '../lib/pattern';
 import { drawTubes, makeTubes, project, type TubeColors, type V3 } from '../lib/tube';
 import { Chart } from './chart';
@@ -65,9 +66,9 @@ type FigP = { f: Fig; solved?: boolean; spots?: { x: number; y: number }[]; smal
 const ZOOM = new Set(['line', 'bar', 'scatter', 'table', 'draw', 'tube', 'pattern']);
 /** Abbildung mit Lupe: Auf dem Telefon lassen sich Diagramme, Tabellen und Zeichnungen bildschirmfüllend ansehen. */
 export function Figure(p: FigP) {
-  const [open, set] = useState(false);
+  const [open, set] = useState(false), malt = !p.small && !p.look && ['line', 'bar', 'scatter', 'draw'].includes(p.f.k), ref = useZeichnen<HTMLDivElement>(p.f.k === 'draw' ? !!p.solved : 0, malt);
   if (p.small || !ZOOM.has(p.f.k)) return <Draw {...p} />;
-  return <div class="figw"><Draw {...p} /><button type="button" class="zoomb" onClick={() => set(true)}><Icon n="zoom" s={18} /> Vergrößern</button>{open && <Zoom p={p} close={() => set(false)} />}</div>;
+  return <div class="figw" ref={ref}><Draw {...p} /><button type="button" class="zoomb" onClick={() => set(true)}><Icon n="zoom" s={18} /> Vergrößern</button>{open && <Zoom p={p} close={() => set(false)} />}</div>;
 }
 function Zoom({ p, close }: { p: FigP; close: () => void }) {
   const [z, set] = useState(p.f.k === 'pattern' || p.f.k === 'tube' ? 1.5 : 2), box = useRef<HTMLDivElement>(null);

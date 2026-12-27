@@ -24,6 +24,10 @@ Spielerische Vorbereitung auf den TMSnat, den Nachfolger des TMS ab Mai 2027. Di
 - Trainer für Tempo, Kopfrechnen und Merktechniken, Stresstraining mit Saalgeräuschen und Atempause
 - Gedächtnisriff: Jede Koralle ist ein Thema und verliert Farbe, wenn es verblasst. Wochenrückblick als kurze Bildergeschichte
 - Ein inszenierter Bosskampf mit eigener Spielregel und eigenen Angriffen am Ende jedes Pfads, dazu „Blackout“, der Endgegner aus allen sieben Bereichen, und Lotte, die vom Ei bis zum ausgewachsenen Axolotl mitwächst. Besiegte Bosse kommen als Albtraum zurück, mit neuem Angriff und schweren Aufgaben
+- Lotte und alle zwölf Bosse als 3D-Körper: drehen, antippen, sie schauen dem Finger nach. Lotte kennt 30 Gefühle, die sich nach Uhrzeit, Ergebnis und Vorhaben richten
+- Lottes Zuhause: eine Höhle mit 24 Stücken, die man sich erlernt. Nach drei Lerntagen in einer Woche wartet am Meeresgrund eine Schatztruhe
+- Echter Himmel auf der Startseite: Sonnenstand, Mondphase und Großer Wagen wie draußen, auf dem Gerät gerechnet. Das Wasser folgt der Neigung des Telefons
+- 23 gemalte Plakate für Bereiche und Bosse, Abbildungen, die sich Strich für Strich zeichnen, Zeitlupe nach einer fehlerfreien Runde, ein Fischschwarm, der das Ergebnis formt, und ein Perlenglas zum Schütteln
 - Elf gezeichnete Unterwasserwelten, hell und dunkel, sieben Designs, drei ruhige Klangkulissen; „Weniger Bewegung“ schaltet alle Animationen ab
 - Prüfungstag: Checkliste, Zeitplan, Pausenplan und Antwortbogen als PDF zum Ausdrucken
 - Simulationen nach der veröffentlichten TMSnat-Planung (Stand 26.06.2026), einzelne Untertests, Auswertung und Vergleich
@@ -55,7 +59,7 @@ Gegen die veröffentlichte Seite: `MTA_URL=https://matdoraritze.github.io/medizi
 
 ## Gestaltung
 
-`DESIGN.md` hält Idee, Farben, Schrift, Flächen und Bewegung fest. `docs/UPDATE-3.md` bis `docs/UPDATE-7.md` enthalten Auftrag, Plan, Messwerte und das Abnahmeprotokoll.
+`DESIGN.md` hält Idee, Farben, Schrift, Flächen und Bewegung fest. `docs/UPDATE-3.md` bis `docs/UPDATE-8.md` enthalten Auftrag, Plan, Messwerte und das Abnahmeprotokoll.
 
 ## Aufbau
 
@@ -66,6 +70,7 @@ Gegen die veröffentlichte Seite: `MTA_URL=https://matdoraritze.github.io/medizi
 | `src/state` | Lernstand, Einstellungen, Sicherung |
 | `src/components`, `src/screens` | Oberfläche |
 | `src/lib` | Datenbank, Zufall, Router, Figuren |
+| `src/plakate`, `tools/plakate` | die fertigen Plakate und das Werkzeug, das sie malt (`node tools/plakate/malen.mjs`) |
 | `scripts/sw.js` | Vorlage des Service Workers; `vite.config.ts` trägt Dateiliste und Version ein |
 
 Neue Aufgabe: im passenden Bereich `x.gen(id, schwierigkeit, r => …)` ergänzen. Aus derselben Kennung entsteht immer dieselbe Aufgabe, deshalb sollten veröffentlichte Kennungen bestehen bleiben. `npm test` prüft jede Vorlage mit 160 Zufallswerten. `tests/solve.test.ts` rechnet Zahlenaufgaben zusätzlich auf einem zweiten, unabhängigen Weg nach.

@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><title>Plakatwerkstatt</title><link rel="stylesheet" href="/node_modules/@fontsource-variable/gabarito/index.css"><body style="margin:0;background:#222"><script type="module">
+import { SZENEN, Blatt } from './szenen.js'; import { gemalt, leer } from './pinsel.js'; import { titel } from './titel.js'; await Promise.all(['900', '650', '600'].map(g => document.fonts.load(`${g} 40px "Gabarito Variable"`, 'ÄÖÜäöüß Test')));
+window.namen = Object.keys(SZENEN);
+/** Rechnet ein Plakat. roh: ohne Pinselstriche. Liefert die Bilddatei als Text */
+window.plakat = (id, { roh, w = 720, q = .8 } = {}) => { const b = new Blatt(); SZENEN[id](b); b.g.drawImage(titel(id, true), 0, 0); const c = roh ? b.c : gemalt(b.c, { gesichter: b.gesichter }); { const g = c.getContext('2d'); g.globalAlpha = .55; g.drawImage(titel(id, true), 0, 0); g.globalAlpha = 1; g.save(); const r = titel(id), q = r.getContext('2d'); q.globalCompositeOperation = 'destination-out'; q.drawImage(titel(id, true), 0, 0); g.drawImage(r, 0, 0); g.restore(); } const o = leer(w, w * 1.5), g = o.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, o.width, o.height); return o.toDataURL('image/webp', q); };
+window.bereit = 1;
+</script></body>

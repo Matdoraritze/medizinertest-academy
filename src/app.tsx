@@ -13,6 +13,8 @@ import { lastScroll, runIris } from './lib/iris';
 import { dirOf, usePath, type Dir } from './lib/router';
 import { unsplash } from './lib/splash';
 import { applyUpdate, onUpdate } from './pwa';
+import { HoehleScreen } from './screens/hoehle';
+import { TruheScreen } from './screens/truhe';
 import { Aquarium } from './screens/aquarium';
 import { Analysis } from './screens/analysis';
 import { Plan } from './screens/plan';
@@ -68,6 +70,8 @@ function route(p: string): [preact.ComponentChildren, boolean, string] {
     case 'profil': return [<Profile />, true, 'Profil'];
     case 'trophaeen': return [<Sammlung />, true, 'Sammlung'];
     case 'aquarium': return [<Aquarium />, true, 'Lottes Aquarium'];
+    case 'hoehle': return [<HoehleScreen />, true, 'Lottes Zuhause'];
+    case 'truhe': return [<TruheScreen />, false, 'Schatztruhe'];
     case 'shop': return [<Shop />, true, 'Shop'];
     case 'analyse': return [<Analysis />, true, 'Analyse'];
     case 'plan': return [<Plan />, true, 'Tauchkarte'];

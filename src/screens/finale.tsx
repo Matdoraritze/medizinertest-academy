@@ -3,6 +3,7 @@ import { BlackoutArt } from '../components/blackout';
 import { BossArt } from '../components/bosses';
 import { FinaleRun, Lamps } from '../components/finale';
 import { Icon } from '../components/icons';
+import { Vorspann } from '../components/plakat';
 import type { Outcome } from '../components/player';
 import { ResultView } from '../components/result';
 import { DayNext } from '../components/tag';
@@ -24,7 +25,7 @@ export function FinaleScreen() {
     <section class="card"><h2>Deine sieben Lichter</h2><ul class="lampl">{F.acts.map((a, i) => { const rs = out.o.results.filter(r => r.area === a.area), ok = rs.filter(r => r.ok).length; return <li key={a.area} class={out.lamps[i]}><Lamps acts={[a.area]} st={[out.lamps[i]]} /><b>{AREA[a.area].short}</b><span>{ok} von {rs.length}, {LT[out.lamps[i]]}</span></li>; })}</ul></section></ResultView>;
   if (on) return <FinaleRun key={run} F={F} help={help} onExit={back} onDone={(o, won, lamps) => { const first = won && !state().p.rec['finale:won'], sh = Math.round(o.share * 100); if (sh > (state().p.rec['finale:best'] ?? 0)) patch({ rec: { ...state().p.rec, 'finale:best': sh } }); const r = roundDone('finale', o.results, won ? 1 : 0); setOut({ o, won, lamps, xp: r.xp, pearls: r.pearls, first }); scrollTo(0, 0); }} />;
   return <div class="intro bossi fini"><button type="button" class="round plain" aria-label="Zurück" onClick={back}><Icon n="x" /></button>
-    <div class="b-hero" data-w="see"><BlackoutArt lit={.42} size={330} /><h1>Blackout</h1><p class="b-kind">Der Endgegner</p></div>
+    <Vorspann id="boss-finale" /><div class="b-hero" data-w="see"><BlackoutArt lit={.42} size={330} /><h1>Blackout</h1><p class="b-kind">Der Endgegner</p></div>
     <p>Er frisst Licht und lebt davon, dass du im Test plötzlich nichts mehr weißt. Sieben Akte, sieben Lichter, Reihenfolge wie am Testtag.</p>
     <ul class="facts"><li><Icon n="clock" /><span>{F.n} Aufgaben in etwa {finaleMins(F)} Minuten. Jeder Akt hat seine eigene Uhr.</span></li><li><Icon n="bulb" /><span>Jeder Treffer ist ein Lichtstrahl. Mit {F.need} wird es hell genug.</span></li><li><Icon n="target" /><span>Verlieren kannst du erst ganz am Ende. Bis dahin zählt jede Aufgabe.</span></li></ul>
     <div class="fin-help">{help.length ? <><p><b>{help.length === 7 ? 'Alle sieben Bosse kämpfen' : help.length === 1 ? 'Ein besiegter Boss kämpft' : `${help.length} besiegte Bosse kämpfen`} auf deiner Seite.</b> Jeder streicht dir einmal zwei falsche Antworten.</p><div>{help.map(a => <BossArt key={a} area={a} size={76} still mood="calm" name={BOSSES[a].name} />)}</div></> : <p><b>Noch kämpfst du allein.</b> Jeder Boss, den du am Ende eines Lernpfads besiegst, hilft dir hier einmal. Antreten kannst du trotzdem.</p>}</div>

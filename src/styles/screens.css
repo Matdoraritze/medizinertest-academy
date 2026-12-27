@@ -26,11 +26,11 @@
 /* Lernen: ein großes Fenster in die aktuelle Welt, darunter die anderen als Bullaugen */
 .feat{position:relative;display:block;min-height:312px;border-radius:var(--r3);overflow:hidden;color:var(--w4);margin-bottom:28px}.feat-t{position:relative;display:grid;gap:4px;padding:20px 20px 0}.feat-t b{font-family:var(--hd);font-size:1.62rem;font-weight:700;line-height:1.08;letter-spacing:-.015em;hyphens:auto;text-wrap:balance}.feat-t small{color:inherit;font-size:.96rem;font-weight:560}.feat .bar{margin-top:8px;max-width:210px;background:color-mix(in srgb,var(--w4) 20%,transparent)}.feat .bar i{background:var(--w4)}
 .acards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 12px}.port-l{display:grid;justify-items:center;align-content:start;gap:2px;text-align:center;border-radius:var(--r2)}.port-l b{margin-top:9px;max-width:100%;font-family:var(--hd);font-size:clamp(.98rem,4.05vw,1.16rem);font-weight:660;line-height:1.15;hyphens:manual;overflow-wrap:break-word}.port-l .port{max-width:100%}
-.links.quick{margin-top:34px}.dive-top>a.round:last-child{margin-left:auto}
+.links.quick{margin-top:34px}
 @media(min-width:560px){.acards{grid-template-columns:repeat(3,minmax(0,1fr))}.acards.c4{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(min-width:1100px){.acards{gap:34px 18px}.feat{min-height:320px}.feat-t{padding:32px}.feat-t b{font-size:2.4rem;max-width:18ch}}
 /* Tauchgang */
 .app.tabs:has(.dive){padding:0 0 calc(78px + var(--sab));max-width:none}.dive{color:#fff;margin-bottom:calc(-78px - var(--sab));padding-bottom:calc(78px + var(--sab));background:color-mix(in oklab,var(--w4) 72%,#000)}
-.dive-top{display:flex;gap:14px;align-items:flex-start;padding:calc(18px + var(--sat)) 18px 22px;background:var(--bg);color:var(--ink)}.dive-top>div{max-width:640px;min-width:0;flex:1}.dive-top h1{font-size:2rem;hyphens:auto;padding-top:5px}.dive-top p{color:var(--ink2);margin-top:8px}
+
 .water{position:relative;isolation:isolate;width:100%;overflow:hidden;background:linear-gradient(color-mix(in oklab,var(--w3) 84%,var(--w4)),color-mix(in oklab,var(--w3) 62%,var(--w4)) 32%,var(--w4) 72%,color-mix(in oklab,var(--w4) 72%,#000))}:root[data-mode=dark] .water{background:linear-gradient(color-mix(in oklab,var(--w3) 58%,var(--w4)),var(--w4) 45%,color-mix(in oklab,var(--w4) 55%,#000))}
 .water>.wl{top:-1px;rotate:180deg}.water>.wl .wl-b{fill:color-mix(in oklab,var(--w2) 70%,var(--w3))}.water>.wl .wl-f{fill:var(--bg)}.water>.rays{height:620px;opacity:.09}
 .rope{position:absolute;inset:0;margin:0 auto}.rope path{fill:none;stroke:#ffffff52;stroke-width:5;stroke-linecap:round;stroke-dasharray:.1 17}.rope path.done{stroke:var(--pearl);stroke-width:9;stroke-dasharray:.1 13}
@@ -48,7 +48,7 @@
 .glim{position:absolute;left:0;right:0;height:32%}.glim i{position:absolute;width:5px;height:5px;border-radius:50%;background:var(--wb);animation:glint 5.5s ease-in-out infinite}
 .diver{position:absolute;z-index:3;pointer-events:none}
 .phases{display:grid;margin:18px 0}.phases a{display:flex;align-items:center;gap:14px;padding:12px 8px;border-radius:var(--r2)}.phases a>span{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:50%;background:var(--soft);font-family:var(--hd);font-weight:700}.phases a>div{flex:1}.phases b,.phases small{display:block}.phases b{font-family:var(--hd);font-size:1.1rem;font-weight:640}.phases .nx a{background:var(--hue-s);padding-inline:12px}.phases .nx a>span{background:var(--hue-m);color:#fff}.phases .ok a>span{background:var(--good-b);color:#fff}.lockmsg{display:flex;gap:14px;align-items:center;padding:16px;margin:18px 0;border-radius:var(--r2);background:var(--soft)}.lsheet h2{margin-top:10px}.lsheet>p{margin:6px 0 16px}
-@media(min-width:960px){.app.tabs:has(.dive){padding:0 0 0 248px}.dive-top{padding:34px 48px 26px}.dive-top h1{font-size:2.6rem}.dive{margin:0;padding-bottom:0}.nl{max-width:230px}.ledge{width:min(24vw,300px)}}
+@media(min-width:960px){.app.tabs:has(.dive){padding:0 0 0 248px}.dive{margin:0;padding-bottom:0}.nl{max-width:230px}.ledge{width:min(24vw,300px)}}
 /* Training */
 .feat .gain{margin-top:8px;font-family:var(--hd);font-size:1.05rem}.feat.t-day{margin-bottom:0}.free{margin-top:26px}.free .btn{margin-top:22px}
 /* Prüfung: die volle Simulation ist der tiefste Tauchgang */

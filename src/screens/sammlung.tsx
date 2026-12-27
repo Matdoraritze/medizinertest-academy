@@ -4,6 +4,7 @@ import { kann3d } from '../components/buehne';
 import { KartenBild } from '../components/karten';
 import { Icon } from '../components/icons';
 import { Medal } from '../components/party';
+import { Plakatwand } from '../components/plakat';
 import { Pokal3D, pokalBild } from '../components/pokal';
 import { Bar, Btn, Head, Seg, Sheet } from '../components/ui';
 import { albSterne } from '../core/alb';
@@ -11,6 +12,7 @@ import { hatKarte, KARTEN, SELTEN, type Karte } from '../core/album';
 import { AREA, AREAS } from '../core/areas';
 import { BOSSES } from '../core/boss';
 import { TROPHIES, type Trophy } from '../core/game';
+import { PLAKATE } from '../core/plakate';
 import { merke, reiter, type Reiter } from '../core/sammlung';
 import type { AreaId } from '../core/types';
 import { longDate } from '../lib/date';
@@ -22,10 +24,10 @@ import { today, useStore } from '../state/store';
 export function Sammlung() {
   const { p } = useStore(), [tab, set] = useState<Reiter>(reiter);
   const pokale = TROPHIES.filter(x => p.trophies[x.id]).length, figuren = AREAS.filter(a => p.lessons[`${a.id}/boss`]?.passed).length, karten = KARTEN.filter(k => hatKarte(p, k.id)).length;
-  const stand = { pokale: `${pokale} von ${TROPHIES.length} Pokalen`, vitrine: `${figuren} von ${AREAS.length} Figuren`, album: `${karten} von ${KARTEN.length} Karten` }[tab];
+  const stand = { pokale: `${pokale} von ${TROPHIES.length} Pokalen`, vitrine: `${figuren} von ${AREAS.length} Figuren`, album: `${karten} von ${KARTEN.length} Karten`, plakate: `${PLAKATE.length} Plakate` }[tab];
   return <div class="page sammlung"><Head title="Sammlung" sub={stand} back="/profil" />
-    <Seg label="Teil der Sammlung" v={tab} set={(t: Reiter) => { merke(t); set(t); }} opts={[['pokale', 'Pokale'], ['vitrine', 'Vitrine'], ['album', 'Album']]} />
-    {tab === 'pokale' ? <Pokale /> : tab === 'vitrine' ? <Vitrine /> : <Album />}</div>;
+    <Seg label="Teil der Sammlung" v={tab} set={(t: Reiter) => { merke(t); set(t); }} opts={[['pokale', 'Pokale'], ['vitrine', 'Vitrine'], ['album', 'Album'], ['plakate', 'Plakate']]} />
+    {tab === 'pokale' ? <Pokale /> : tab === 'vitrine' ? <Vitrine /> : tab === 'album' ? <Album /> : <Plakatwand />}</div>;
 }
 
 const Abzeichen = ({ t, got }: { t: Trophy; got: boolean }) => kann3d() ? <span class={`cup ${got ? '' : 'nope'}`}><img src={pokalBild(got ? t.tier : 0)} alt="" width={84} height={84} /><span class={`cup-i t${t.tier}`}><Icon n={!got && t.secret ? 'lock' : t.icon} s={16} /></span></span> : <Medal t={t} got={got} size={72} />;
@@ -38,7 +40,7 @@ function Pokale() {
 function Vitrine() {
   const { p } = useStore(), [a, set] = useState<AreaId | null>(null), da = (id: AreaId) => !!p.lessons[`${id}/boss`]?.passed;
   return <><ul class="vitrine">{AREAS.map(x => { const g = da(x.id), alb = g && albSterne(p, x.id) > 0; return <li key={x.id} class={`${g ? 'got' : ''} ${alb ? 'alb' : ''}`}><button type="button" onClick={() => { play(g ? 'figure' : 'tap'); set(x.id); }} aria-label={g ? `${BOSSES[x.id].name}, Figur` : `Leerer Platz: ${x.name}`}><span class="vi-f">{g ? <BossArt area={x.id} mood="beaten" t={x.id === 'quanti' ? 0 : 1} size={112} name={BOSSES[x.id].name} patches={Array(10).fill(true)} still /> : <span class="vi-q" aria-hidden="true">?</span>}</span><b>{g ? BOSSES[x.id].name : soft(x.short)}</b></button></li>; })}</ul>
-    {a && <Sheet label={da(a) ? BOSSES[a].name : 'Leerer Platz'} onClose={() => set(null)}><div class="center">{da(a) ? <><div class="vi-g"><BossArt area={a} mood="beaten" t={a === 'quanti' ? 0 : 1} size={200} name={BOSSES[a].name} patches={Array(10).fill(true)} still /></div><h2>{BOSSES[a].name}</h2><p>Besiegt im Bereich {AREA[a].name}.</p>{albSterne(p, a) > 0 && <p class="mut">Auch als Albtraum besiegt, deshalb der goldene Sockel.</p>}</> : <><h2>{AREA[a].name}</h2><p class="mut">Hier steht die Figur, sobald du das Finale dieses Bereichs schaffst.</p></>}</div>
+    {a && <Sheet label={da(a) ? BOSSES[a].name : 'Leerer Platz'} onClose={() => set(null)}><div class="center">{da(a) ? <><div class="vi-g"><BossArt area={a} mood="beaten" t={a === 'quanti' ? 0 : 1} size={200} name={BOSSES[a].name} patches={Array(10).fill(true)} dreh /></div><h2>{BOSSES[a].name}</h2><p>Besiegt im Bereich {AREA[a].name}.</p>{albSterne(p, a) > 0 && <p class="mut">Auch als Albtraum besiegt, deshalb der goldene Sockel.</p>}</> : <><h2>{AREA[a].name}</h2><p class="mut">Hier steht die Figur, sobald du das Finale dieses Bereichs schaffst.</p></>}</div>
       <a class="btn b-main full" href={`#/lernen/${a}`}>Zum Bereich</a><Btn full kind="soft" onClick={() => set(null)}>Schließen</Btn></Sheet>}</>;
 }
 

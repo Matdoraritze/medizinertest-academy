@@ -31,5 +31,5 @@ export const Tier = ({ id, w = 120, cls = '' }: { id: string; w?: number; cls?: 
 /** Die Karte selbst: Bild im Wasser ihrer Seltenheit, darunter Name und Stufe */
 export function KartenBild({ id, zu }: { id: string; zu?: boolean }) {
   const k = KARTE[id];
-  return <span class={`kb r${k.s} ${zu ? 'zu' : ''}`}><span class="kb-b"><Tier id={id} /></span><b>{zu ? 'Noch unentdeckt' : k.name}</b><small>{SELTEN[k.s]}</small></span>;
+  return <span class={`kbild r${k.s} ${zu ? 'zu' : ''}`}><span class="kbild-b"><Tier id={id} /></span><b>{zu ? 'Noch unentdeckt' : k.name}</b><small>{SELTEN[k.s]}</small></span>;
 }

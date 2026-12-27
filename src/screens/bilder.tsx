@@ -11,6 +11,7 @@ import { pct } from '../lib/format';
 import { newSeed, Rng } from '../lib/rng';
 import { go } from '../lib/router';
 import { play } from '../lib/sound';
+import { useZeichnen } from '../lib/zeichnen';
 import { drillDone, hold, patch, state, today, useStore } from '../state/store';
 import { DrillEnd } from './calc';
 import { Gone } from './lesson';
@@ -18,8 +19,8 @@ import { Gone } from './lesson';
 const W = 360, H = 340;
 /** Bild mit antippbaren Orten. lit: hervorgehoben, seen: schon besucht, mark: Farbe je Ort nach einer Antwort */
 function Picture({ b, lit, seen, tap, mark, nums, label }: { b: Bild; lit?: number | null; seen?: Set<number>; tap?: (i: number) => void; mark?: Record<number, 'ok' | 'no'>; nums?: boolean; label?: (i: number) => string }) {
-  const A = BART[b.id];
-  return <div class={`bild ${lit !== null && lit !== undefined ? 'dim' : ''}`} data-w={b.w}><svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true"><g class="bl-back">{A.back()}</g>{b.spots.map((s, i) => <g key={s.id} class={`bl-o ${lit === i ? 'lit' : ''} ${mark?.[i] ?? ''}`}>{A.on[s.id]()}</g>)}</svg>
+  const A = BART[b.id], ref = useZeichnen<HTMLDivElement>(b.id, !!nums, 2600);
+  return <div ref={ref} class={`bild ${lit !== null && lit !== undefined ? 'dim' : ''}`} data-w={b.w}><svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true"><g class="bl-back">{A.back()}</g>{b.spots.map((s, i) => <g key={s.id} class={`bl-o ${lit === i ? 'lit' : ''} ${mark?.[i] ?? ''}`}>{A.on[s.id]()}</g>)}</svg>
     {b.spots.map((s, i) => { const [x, y, w, h] = s.at, st = { left: `${x / W * 100}%`, top: `${y / H * 100}%`, width: `${w / W * 100}%`, height: `${h / H * 100}%` }, inner = nums ? <span class={`bl-n ${seen?.has(i) ? 'on' : ''}`}>{seen?.has(i) ? <Icon n="check" s={14} w={3} /> : i + 1}</span> : mark?.[i] ? <span class={`bl-n ${mark[i]}`}><Icon n={mark[i] === 'ok' ? 'check' : 'x'} s={14} w={3} /></span> : null;
       return tap ? <button type="button" key={s.id} class="bl-b" style={st} aria-label={label?.(i) ?? s.n} aria-pressed={nums ? lit === i : undefined} onClick={() => tap(i)}>{inner}</button> : inner && <span key={s.id} class="bl-b" style={st}>{inner}</span>; })}</div>;
 }

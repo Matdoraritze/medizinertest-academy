@@ -1,0 +1,29 @@
+// Malt ein Bild mit Pinselstrichen nach: erst grobe, dann immer feinere Striche, die den Formen folgen.
+const zf = (() => { let s = 7; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })();
+export const leer = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const weich = (src, r) => { const c = leer(src.width, src.height), g = c.getContext('2d', { willReadFrequently: true }); g.filter = `blur(${r}px)`; g.drawImage(src, -r, -r, src.width + 2 * r, src.height + 2 * r); g.filter = 'none'; return g.getImageData(0, 0, c.width, c.height).data; };
+export function gemalt(roh, { gesichter = [], stufen = [22, 11, 6, 3.2, 2], fein = .14 } = {}) {
+  const W = roh.width, H = roh.height, src = leer(W, H), sg = src.getContext('2d'); sg.filter = 'contrast(1.13) saturate(1.16) brightness(.97)'; sg.drawImage(roh, 0, 0); sg.filter = 'none';
+  const bild = leer(W, H), g = bild.getContext('2d', { willReadFrequently: true }), hoehe = leer(W, H), h = hoehe.getContext('2d', { willReadFrequently: true }); g.filter = 'blur(30px)'; g.drawImage(src, 0, 0); g.filter = 'none'; h.fillStyle = '#808080'; h.fillRect(0, 0, W, H); g.lineCap = h.lineCap = 'round'; g.lineJoin = h.lineJoin = 'round';
+  stufen.forEach((R, st) => {
+    const ref = weich(src, R * .42), jetzt = g.getImageData(0, 0, W, H).data, L = new Float32Array(W * H); for (let i = 0; i < L.length; i++) L[i] = ref[i * 4] * .3 + ref[i * 4 + 1] * .59 + ref[i * 4 + 2] * .11;
+    const schritt = Math.max(2, R * .92), T = st === 0 ? -1 : [0, 16, 16, 15, 14][st] ?? 11, punkte = []; for (let y = schritt / 2; y < H; y += schritt) for (let x = schritt / 2; x < W; x += schritt) {
+      let e = 0, n = 0, m = -1, mx = x, my = y; const s = Math.max(1, Math.floor(schritt / 2)), d = Math.max(1, Math.floor(schritt / 4)); for (let b = -s; b <= s; b += d) for (let a = -s; a <= s; a += d) { const X = Math.min(W - 1, Math.max(0, Math.round(x + a))), Y = Math.min(H - 1, Math.max(0, Math.round(y + b))), i = (Y * W + X) * 4, q = Math.abs(ref[i] - jetzt[i]) + Math.abs(ref[i + 1] - jetzt[i + 1]) + Math.abs(ref[i + 2] - jetzt[i + 2]); e += q; n++; if (q > m) { m = q; mx = X; my = Y; } } if (e / n / 3 > T) punkte.push([mx, my]); }
+    for (let i = punkte.length - 1; i > 0; i--) { const j = Math.floor(zf() * (i + 1)); [punkte[i], punkte[j]] = [punkte[j], punkte[i]]; }
+    const lang = [7, 8, 9, 8, 6][st] ?? 6;
+    for (const [x0, y0] of punkte) {
+      let x = x0, y = y0, dx = 0, dy = 0; const i0 = (Math.round(y0) * W + Math.round(x0)) * 4, c = [ref[i0], ref[i0 + 1], ref[i0 + 2]], p = [[x, y]];
+      for (let k = 0; k < lang; k++) { const X = Math.round(x), Y = Math.round(y); if (X < 1 || Y < 1 || X >= W - 1 || Y >= H - 1) break; const i = Y * W + X, j = i * 4; if (k > 1 && Math.abs(ref[j] - jetzt[j]) + Math.abs(ref[j + 1] - jetzt[j + 1]) + Math.abs(ref[j + 2] - jetzt[j + 2]) < Math.abs(ref[j] - c[0]) + Math.abs(ref[j + 1] - c[1]) + Math.abs(ref[j + 2] - c[2])) break; const gx = L[i + 1] - L[i - 1], gy = L[i + W] - L[i - W], gl = Math.hypot(gx, gy); let nx, ny; if (gl < .5) { nx = dx || Math.cos(.6 + Math.sin(X * .006 + Y * .004) * 1.2); ny = dy || Math.sin(.6 + Math.sin(X * .006 + Y * .004) * 1.2); } else { nx = -gy / gl; ny = gx / gl; } if (dx * nx + dy * ny < 0) { nx = -nx; ny = -ny; } nx = .72 * nx + .28 * dx; ny = .72 * ny + .28 * dy; const l = Math.hypot(nx, ny) || 1; dx = nx / l; dy = ny / l; x += dx * R * 1.05; y += dy * R * 1.05; p.push([x, y]); }
+      if (p.length < 2) p.push([x0 + 1, y0 + .5]);
+      const v = (zf() - .5) * (st < 2 ? 20 : 11), w = (zf() - .5) * (st < 2 ? 12 : 6), f = [c[0] + v + w, c[1] + v, c[2] + v - w].map(q => Math.max(0, Math.min(255, q))), zug = (q, ox, oy) => { q.beginPath(); q.moveTo(p[0][0] + ox, p[0][1] + oy); for (let k = 1; k < p.length - 1; k++) q.quadraticCurveTo(p[k][0] + ox, p[k][1] + oy, (p[k][0] + p[k + 1][0]) / 2 + ox, (p[k][1] + p[k + 1][1]) / 2 + oy); q.lineTo(p[p.length - 1][0] + ox, p[p.length - 1][1] + oy); q.stroke(); };
+      g.globalAlpha = st < 2 ? .95 : .86; g.lineWidth = R * 1.9 * (.8 + zf() * .4); g.strokeStyle = `rgb(${f.map(Math.round)})`; zug(g, 0, 0); h.lineWidth = g.lineWidth; const hh = 112 + zf() * 34; h.globalAlpha = .8; h.strokeStyle = `rgb(${hh},${hh},${hh})`; zug(h, 0, 0);
+      if (R > 2.5) { const ex = p[p.length - 1][0] - p[0][0], ey = p[p.length - 1][1] - p[0][1], el = Math.hypot(ex, ey) || 1, n = R > 8 ? 6 : 4; for (let k = 0; k < n; k++) { const o = ((k + .5) / n - .5) * R * 1.7, q = (zf() - .5) * 26, ox = -ey / el * o, oy = ex / el * o; g.globalAlpha = .3; g.lineWidth = R * .26; g.strokeStyle = `rgb(${f.map(z => Math.round(Math.max(0, Math.min(255, z + q))))})`; zug(g, ox, oy); const u = Math.round(128 + (zf() - .5) * 120); h.globalAlpha = .5; h.lineWidth = R * .3; h.strokeStyle = `rgb(${u},${u},${u})`; zug(h, ox, oy); } }
+    }
+  });
+  g.globalAlpha = fein; g.drawImage(src, 0, 0); g.globalAlpha = 1;
+  // Gesichter bleiben scharf, der Rest bleibt Farbe
+  for (const [x, y, r, a = .8] of gesichter) { const m = leer(W, H), q = m.getContext('2d'); const v = q.createRadialGradient(x, y, r * .45, x, y, r); v.addColorStop(0, `rgba(0,0,0,${a})`); v.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = v; q.fillRect(0, 0, W, H); q.globalCompositeOperation = 'source-in'; q.drawImage(src, 0, 0); g.drawImage(m, 0, 0); }
+  // Farbauftrag: Licht streift die Pinselhaare von links oben
+  const o = g.getImageData(0, 0, W, H), D = o.data, z = h.getImageData(0, 0, W, H).data; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = (y * W + x) * 4, k = (z[i - 4 - W * 4] - z[i + 4 + W * 4]) * .115 + (zf() - .5) * 5; const hell = (D[i] + D[i + 1] + D[i + 2]) / 765, a = k * (.45 + hell * .75); D[i] += a; D[i + 1] += a; D[i + 2] += a; } g.putImageData(o, 0, 0);
+  return bild;
+}

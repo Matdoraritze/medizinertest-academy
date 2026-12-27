@@ -1,5 +1,5 @@
 /** Welcher Reiter der Sammlung zuletzt offen war */
-export type Reiter = 'pokale' | 'vitrine' | 'album';
+export type Reiter = 'pokale' | 'vitrine' | 'album' | 'plakate';
 let offen: Reiter = 'pokale';
 export const reiter = () => offen;
 export const merke = (r: Reiter) => { offen = r; };

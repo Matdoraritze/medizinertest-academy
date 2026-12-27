@@ -73,6 +73,7 @@ Alle 14 Punkte sind gebaut und haben je eine Prüfung im Browser (`npm run e2e -
 ### Bei der Prüfung gefunden und behoben
 
 - Schon seit Version 6 live: Auf den Merkbildern lagen gelbe Balken über der Zeichnung, weil zwei Bauteile denselben Klassennamen hatten.
+- Schon seit Version 5 live: Die Leise Runde am Abend hatte in seltenen Fällen sieben statt acht Aufgaben.
 - Vor dem Veröffentlichen:
   - Nach „Alles löschen“ zählten Lerntage erst nach dem nächsten Start für die Schatztruhe.
   - Ohne 3D blieben in der Höhle leere Kästen stehen, die Truhe war nicht zu sehen und erwachsene Lotten hatten kaputte Umrisse.

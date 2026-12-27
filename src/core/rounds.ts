@@ -71,6 +71,8 @@ export function eveningSteps(p: Profile, day: string, due: ReviewItem[], recent:
   const r = new Rng(newSeed()), old = reviewSteps(due.filter(d => hasTask(d.id) && getTask(d.id).diff < 3), 5), out = old.flatMap(s => (s.t === 'task' ? [s.task] : [])), used = new Set(out.map(t => t.tpl));
   const known = Object.entries(p.skills).map(([k, s]) => ({ area: k.split('/')[0] as AreaId, skill: k.slice(k.indexOf('/') + 1), m: masteryNow(s, day) })).filter(x => practisable(x.area) && x.area !== 'text').sort((a, b) => b.m - a.m).slice(0, 12), pool = r.shuffle(known);
   for (let i = 0; out.length < n && i < 40; i++) { const k = pool[i % Math.max(1, pool.length)], t = pickTasks(k?.area ?? 'natwi', { ...(k ? { skills: [k.skill] } : {}), diffs: [1], avoid: used, recent, r })[0]; if (t && t.diff < 3 && !used.has(t.tpl)) { out.push(t); used.add(t.tpl); } }
+  // Reicht der Zufall nicht, füllt der Rest der bekannten Themen auf, danach leichte Naturwissenschaften. So sind es immer genau n
+  if (out.length < n) for (const v of [...known.map(k => templates(k.area).filter(t => t.skill === k.skill)), templates('natwi')].flatMap(l => r.shuffle(l))) { if (out.length >= n) break; if (v.diff > 2 || used.has(v.id)) continue; const t = getTask(`${v.id}#${r.int(1, 999_999_999)}`); if (t.diff < 3) { out.push(t); used.add(t.tpl); } }
   return wrap(out);
 }
 export interface FreeOpts { areas: AreaId[]; diff: 0 | Diff; n: number }

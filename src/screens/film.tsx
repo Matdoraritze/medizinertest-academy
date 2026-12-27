@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { Check } from '../components/check';
-import { Film } from '../components/film';
+import { Film, filmSecs, Standbild } from '../components/film';
 import { Icon } from '../components/icons';
 import { Btn, Head } from '../components/ui';
 import { FILM, FILMS, type FilmId } from '../core/films';
@@ -17,8 +17,12 @@ export function FilmScreen({ id }: { id: FilmId }) {
     <section class="card film-q"><h2>Jetzt du</h2><Check key={id} page c={{ ...f.check, a: 0 }} seed={id.length * 11} ok={() => { set(true); seen(); }} />{ok && <Btn full to={f.practice}>{f.label}</Btn>}</section>
   </div>;
 }
-export const Filme = () => <div class="page"><Head title="Erklärfilme" back="/bibliothek" sub="Für die Stellen, an denen die meisten falsch abbiegen" /><p class="mut secp">Jeder Film läuft in Schritten. Danach schiebst du selbst am Regler und siehst, was passiert.</p><FilmList /></div>;
-function FilmList() {
-  const { p } = useStore();
-  return <div class="alts">{FILMS.map(f => <a class="alt" key={f.id} href={`#/film/${f.id}`} data-w={f.w} onClick={() => play('tap')}><Icon n="film" s={28} /><span><b>{f.title}</b><small>{f.sub}</small></span><Icon n={p.rec[`film:${f.id}`] ? 'check' : 'chev'} s={18} /></a>)}</div>;
+/** Im Regal nach Fach sortiert, damit dreizehn Filme übersichtlich bleiben */
+const REGAL: [string, FilmId[]][] = [['Körper', ['herz', 'sauerstoff', 'niere', 'aktion', 'linse']], ['Zelle und Stoffwechsel', ['teilung', 'protein', 'atmung', 'hemmung']], ['Physik, Chemie und Diagramme', ['wurf', 'strom', 'puffer', 'steigung']]];
+const dauer = (id: FilmId) => `${filmSecs(id)} Sekunden`;
+export function Filme() {
+  const { p } = useStore(), seen = (id: FilmId) => !!p.rec[`film:${id}`], n = FILMS.filter(f => seen(f.id)).length, next = REGAL.flatMap(r => r[1]).find(id => !seen(id)), F = next && FILM[next];
+  return <div class="page"><Head title="Erklärfilme" back="/bibliothek" sub={n ? `${n} von ${FILMS.length} gesehen` : 'Für die Stellen, an denen die meisten falsch abbiegen'} />
+    {F && <a class="kino" href={`#/film/${F.id}`} data-w={F.w} onClick={() => play('tap')}><Standbild id={F.id} /><i class="kino-p" aria-hidden="true"><Icon n="play" s={30} fill /></i><span><b>{F.title}</b><small>{F.sub}, {dauer(F.id)}</small></span></a>}
+    {REGAL.map(([t, l]) => <section class="regal" key={t}><h2>{t}</h2><div>{l.filter(id => id !== next).map(id => { const f = FILM[id]; return <a key={id} href={`#/film/${id}`} data-w={f.w} onClick={() => play('tap')}><span class="kino-b"><Standbild id={id} />{seen(id) && <i class="kino-ok"><Icon n="check" s={15} w={3} /><span class="sr">gesehen</span></i>}</span><b>{f.title}</b><small>{f.sub}</small></a>; })}</div></section>)}</div>;
 }

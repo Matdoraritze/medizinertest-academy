@@ -4,7 +4,7 @@
 body{background:none}
 body::before{content:'';position:fixed;z-index:-1;inset:0;pointer-events:none;background:radial-gradient(120vmax 70vmin at 6% -6%,color-mix(in oklab,var(--card) 88%,transparent),transparent 72%),linear-gradient(var(--bg) 34%,color-mix(in oklab,var(--bg) 82%,var(--w2)))}
 :root[data-mode=dark] body::before{background:radial-gradient(110vmax 64vmin at 8% -8%,color-mix(in oklab,var(--w3) 34%,transparent),transparent 72%),linear-gradient(var(--bg) 40%,color-mix(in oklab,var(--bg) 88%,#000))}
-.licht{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.nah{position:absolute;bottom:-14px;width:46%;height:74%;filter:blur(3px);opacity:.88;pointer-events:none}.nah.l{left:0}.nah.r{right:0}.nah .sway2{animation-duration:9s}
+.licht{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.nah{position:absolute;bottom:-14px;width:46%;height:74%;filter:blur(3px);opacity:.88;pointer-events:none}.nah.l{left:0}.nah.r{right:0}.nah .sway2{animation-duration:9s}@media(min-width:720px){.nah{height:56%}.nah.l{left:-3%}.nah.r{right:-3%}}
 .fels{stroke:#ffffff2e;stroke-width:2}:root[data-mode=dark] .fels{stroke:#ffffff14}.lair .fels,.port .fels{stroke:none}.kegel{fill:#ffe9a8;opacity:.2}
 .tiefe{position:absolute;left:0;right:0;bottom:0;height:var(--grund,0);background:linear-gradient(var(--w3),var(--w4) 88%)}:root[data-mode=dark] .tiefe{background:linear-gradient(color-mix(in oklab,var(--w4) 72%,#000),color-mix(in oklab,var(--w4) 46%,#000))}
 .sand{position:absolute;z-index:2;left:0;bottom:-1px;width:100%;height:30px;pointer-events:none}.sand-f{fill:var(--bg)}.sand-b{fill:color-mix(in oklab,var(--bg) 46%,var(--w3))}

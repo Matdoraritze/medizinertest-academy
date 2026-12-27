@@ -18,11 +18,11 @@ export function clock(secs: number): string {
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}` : `${m}:${String(r).padStart(2, '0')}`;
 }
 export function duration(secs: number): string {
-  if (secs < 60) return `${Math.round(secs)} s`;
+  if (secs < 60) return `${Math.round(secs)}\u00a0s`;
   const m = Math.round(secs / 60);
-  if (m < 60) return `${m} min`;
+  if (m < 60) return `${m}\u00a0min`;
   const h = Math.floor(m / 60);
-  return m % 60 ? `${h} h ${m % 60} min` : `${h} h`;
+  return m % 60 ? `${h}\u00a0h ${m % 60}\u00a0min` : `${h}\u00a0h`;
 }
 export const pct = (x: number) => `${Math.round(x * 100)}\u00a0%`;
 export const plural = (n: number, one: string, many: string) => `${fmt(n)} ${n === 1 ? one : many}`;

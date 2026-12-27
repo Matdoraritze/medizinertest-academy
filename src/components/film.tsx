@@ -6,6 +6,7 @@ import { fmt } from '../lib/format';
 import { play } from '../lib/sound';
 import { reduced } from '../state/settings';
 import { DEF_2 } from './film-2';
+import { DEF_3 } from './film-3';
 import { Icon } from './icons';
 import { inline } from './rich';
 import { Seg, useWidth } from './ui';
@@ -148,10 +149,15 @@ const DEF: Record<FilmId, Def> = {
   steigung: { secs: 30, tabs: [['fall', 'Ausbruch'], ['weg', 'Fahrt'], ['enz', 'Enzym']], chaps: v => STEIG[v], stage: Slope },
   teilung: { secs: 34, tabs: [['mitose', 'Mitose'], ['meiose', 'Meiose']], chaps: v => TEIL[v], stage: Cells },
   aktion: { secs: 44, chaps: () => AKT, stage: Nerve },
-  ...DEF_2,
+  ...DEF_2, ...DEF_3,
 };
 export const filmSecs = (id: FilmId) => DEF[id].secs;
 export const filmChaps = (id: FilmId) => (DEF[id].tabs ?? [['', '']]).map(([v]) => DEF[id].chaps(v));
+/** Standbild aus dem Film, verkleinert: dieselbe Zeichnung wie im Film, nur unbewegt */
+export function Standbild({ id, k = 2 }: { id: FilmId; k?: number }) {
+  const D = DEF[id], v = D.tabs?.[0][0] ?? '', C = D.chaps(v), [ref, W] = useWidth(170), Stage = D.stage as (p: { u: number; v: string }) => preact.JSX.Element;
+  return <div class="fbild" ref={ref} aria-hidden="true"><div style={{ width: '340px', scale: `${W / 340}` }}><Stage u={C[Math.min(k, C.length - 1)].s} v={v} /></div></div>;
+}
 /** Erklärfilm: gezeichnet statt gefilmt. Der Regler schiebt die Zeit, die Grafik folgt in beide Richtungen. */
 export function Film({ id, onEnd }: { id: FilmId; onEnd?: () => void }) {
   const D = DEF[id], [v, sv] = useState(D.tabs?.[0][0] ?? ''), [u, set] = useState(() => (reduced() ? D.chaps(D.tabs?.[0][0] ?? '')[0].s : 0)), [run, go] = useState(false), C = D.chaps(v), at = C.reduce((k, c, i) => (u >= c.at - 1e-6 ? i : k), 0), c = C[at], less = reduced(), end = useRef(onEnd), seen = useRef(false), glide = useRef(0); end.current = onEnd;

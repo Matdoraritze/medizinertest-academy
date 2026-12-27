@@ -4,19 +4,19 @@ import { AreaIcon, Icon } from '../components/icons';
 import { Me } from '../components/player';
 import { inline } from '../components/rich';
 import { Bar, Btn, Count, Grow, Head, Seg } from '../components/ui';
-import { CONTENT, lessonsOf } from '../content';
+import { CONTENT } from '../content';
 import { AREA, AREAS, EXAM_AREAS } from '../core/areas';
 import { calibration, insights, topTraps, TRAPS } from '../core/coach';
-import { areaMastery, areaProgress, fading, isGap, isPassed, masteryNow, readiness, studyPlan, totalProgress } from '../core/engine';
-import { lessonKey, skillKey } from '../core/model';
+import { areaMastery, areaProgress, fading, masteryNow, totalProgress } from '../core/engine';
+import { skillKey } from '../core/model';
 import { practisable } from '../core/rounds';
 import { timeUse } from '../core/tempo';
 import { buildWeek, reviewWeek, weekCount } from '../core/week';
 import { Erfolg } from '../components/erfolg';
 import type { AreaId } from '../core/types';
-import { addDays, diffDays, fromKey, longDate, monthName, shortDate, weekday, weekStart } from '../lib/date';
+import { addDays, fromKey, longDate, monthName, shortDate, weekday, weekStart } from '../lib/date';
 import { duration, fmt, pct, plural } from '../lib/format';
-import { dayOf, patch, PULSE_MIN, state, today, useStore } from '../state/store';
+import { dayOf, PULSE_MIN, state, today, useStore } from '../state/store';
 
 type Tab = 'stand' | 'verlauf' | 'fehler';
 let tab: Tab = 'stand';
@@ -84,16 +84,4 @@ function TimeUse() {
     <table class="use"><thead><tr><th>Bereich</th><th>Richtige</th><th>Falsche</th></tr></thead><tbody>{rows.map(r => <tr key={r.area}><td>{AREA[r.area].short}</td><td class={r.right !== null && r.right > 1.1 ? 'hot' : ''}>{cell(r.right)}</td><td class={r.wrong !== null && r.wrong > 1.1 ? 'hot' : ''}>{cell(r.wrong)}</td></tr>)}</tbody></table>
     <p>{inline(stuck ? `In **${AREA[stuck.area].short}** kosten dich falsche Aufgaben mehr Zeit als richtige. Dort lohnt sich Überspringen am meisten.` : w.over > .25 ? `In **${AREA[w.area].short}** liegt etwa jede ${w.over > .45 ? 'zweite' : w.over > .3 ? 'dritte' : 'vierte'} Aufgabe deutlich über der Zeit.` : 'Deine Zeiteinteilung passt. So bleibt am Ende noch Luft für markierte Aufgaben.')}</p>
     <Btn full kind="soft" to="/tempo">Zum Tempotraining</Btn></section>;
-}
-
-/* ── Lernplan ── */
-export function Plan() {
-  const { p } = useStore(), t = today(), weeks = useMemo(() => studyPlan(p, t), [p.lessons, p.rec, p.exam, t]), left = p.exam ? diffDays(t, p.exam) : null, open = EXAM_AREAS.reduce((s, a) => s + lessonsOf(a.id).filter(l => !isPassed(p, a.id, l.id)).length, 0), per = weeks[0]?.lessons.length ?? 0, perDay = per / 6, r = readiness(p, t), [more, setMore] = useState(false);
-  return <div class="page plan"><Head title="Lernplan" sub={left !== null && left > 0 ? `Noch ${left} ${left === 1 ? 'Tag' : 'Tage'}` : 'Dein Weg bis zum Testtag'} back="/profil" />
-    <section class="card"><label class="field"><span>Dein Testtermin</span><input type="date" value={p.exam} min={t} onChange={e => patch({ exam: e.currentTarget.value })} /></label><p class="mut sm">Der erste TMSnat ist für den 8. und 9. Mai 2027 geplant. Den verbindlichen Termin findest du auf <a class="link" href="https://www.tms-info.org/" target="_blank" rel="noopener">tms-info.org</a>. Checkliste und Zeitplan stehen unter <a class="link" href="#/pruefungstag">Prüfungstag</a>.</p>
-      <div class="readi"><div><b>{pct(r)}</b><small>Vorbereitungs­stand</small></div><div><b>{open}</b><small>Lektionen offen</small></div><div><b>{open ? fmt(Math.max(.2, perDay), 1) : '0'}</b><small>pro Lerntag</small></div></div>
-      {open > 0 && perDay > 2.5 && <p class="warn">Das ist ein straffes Tempo. Konzentriere dich auf die Bereiche mit den meisten Aufgaben: Naturwissenschaften, Quanti, Grundverständnis, Text und Diagramme.</p>}</section>
-    <ol class="weeks">{(more ? weeks : weeks.slice(0, 5)).map((w, i) => <li key={w.from} class={`card ph-${w.phase[0]}`}><div class="row"><span class="tag">{w.phase}</span><small>{shortDate(w.from)}–{shortDate(w.to)}</small></div><h2>{i === 0 ? 'Diese Woche' : `Woche ${i + 1}`}</h2><ul>{w.lessons.map(l => { const ok = !!p.lessons[lessonKey(l.area, l.id)]?.passed; return <li key={l.area + l.id} style={{ '--h': AREA[l.area].hue } as Record<string, number>}><a href={`#/lernen/${l.area}`}><AreaIcon a={l.area} s={18} /><span>{l.title}<small>{AREA[l.area].short}{!ok && lessonsOf(l.area).some(x => x.id === l.id && isGap(p, l.area, x)) ? ', Lücke aus der Einstufung' : ''}</small></span>{ok && <Icon n="check" s={18} />}</a></li>; })}{w.exams > 0 && <li class="x"><a href="#/exam"><Icon n="clipboard" s={18} /><span>{w.phase === 'Prüfungsmodus' ? 'Volle Simulation' : 'Kompakt-Simulation'}</span></a></li>}<li class="x"><Icon n="loop" s={18} /><span>{w.phase === 'Endspurt' ? 'Nur noch wiederholen, gut schlafen' : `An ${w.reviewDays} Tagen Fehler auffrischen`}</span></li></ul></li>)}</ol>
-    {weeks.length > 5 && !more && <Btn full kind="soft" onClick={() => setMore(true)}>Alle {weeks.length} Wochen zeigen</Btn>}
-    {p.exam && <p class="mut center">{longDate(p.exam)}: Testtag. Du schaffst das.</p>}</div>;
 }

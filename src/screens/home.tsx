@@ -24,11 +24,11 @@ export function TopStats() {
 }
 /** Einmalige Übersicht für alle, die schon mit einer früheren Fassung gelernt haben */
 const FRESH: [string, string, string][] = [
-  ['gift', 'Muschel nach jeder Runde', 'Antippen, mitzählen, staunen. Dazu Serien-Wellen, ein Delfin und neue große Momente.'],
-  ['trophy', 'Deine Sammlung', 'Unter „Profil“: Pokale zum Drehen, besiegte Bosse und 18 Meeresbewohner.'],
-  ['heart', 'Deine Woche als Bild', 'Unter Analyse, Verlauf: eine Erfolgskarte zum Speichern.'],
-  ['wind', 'Lebendigeres Wasser', 'Tipp hinein oder zieh zum Tauchen. Nachts leuchten Quallen.'],
-  ['palette', 'Du bestimmst, wie laut', 'Unter „Einstellungen“: Feiern ruhig, normal oder voll.'],
+  ['wind', 'Echtes Licht im Wasser', 'Die ganze App hat eine neue Tiefe. Unter „Profil“ wartet deine Tauchkarte bis zum Testtag.'],
+  ['flask', 'Ausprobieren', 'In der Bibliothek: Körperreise, Fall-Detektiv, Kurven zeichnen, Stromkreis und Erbgang.'],
+  ['film', 'Neue Filme und Modelle', 'Fünf Erklärfilme, dazu Auge, Ohr, Niere und Lunge in 3D.'],
+  ['star', 'Aufgaben merken', 'Stern antippen und später wiederholen. Mit „Wahr oder falsch“ und den letzten 20 Aufgaben im Training.'],
+  ['search', 'Suche und Fachwörter', 'Die Lupe unter „Lernen“ findet alles. Unterstrichene Fachwörter erklären sich beim Antippen.'],
 ];
 /** Höchstens ein Hinweis auf einmal, der wichtigste zuerst */
 function Notice({ eve, left }: { eve: boolean; left: number }) {

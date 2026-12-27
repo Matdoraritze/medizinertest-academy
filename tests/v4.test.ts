@@ -43,7 +43,7 @@ describe('Merkbilder', () => {
 describe('Erklärfilme', () => {
   const code = AREAS.map(a => a.id).join('|');
   it('gehören zu echten Aufgabenvorlagen und zeigen auf Übungen, die es gibt', () => {
-    expect(FILMS).toHaveLength(8); expect(new Set(FILMS.map(f => f.id)).size).toBe(8);
+    expect(FILMS).toHaveLength(13); expect(new Set(FILMS.map(f => f.id)).size).toBe(13);
     for (const f of FILMS) { for (const t of f.tpl) { const task = getTask(`${t}#7`); expect(`${task.area}`).toMatch(new RegExp(code)); } expect(f.check.opts).toHaveLength(4); expect(new Set(f.check.opts).size).toBe(4); const m = /^\/play\/skill\/(\w+)\/(\w+)$/.exec(f.practice); if (m) expect(CONTENT[m[1] as 'natwi'].skills[m[2]]).toBeTruthy(); }
   });
 });
@@ -64,4 +64,4 @@ describe('Wochenrückblick', () => {
     const p = emptyProfile(DAY); expect(weekWaiting(p, days, DAY)).toBe(true); p.rec['woche:gesehen'] = 20261214; expect(weekWaiting(p, days, DAY)).toBe(false); expect(weekWaiting(emptyProfile(DAY), new Map(), DAY)).toBe(false);
   });
 });
-it('Version ist überall dieselbe', () => { const v = JSON.parse(readFileSync('package.json', 'utf8')).version; expect(v).toMatch(/^6\./); });
+it('Version ist überall dieselbe', () => { const v = JSON.parse(readFileSync('package.json', 'utf8')).version; expect(v).toMatch(/^7\./); });

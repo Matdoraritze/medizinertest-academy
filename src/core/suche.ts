@@ -3,9 +3,12 @@ import { lessonsOf } from '../content';
 import { BILDER } from '../content/bilder';
 import { KIND, LEX } from '../content/lexikon';
 import { AREA, AREAS } from './areas';
+import { FAELLE } from './faelle';
 import { FILMS } from './films';
+import { KURVEN } from './kurven';
 import { LABORE } from './labor';
 import { MODELLE } from './modelle';
+import { REISEN } from './reisen';
 import type { AreaId } from './types';
 
 export type Art = 'lektion' | 'lex' | 'film' | 'bild' | 'modell' | 'probier' | 'app';
@@ -25,6 +28,10 @@ const APP = `Heute|Dein Tagesplan|/|start startseite plan heute
 Fehler auffrischen|Falsch gelöste Aufgaben kommen wieder|/play/review|wiederholung wiederholen falsch vergessen
 Fallen-Trainer|Falsche Antworten entlarven|/play/fallen|denkfehler distraktor
 Fehlerkur|Fünf Tage gegen deinen häufigsten Fehler|/kur|denkfehler schwäche
+Ausprobieren|Labore, Fälle, Kurven und Körperreisen|/ausprobieren|labor experiment spielen
+Fall-Detektiv|Hinweis für Hinweis zur Diagnose|/faelle|patient krankheit diagnose rätsel
+Kurve zeichnen|Verlauf malen, dann den echten sehen|/kurven|diagramm graph malen
+Abendfrage|Was weißt du von heute noch?|/abendfrage|abends erinnern wiederholen
 Merkliste|Aufgaben mit Stern und die letzten 20|/merkliste|gemerkt stern gespeichert favoriten lesezeichen zuletzt verlauf
 Wahr oder falsch|Aussagen nach links oder rechts wischen|/play/wahr|aussagen wischen karten
 Blitzrunde|90 Sekunden, so viele wie möglich|/play/blitz|schnell zeit rekord
@@ -36,7 +43,7 @@ Eselsbrücken|Merksätze lesen und eigene schreiben|/merken/bruecken|merksatz me
 Eigene Runde|Bereich, Schwierigkeit und Länge selbst wählen|/training/frei|frei üben auswahl
 Testsimulation|Unter echten Zeiten, ohne Hilfe|/exam|prüfung simulation probetest generalprobe
 Prüfungstag|Ablauf, Packliste und Pausenplan|/pruefungstag|testtag checkliste antwortbogen
-Lernplan|Dein Weg bis zum Testtag|/plan|termin datum testtermin tauchkarte wochen countdown
+Tauchkarte|Dein Plan bis zum Testtag|/plan|termin datum testtermin lernplan plan wochen countdown
 Analyse|Stärken, Schwächen und Verlauf|/analyse|statistik fortschritt auswertung
 Themenkarte|Alle Themen der Naturwissenschaften|/themen|übersicht stoff katalog
 Gedächtnisriff|Welche Themen gerade verblassen|/riff|vergessen auffrischen korallen
@@ -50,10 +57,9 @@ Durchatmen|Eine Minute Ruhe|/atmen|atmen entspannen blackout nervös
 Der Endgegner|Das große Finale|/play/finale|boss finale
 Klassik-Module|Teile des früheren TMS|/klassik|schlauchfiguren muster figuren konzentration`;
 
+const LABW: Record<string, string> = { erbgang: 'vererbung stammbaum mendel kreuzung gen allel', strom: 'widerstand spannung reihe parallel ohm lampe elektrizität' };
 let docs: Doc[] | null = null;
 const doc = (f: Fund, words: string, body = ''): Doc => { const roh = plain(body).replace(/\s+/g, ' '); return { ...f, t: plain(f.t), s: plain(f.s), T: klein(plain(f.t)), W: [...new Set(woerter(plain(`${f.t} ${words}`)))], B: klein(roh), roh }; };
-/** Weitere Einträge aus Bereichen, die später dazukamen */
-export const MEHR: (() => { f: Fund; words: string; body?: string }[])[] = [];
 function alle(): Doc[] {
   if (docs) return docs;
   docs = [
@@ -62,8 +68,11 @@ function alle(): Doc[] {
     ...FILMS.map(f => doc({ art: 'film', id: f.id, t: f.title, s: f.sub, to: `/film/${f.id}`, w: f.w }, `${f.sub} film video`, `${f.check.q} ${f.check.ex}`)),
     ...BILDER.map(b => doc({ art: 'bild', id: b.id, t: b.title, s: b.sub, to: `/bilder/${b.id}`, w: b.w }, `${b.sub} ${b.spots.map(s => s.f).join(' ')}`, `${b.tale} ${b.spots.map(s => `${s.f}: ${s.t}`).join(' ')}`)),
     ...MODELLE.map(m => doc({ art: 'modell', id: m.id, t: m.title, s: m.sub, to: `/modelle/${m.id}`, w: m.w }, `${m.sub} ${m.tabs.map(t => `${t.label} ${t.teile.map(x => x.n).join(' ')}`).join(' ')} modell 3d`, m.tabs.flatMap(t => t.teile.map(x => `${x.n}: ${x.t}`)).join(' '))),
-    ...LABORE.map(l => doc({ art: 'probier', id: l.id, t: l.title, s: l.sub, to: `/labor/${l.id}`, w: 'natwi' }, `${l.n} labor versuch experiment`)),
-    ...MEHR.flatMap(f => f().map(x => doc(x.f, x.words, x.body))),
+    ...LABORE.map(l => doc({ art: 'probier', id: l.id, t: l.title, s: l.sub, to: `/labor/${l.id}`, w: 'natwi' }, `${l.n} labor versuch experiment ${LABW[l.id] ?? ''}`)),
+    ...KURVEN.map(k => doc({ art: 'probier', id: `kurve/${k.id}`, t: k.title, s: `Kurve zeichnen, ${k.sub}`, to: `/kurven/${k.id}`, w: k.w }, `${k.sub} kurve verlauf diagramm zeichnen`, `${k.q} ${k.ex}`)),
+    // Ohne Diagnose und Auflösung, sonst verrät die Suche den Fall
+    ...FAELLE.map(f => doc({ art: 'probier', id: `fall/${f.id}`, t: f.title, s: `Fall-Detektiv, ${f.wer}`, to: `/faelle/${f.id}`, w: f.w }, 'fall detektiv diagnose rätsel', f.intro)),
+    ...REISEN.map(r => doc({ art: 'probier', id: `reise/${r.id}`, t: r.title, s: `Körperreise, ${r.sub}`, to: `/reise/${r.id}`, w: r.w }, `${r.sub} ${r.s.map(x => x.n).join(' ')} blut blutkörperchen kreislauf reise`, r.s.map(x => `${x.n}: ${x.t}`).join(' '))),
     ...APP.split('\n').map(l => { const [t, s, to, w] = l.split('|'); return doc({ art: 'app', id: to, t, s, to }, `${w} ${s}`); }),
   ];
   return docs;

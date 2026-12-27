@@ -42,3 +42,32 @@ export function herz(t: number) {
 }
 /** Herzfilm: Zeit → Sekunden. Die beiden kurzen Phasen mit geschlossenen Klappen laufen in Zeitlupe. */
 export const herzAt = (u: number) => ramp(u, [[0, 0], [.2, HERZ.vor], [.34, HERZ.zu], [.52, HERZ.auf], [.74, HERZ.ende], [.92, HERZ.T], [1, HERZ.T]]);
+
+/* Zellatmung, Bilanz für ein Molekül Glucose. NADH aus dem Zellplasma liefert durch den Transport weniger. */
+export const ATMUNG = { glyk: { atp: 2, nadh: 2 }, citrat: { atp: 2, nadh: 8, fadh: 2, co2: 6 }, je: { plasma: 1.5, nadh: 2.5, fadh: 1.5 } };
+export const KETTE = ATMUNG.glyk.nadh * ATMUNG.je.plasma + ATMUNG.citrat.nadh * ATMUNG.je.nadh + ATMUNG.citrat.fadh * ATMUNG.je.fadh;
+
+/* Vom Gen zum Protein: ein winziges Beispiel. Der Matrizenstrang steht hier von 3′ nach 5′. */
+export const GEN = { matrize: 'TACAAACCGACT', kette: ['Met', 'Phe', 'Gly'] };
+const PAAR: Record<string, string> = { A: 'U', T: 'A', G: 'C', C: 'G', U: 'A' };
+export const mrna = [...GEN.matrize].map(c => PAAR[c]).join('');
+export const codierend = mrna.replace(/U/g, 'T');
+export const codon = (i: number) => mrna.slice(i * 3, i * 3 + 3);
+export const anticodon = (i: number) => [...codon(i)].map(c => PAAR[c]).join('');
+
+/* Niere: Liter und Gramm pro Tag entlang des Nephrons, x von 0 (Kapsel) bis 5 (Ende des Sammelrohrs) */
+export const NEPHRON = ['Filter', 'proximal', 'Henle', 'distal', 'Sammelrohr'] as const;
+export const wasser = (x: number, adh: boolean) => ramp(x, [[0, 0], [.8, 180], [1, 180], [2, 60], [3, 35], [4, 20], [5, adh ? 1.5 : 18]]);
+export const zucker = (x: number) => ramp(x, [[0, 0], [.8, 180], [1, 180], [1.7, 0], [5, 0]]);
+
+/* Auge: ein vereinfachtes Auge mit einer brechenden Fläche. Längen in m, Brechkraft in dpt. */
+export const AUGE = { n: 1.336, normal: .0226, kurz: .0246, weit: .021 };
+export const P0 = AUGE.n / AUGE.normal;
+/** Abstand des scharfen Bildes hinter der brechenden Fläche. e = 1/Gegenstandsweite, brille in dpt */
+export const bildweite = (P: number, e = 0, brille = 0) => AUGE.n / (P + brille - e);
+/** Brille, die ein Auge der Länge L für die Ferne scharf stellt */
+export const korrektur = (L: number) => AUGE.n / L - P0;
+
+/* Enzymhemmung nach Michaelis und Menten: Hemmstoff in der Menge, bei der V halbiert (nicht kompetitiv) oder Km verdreifacht wird (kompetitiv) */
+export const ENZYM = { V: 100, K: 2, S: 20, komp: 2, nicht: 1 };
+export const enzym = (S: number, art?: 'komp' | 'nicht') => { const V = art === 'nicht' ? ENZYM.V / (1 + ENZYM.nicht) : ENZYM.V, K = art === 'komp' ? ENZYM.K * (1 + ENZYM.komp) : ENZYM.K; return { v: V * S / (K + S), V, K }; };

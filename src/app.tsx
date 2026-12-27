@@ -14,7 +14,8 @@ import { dirOf, usePath, type Dir } from './lib/router';
 import { unsplash } from './lib/splash';
 import { applyUpdate, onUpdate } from './pwa';
 import { Aquarium } from './screens/aquarium';
-import { Analysis, Plan } from './screens/analysis';
+import { Analysis } from './screens/analysis';
+import { Plan } from './screens/plan';
 import { ExamHub, ExamResult, ExamRun } from './screens/exam';
 import { ExamDay } from './screens/examday';
 import { Bibliothek } from './screens/bibliothek';
@@ -69,7 +70,7 @@ function route(p: string): [preact.ComponentChildren, boolean, string] {
     case 'aquarium': return [<Aquarium />, true, 'Lottes Aquarium'];
     case 'shop': return [<Shop />, true, 'Shop'];
     case 'analyse': return [<Analysis />, true, 'Analyse'];
-    case 'plan': return [<Plan />, true, 'Lernplan'];
+    case 'plan': return [<Plan />, true, 'Tauchkarte'];
     case 'themen': return [<Topics />, true, 'Themenkarte'];
     case 'bibliothek': return [<Bibliothek />, true, 'Bibliothek'];
     case 'klassik': return [<Classic />, true, 'Klassik-Module'];

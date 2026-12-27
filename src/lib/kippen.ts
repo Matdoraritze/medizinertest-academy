@@ -1,4 +1,5 @@
 import { reduced, settings } from '../state/settings';
+import { CLAUDE } from './host';
 
 /*
  * Handy kippen: Die Neigung wird zu zwei ruhigen Werten von −1 bis 1. Die Ruhelage lernt mit, egal ob jemand sitzt oder liegt.
@@ -11,8 +12,9 @@ type MitFrage = typeof DeviceOrientationEvent & { requestPermission?: () => Prom
 const DOE = (): MitFrage | undefined => (typeof DeviceOrientationEvent === 'undefined' ? undefined : DeviceOrientationEvent as MitFrage);
 export const maus = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
 /** iPhone und iPad fragen einmal nach, und zwar nur nach einem Tipp */
-export const mussFragen = () => typeof DOE()?.requestPermission === 'function';
-export const kannKippen = () => !!DOE() && !maus() && 'ontouchstart' in window;
+export const mussFragen = () => !CLAUDE && typeof DOE()?.requestPermission === 'function';
+/** In der Vorschau auf claude.ai ist der Sensor gesperrt, dort bleibt nur die Maus */
+export const kannKippen = () => !CLAUDE && !!DOE() && !maus() && 'ontouchstart' in window;
 /** Gewünscht und ohne „Weniger Bewegung“. Fehlt die Erlaubnis, schickt das Gerät einfach nichts. */
 export const kippAn = () => !reduced() && settings().kippen !== 'aus';
 let gespuert = false;
@@ -32,7 +34,7 @@ const lauf = (now: number) => {
   if (nutzer.size && (Math.abs(ziel.x - kipp.x) + Math.abs(ziel.y - kipp.y) + Math.abs(tempo.x) + Math.abs(tempo.y) > .002)) los();
 };
 const los = () => { if (!raf && nutzer.size && !document.hidden) { vor = performance.now(); raf = requestAnimationFrame(lauf); } };
-function horch(ja: boolean) { if (ja === an) return; an = ja; const f = ja ? addEventListener : removeEventListener; f('deviceorientation', neig as EventListener); f('pointermove', zeig as EventListener, { passive: true }); if (!ja) { ziel.x = ziel.y = 0; null0 = null; sensor = false; } }
+function horch(ja: boolean) { if (ja === an) return; an = ja; const f = ja ? addEventListener : removeEventListener; if (!CLAUDE) f('deviceorientation', neig as EventListener); f('pointermove', zeig as EventListener, { passive: true }); if (!ja) { ziel.x = ziel.y = 0; null0 = null; sensor = false; } }
 /** Meldet sich für Neigung an. Liefert die Abmeldung. */
 export function beiKippen(f: (x: number, y: number, dt: number) => void): () => void { if (!kippAn() && !(maus() && !reduced())) return () => { /* nichts angemeldet */ }; nutzer.add(f); horch(true); f(kipp.x, kipp.y, 0); return () => { nutzer.delete(f); if (!nutzer.size) horch(false); }; }
 /** Beim Start: Ist Kippen eingeschaltet und das iPhone will noch einmal gefragt werden, dann beim ersten Tipp. */

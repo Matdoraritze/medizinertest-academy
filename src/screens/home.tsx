@@ -1,3 +1,4 @@
+import { CLAUDE } from '../lib/host';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icon, Pearl } from '../components/icons';
 import { gefuehlHeute } from '../core/gefuehle';
@@ -30,7 +31,7 @@ export function TopStats() {
 const FRESH: [string, string, string][] = [
   ['heart', 'Lotte ist jetzt wirklich da', 'Dreh sie, tippe sie an, sie schaut deinem Finger nach. 30 Gefühle warten darauf, dass du sie siehst.'],
   ['chest', 'Lottes Zuhause', 'Unter „Profil“: eine Höhle mit 24 Stücken, die du dir erlernst. Nach drei Lerntagen in einer Woche wartet eine Schatztruhe.'],
-  ['sun', 'Der Himmel von jetzt', 'Sonne und Mond stehen so, wie sie gerade wirklich stehen. Kippst du das Handy, schwappt das Wasser.'],
+  ['sun', 'Der Himmel von jetzt', 'Sonne und Mond stehen so, wie sie gerade wirklich stehen.' + (CLAUDE ? '' : ' Kippst du das Handy, schwappt das Wasser.')],
   ['bolt', 'Bosse zum Fürchten', 'Jeder Boss hat ein Filmplakat und taucht in 3D aus dem Dunkeln auf.'],
   ['star', 'Große Momente', 'Zeitlupe nach einer fehlerfreien Runde, ein Schwarm formt dein Ergebnis, und deine Perlen rollen im Glas.'],
 ];

@@ -37,4 +37,4 @@
 /* Die Fische der Kulisse schwimmen neben der Überschrift, nicht in ihr */
 @media(min-width:960px){.sea .sc>.art{translate:12% calc(var(--roll)*.1px)}}
 /* Niedrige Handys: Lotte bleibt unter der Unterzeile. Ihre Größe steht am Element selbst */
-@media(max-width:719px) and (max-height:690px){.dive-hero .poke .lotte{width:138px!important}}@media(max-width:719px) and (max-height:620px){.dive-hero .poke .lotte{width:112px!important}}
+@media(max-width:719px) and (max-height:690px){.dive-hero .poke .lotte{width:150px!important}}@media(max-width:719px) and (max-height:620px){.dive-hero .poke .lotte{width:112px!important}}

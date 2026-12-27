@@ -20,3 +20,17 @@
 @media(prefers-reduced-motion:reduce){.sterne g:not(.wagen),.schnuppe{animation:none}}:root[data-motion=less] :is(.sterne g,.schnuppe){animation:none}
 .tank:not(.mini-t){background:linear-gradient(#cfeaf3 0 calc(var(--air) + 14px),#6cc3dc calc(var(--air) + 14px),#2f86ad 46%,#17506f)}.tank.s4:not(.mini-t){background:linear-gradient(#cfeaf3 0 calc(var(--air) + 14px),#58b4d6 calc(var(--air) + 14px),#22709b 46%,#123f63)}.tank.s5:not(.mini-t){background:linear-gradient(#cfeaf3 0 calc(var(--air) + 14px),#3f9fcb calc(var(--air) + 14px),#174f80 46%,#0b2347)}
 .t-wasser{top:calc(var(--air) - 28px)}.t-wasser .wl-f,.t-wasser .wl-b{fill:#6cc3dc!important}.s4 .t-wasser :is(.wl-f,.wl-b){fill:#58b4d6!important}.s5 .t-wasser :is(.wl-f,.wl-b){fill:#3f9fcb!important}.t-wasser .wl-b{opacity:.55}
+/* Neugierige Fische und Strömung */
+.leben{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.stroemung{display:none;position:fixed;z-index:12;inset:0;width:100%;height:100%;pointer-events:none}
+/* Beim Scrollen rutscht die Szene nach: Unter dem Sand darf nichts hervorschauen */
+.dive-hero .sea{clip-path:inset(-110px 0 -1px)}
+/* Schatten der großen Muschel: wandert mit der Sonne */
+.wurf{fill:var(--w4);opacity:calc(.2 + var(--sa)*.22);transform-box:fill-box;transform-origin:50% 50%;transform:translateX(calc(var(--sx)*24px)) scaleX(calc(1 + var(--sl)*.16))}
+/* Zugewachsenes Glas: Bewuchs über dem Wasser, der Startknopf bleibt immer frei */
+.alg{position:absolute;z-index:3;inset:0;overflow:hidden}.sea.zu #next{z-index:5}.alg canvas{position:absolute;inset:0;width:100%;height:100%}.alg-f{touch-action:none;cursor:grab;transition:opacity .7s .1s}.alg-l,.alg>i{pointer-events:none}
+.alg p{position:absolute;left:24px;right:24px;top:36%;margin:0;padding:12px 16px;border-radius:var(--r1);background:#12351f;color:#fff;font-size:1.06rem;line-height:1.35;text-align:center;text-wrap:balance;pointer-events:none;transition:opacity .35s}.alg p b{display:block}.alg.an p,.alg.weg p{opacity:0}
+.alg button{position:absolute;right:12px;top:14px;min-height:44px;padding:0 14px;border:0;border-radius:var(--r1);background:#12351f;color:#fff;font:inherit;font-size:.94rem;font-weight:600;transition:opacity .3s}.alg.weg button{opacity:0;pointer-events:none}
+.alg.weg .alg-f{opacity:0;pointer-events:none}.alg>i{position:absolute;inset:0;opacity:0;background:linear-gradient(105deg,#fff0 42%,#ffffff8c 49%,#ffffff2e 53%,#fff0 60%) 0 0/300% 100% no-repeat}.alg.weg>i{animation:alg-glanz .95s .15s var(--ease) both}
+@keyframes alg-glanz{0%{opacity:1;background-position:130% 0}100%{opacity:1;background-position:-30% 0}}
+@media(min-width:720px){.alg p{left:50%;right:auto;width:420px;transform:translateX(-50%)}}
+.sea.zu .sand{z-index:4}

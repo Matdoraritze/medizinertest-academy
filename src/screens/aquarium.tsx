@@ -4,6 +4,7 @@ import { DekoArt } from '../components/deko';
 import { Wasserlinie } from '../components/himmel';
 import { Icon, Pearl } from '../components/icons';
 import { Lotte } from '../components/lotte';
+import { Leben } from '../components/meer';
 import { inline } from '../components/rich';
 import { Bar, Btn, Bubbles, Head, px, useWidth } from '../components/ui';
 import { BRIDGES } from '../content/merken';
@@ -42,7 +43,7 @@ export function Tank({ edit, onTap, meal = 0, mini }: { edit?: boolean; onTap?: 
   const up = (t: Thing) => { if (from.current && drag?.key === t.key) { moveDeko(t.key, drag.at); play('tap'); } from.current = null; setDrag(null); };
   const keys = (e: KeyboardEvent, t: Thing) => { const d = ({ ArrowLeft: [-3, 0], ArrowRight: [3, 0], ArrowUp: [0, -3], ArrowDown: [0, 3] } as Record<string, [number, number]>)[e.key]; if (!edit || !d) return; e.preventDefault(); const a = at(t); moveDeko(t.key, clampAt(t.zone, a[0] + d[0], a[1] + d[1])); };
   return <div class={`tank s${st} ${edit ? 'edit' : ''} ${mini ? 'mini-t' : ''}`} ref={ref} style={{ height: px(H), '--air': px(air) } as Record<string, string>}>
-    <Scene st={st} mini={mini} rays={lit('strahlen')} glow={lit('funkeln')} />{!mini && <Bubbles n={8} />}
+    <Scene st={st} mini={mini} rays={lit('strahlen')} glow={lit('funkeln')} />{!mini && <Bubbles n={8} />}{!mini && !edit && <Leben fische={3} oben={.3} unten={.7} />}
     {things.map((t, i) => { const [x, y] = at(t), near = t.zone === 'floor' ? .78 + (y - 74) / 24 * .34 : 1, s = Math.round(t.size * k * near), Tag = mini ? 'span' : 'button';
       return <Tag key={t.key} data-neu={rein(t.key) || undefined} {...(mini ? {} : { type: 'button' as const, 'aria-label': edit ? `${t.name} verschieben` : t.name, onClick: () => { if (!edit) onTap?.(t.key); }, onPointerDown: (e: PointerEvent) => down(e, t), onPointerMove: (e: PointerEvent) => move(e, t), onPointerUp: () => up(t), onPointerCancel: () => { from.current = null; setDrag(null); }, onKeyDown: (e: KeyboardEvent) => keys(e, t) })} data-thing={t.key} class={`thing z-${t.zone} ${t.key === 'lotte' ? 'is-l' : ''} ${drag?.key === t.key ? 'drag' : ''}`} style={{ left: `${x}%`, top: t.zone === 'top' ? px(air) : t.zone === 'swim' ? `max(${y}%, ${Math.round(air + s * .4)}px)` : `${y}%`, zIndex: t.key === 'lotte' ? 85 : t.zone === 'floor' ? Math.round(y) : 40, animationDelay: `${-i * 1.3}s` }}>
         <span class="drift" style={{ animationDelay: `${-i * 1.7}s` }}>{t.key === 'lotte' ? <Lotte size={s} morph={p.avatar.morph} item={p.avatar.item} mood={meal ? 'satt' : canFeed() ? 'hungrig' : 'happy'} still={mini} /> : t.boss ? <BossArt area={t.boss} mood="calm" t={t.boss === 'quanti' ? .3 : 1} size={s} still={mini} patches={Array(10).fill(true)} /> : <DekoArt id={t.key} size={s} />}</span></Tag>; })}

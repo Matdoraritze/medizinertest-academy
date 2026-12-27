@@ -1,3 +1,4 @@
+import { wurf } from './schatten';
 import { ball, join, lathe, melt, minus, net, sBall, sCone, sEgg, tube, type Geo, type V3 } from '../lib/mesh';
 import { heften, lage, lin, mal, webe, type M4, type Netz, type Stueck } from '../lib/wesen';
 import type { Mimik } from './gefuehle';
@@ -118,7 +119,7 @@ export function lotteStuecke(H: Haltung, p: Palette, morph: string, item: string
   if (step >= 2) for (const s of [-1, 1]) { const roh = s < 0 ? m.al : m.ar, vor = Math.max(0, m.av), a = Math.min(1.62, roh) * (1 - .3 * Math.min(1.6, vor)), lang = 1 + .2 * Math.min(1.6, roh), swing = Math.sin(T * 1.6 * m.ht * (roh > 1.4 && m.ht > 1.5 ? 2.2 : 1) + s) * (roh > 1.4 && vor < .5 ? .2 : .06); out.push({ netz: armNetz(), art: 'haut', m: mal(wurzel, lage([s * (larve ? .36 : .5), larve ? -.74 : -.74, .14], [-m.av * .62 - .12 - .28 * Math.min(1, a), -s * vor * .62, s * (.34 + a + swing)], [s * (larve ? .8 : 1), (larve ? .8 : 1) * lang, larve ? .8 : 1])), f: halb && s > 0 ? [halb, F.belly, F.shade] : [F.body, F.belly, F.shade], ...haut, halb: null }); }
   for (const d of DINGE[item] ?? []) if (d.am === 'kopf' || !larve) out.push({ netz: d.netz(), art: d.art ?? 'haut', m: d.am === 'kopf' ? k : mal(wurzel, lage([0, -1.1, -.04])), f: d.f.map(lin), glanz: d.glanz, alpha: d.alpha, gluehen: d.gluehen });
   if (ei) { const e = basis ?? lage(); out.push({ netz: kugel(1.62, 30), art: 'glas', m: mal(e, lage([0, .02, 0], [0, 0, 0], 1 + Math.sin(T * 1.2) * .006)), f: [lin('#bfeef0'), lin('#f4ffff')], alpha: .62 }, { netz: kugel(1.28, 24), art: 'glas', m: mal(e, lage([0, .02, 0])), f: [lin('#eafcfc'), lin('#ffffff')], alpha: .2 }); }
-  out.push({ netz: scheibe(), art: 'schatten', m: mal(basis ?? lage(), lage([ei ? 0 : .12, -1.8, .05], [0, 0, 0], [(ei ? 1.1 : 1.05) * (1 - Math.min(.5, H.hoch * .4)), 1, .5])), f: [[.004, .03, .045]], alpha: .34 * (1 - Math.min(.7, H.hoch * .6)) });
+  out.push({ netz: scheibe(), art: 'schatten', m: mal(basis ?? lage(), lage([(ei ? 0 : .12) + wurf.x * (.34 + H.hoch * .5) * wurf.l, -1.8, .05], [0, 0, 0], [(ei ? 1.1 : 1.05) * (1 - Math.min(.5, H.hoch * .4)) * (1 + Math.abs(wurf.x) * (wurf.l - .5) * .22), 1, .5])), f: [[.004, .03, .045]], alpha: .34 * (1 - Math.min(.7, H.hoch * .6)) });
   return out;
 }
 export const ruhig = (m: Mimik): Haltung => ({ m, bx: 0, by: 0, kx: 0, ky: 0, zl: 0, zr: 0, dreh: 0, neig: 0, roll: 0, hoch: 0, stauch: 0, zug: [0, 0, 0], schlag: 0, t: 1.2, strom: 1 });

@@ -1,3 +1,8 @@
+import { dayNum } from '../src/core/bilder';
+import { himmel } from '../src/core/himmel';
+import { wurfVon } from '../src/core/schatten';
+import { tangPfad } from '../src/components/tang';
+import { zugewachsen } from '../src/components/algen';
 import { describe, expect, it } from 'vitest';
 import '../src/content';
 import { ENTRY, LEX } from '../src/content/lexikon';
@@ -128,4 +133,21 @@ describe('Flaschenpost', () => {
     for (const c of Object.values(CONTENT)) for (const n of Object.values(c.skills)) for (const z of n) expect(kann(z), `${z} in ${n}`).toBe(true);
   });
   it('setzt den Brief in jede Breite', () => { const b = brief(emptyProfile('2026-11-01'), tage([['2026-11-03', 30]]), [], '2026-11-08'); for (const W of [236, 300, 480]) { const s = setze(b, W); for (const z of s.zuege) for (const [x, y] of z.p) { expect(x).toBeGreaterThan(-3); expect(x, `${W}`).toBeLessThan(W + 8); expect(y).toBeLessThan(s.h + 2); } } });
+});
+
+describe('Lebendige Welt', () => {
+  it('Schatten fallen morgens nach rechts, abends nach links und sind mittags am kürzesten', () => {
+    const w = (h: number, m = 0) => wurfVon(himmel(new Date(Date.UTC(2026, 5, 21, h - 2, m)))), frueh = w(7), mittag = w(13, 20), spaet = w(20);
+    expect(frueh.x).toBeGreaterThan(.4); expect(spaet.x).toBeLessThan(-.4); expect(Math.abs(mittag.x)).toBeLessThan(.25); expect(mittag.l).toBeLessThan(frueh.l); expect(mittag.l).toBeLessThan(spaet.l);
+  });
+  it('bleibt zu jeder Stunde des Jahres in vernünftigen Grenzen', () => {
+    for (let d = 0; d < 365; d += 9) for (let h = 0; h < 24; h++) { const q = wurfVon(himmel(new Date(Date.UTC(2026, 0, 1 + d, h, 20)))); expect(Math.abs(q.x)).toBeLessThanOrEqual(1); expect(q.l).toBeGreaterThanOrEqual(.7); expect(q.l).toBeLessThanOrEqual(2.1); expect(q.a).toBeGreaterThan(.3); expect(q.a).toBeLessThanOrEqual(1); }
+  });
+  it('Seegras steht unten fest und biegt sich oben', () => {
+    const f = (b: number) => tangPfad(100, 300, 120, 1, 6, b)[0].slice(1).split('L').map(q => q.split(' ').map(Number)), a = f(0), b = f(60);
+    expect(b[0]).toEqual(a[0]); expect(b[8][0] - a[8][0]).toBeCloseTo(60, 0); expect(b[2][0] - a[2][0]).toBeLessThan(12); expect(tangPfad(0, 0, 80, 1, 5, -90).join()).not.toMatch(/NaN|Infinity/);
+  });
+  it('Das Glas wächst erst nach drei Tagen Pause zu und nur, bis es geputzt oder gelernt wurde', () => {
+    const t = '2026-12-29', n = dayNum(t); expect(zugewachsen('', t, 0, {})).toBe(0); expect(zugewachsen('2026-12-27', t, 0, {})).toBe(0); expect(zugewachsen('2026-12-26', t, 0, {})).toBe(3); expect(zugewachsen('2026-12-20', t, 4, {})).toBe(0); expect(zugewachsen('2026-12-20', t, 0, { alge: n })).toBe(0); expect(zugewachsen('2026-12-20', t, 0, { alge: n - 1 })).toBe(9);
+  });
 });

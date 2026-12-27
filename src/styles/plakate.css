@@ -8,7 +8,7 @@
 .tb-t{position:relative;z-index:1;padding:0 18px 34px;pointer-events:none}.tb-t h1{font-size:1.75rem;hyphens:auto;text-wrap:balance}.tb-t p{max-width:60ch;margin:8px 0 0;font-size:.94rem;line-height:1.45;color:#ffffffe6}
 @media(max-width:759px) and (max-height:480px){.titelb{min-height:236px}}
 @media(min-width:760px){.titelb{min-height:372px;overflow:hidden}.titelb .tb-h{display:block;position:absolute;inset:-40px;z-index:-1;width:calc(100% + 80px);height:calc(100% + 80px);object-position:50% 40%;filter:blur(26px) brightness(.5) saturate(1.1)}
-.tb-p{inset:auto;right:48px;top:26px;width:212px;height:auto;aspect-ratio:2/3;border-radius:var(--r1);box-shadow:0 18px 40px -14px #000c;transition:transform .3s var(--spring)}.tb-p img{position:static;height:100%;transform:none}.tb-p::after{content:none}.tb-p:focus-visible{outline-offset:3px}
+.tb-p{inset:auto;right:48px;top:26px;width:212px;height:auto;aspect-ratio:2/3;border-radius:var(--r1);box-shadow:calc(var(--sx)*18px) calc(var(--sl)*17px) 40px -14px #000c;transition:transform .3s var(--spring)}.tb-p img{position:static;height:100%;transform:none}.tb-p::after{content:none}.tb-p:focus-visible{outline-offset:3px}
 .tb-n{left:48px;right:auto;top:34px;gap:12px}.tb-t{padding:0 300px 56px 48px}.tb-t h1{font-size:2.6rem}}
 @media(hover:hover) and (min-width:760px){.tb-p:hover{transform:translateY(-4px) rotate(-1deg)}}
 /* Vorspann vor dem Bosskampf */

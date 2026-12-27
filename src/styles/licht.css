@@ -1,6 +1,6 @@
 /* Licht und Tiefe: ein Licht von oben links, drei Ebenen, fünf Tiefen. Gründe stehen in DESIGN.md */
-:root{--sh:0 1px 1px #0a3a4508,0 10px 30px -16px #0a3a4533;--lift:0 2px 6px #06262d14,0 18px 44px -14px #06262d59}
-:root[data-mode=dark]{--sh:0 0 0 1px #ffffff0a,0 14px 34px -18px #000}
+:root{--sx:0;--sl:1;--sa:1;--sh:0 1px 1px #0a3a4508,calc(var(--sx)*18px) calc(var(--sl)*10px) 30px -15px color-mix(in srgb,#0a3a45 calc(var(--sa)*23%),transparent);--lift:0 2px 6px #06262d14,calc(var(--sx)*22px) calc(var(--sl)*17px) 44px -14px color-mix(in srgb,#06262d calc(var(--sa)*37%),transparent)}
+:root[data-mode=dark]{--sh:0 0 0 1px #ffffff0a,calc(var(--sx)*18px) calc(var(--sl)*13px) 34px -18px #000}
 body{background:none}
 body::before{content:'';position:fixed;z-index:-1;inset:0;pointer-events:none;background:radial-gradient(120vmax 70vmin at 6% -6%,color-mix(in oklab,var(--card) 88%,transparent),transparent 72%),linear-gradient(var(--bg) 34%,color-mix(in oklab,var(--bg) 82%,var(--w2)))}
 :root[data-mode=dark] body::before{background:radial-gradient(110vmax 64vmin at 8% -8%,color-mix(in oklab,var(--w3) 34%,transparent),transparent 72%),linear-gradient(var(--bg) 40%,color-mix(in oklab,var(--bg) 88%,#000))}
@@ -17,18 +17,18 @@ body:has(.kopf,.sea,.me-sc,.playbar,.dock)::before{background:var(--bg)}
 /* Hinter der Schrift wird der Grund tiefer, das Lichtnetz spielt daneben weiter */
 .kopf .sc::after{content:'';position:absolute;inset:auto 0 0;height:calc(var(--grund) + 64px);background:linear-gradient(96deg,color-mix(in oklab,var(--w4) 86%,#000) 22%,color-mix(in oklab,var(--w4) 40%,transparent) 84%);-webkit-mask-image:linear-gradient(transparent,#000 52%);mask-image:linear-gradient(transparent,#000 52%)}.kopf.flach .sc::after{display:none}
 .kopf-u.feat .bar{max-width:260px;background:#ffffff3d}.kopf-u.feat .bar i{background:#fff}.kopf-u .gain{margin-top:5px}
-.kopf-p{flex:none;display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:#fff;color:#0c2a31;box-shadow:0 10px 26px -8px #00000073;transition:transform .42s var(--spring)}.kopf-u:active .kopf-p{transform:scale(.9) translateX(4px);transition-duration:.07s}
+.kopf-p{flex:none;display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:#fff;color:#0c2a31;box-shadow:calc(var(--sx)*14px) calc(var(--sl)*10px) 26px -8px #00000073;transition:transform .42s var(--spring)}.kopf-u:active .kopf-p{transform:scale(.9) translateX(4px);transition-duration:.07s}
 .kopf.tief{--grund:186px;min-height:clamp(420px,62svh,540px)}.kopf .ex.full{min-height:0;padding:0;margin:0;background:none;border-radius:var(--r2);overflow:visible}.kopf .ex.full b{font-size:1.9rem}
 /* Heute: Wasser bekommt Licht, Vordergrund und Sandkante */
 .sea{--grund:122px;padding-bottom:52px}.sea .sc{border-bottom:0!important}.sea .sc>.hills{bottom:calc(var(--grund) - 1px)}.sea .sc>.nah{bottom:26px}.dive-hero .poke{bottom:128px}
 .me-sc{--grund:64px;padding-bottom:44px}.me-sc .sc>.art{top:auto;height:auto;aspect-ratio:4/3;bottom:calc(var(--grund) - 1px)}.me-sc .sc>.hills{bottom:calc(var(--grund) - 1px)}
 /* Reiterleiste schwebt, die Perle zeigt, wo man ist */
 @media(max-width:959px){.tabbar{left:12px;right:12px;bottom:calc(10px + var(--sab)*.72);max-width:520px;margin:auto;padding:8px 6px 7px;border:0;border-radius:var(--r3);box-shadow:var(--lift)}.app.tabs{padding-bottom:calc(122px + var(--sab))}
-.tperle{position:absolute;left:6px;right:6px;top:5px;height:40px;pointer-events:none;transform:translateX(calc((100% / 5) * var(--i)));transition:transform .5s cubic-bezier(.34,1.35,.5,1)}.tperle::before{content:'';position:absolute;left:10%;top:0;width:40px;height:40px;margin-left:-20px;border-radius:50%;background:radial-gradient(circle at 33% 26%,#fff 6%,var(--pearl) 44%,var(--pearl-2) 108%);box-shadow:0 5px 12px -5px #06262d73}
+.tperle{position:absolute;left:6px;right:6px;top:5px;height:40px;pointer-events:none;transform:translateX(calc((100% / 5) * var(--i)));transition:transform .5s cubic-bezier(.34,1.35,.5,1)}.tperle::before{content:'';position:absolute;left:10%;top:0;width:40px;height:40px;margin-left:-20px;border-radius:50%;background:radial-gradient(circle at 33% 26%,#fff 6%,var(--pearl) 44%,var(--pearl-2) 108%);box-shadow:calc(var(--sx)*6px) 5px 12px -5px #06262d73}
 .tabbar a:not(.logo){position:relative;gap:7px;padding:2px 0 3px}.tabbar .ti{padding:3px 12px}.tabbar a.on .ti{color:#a81f46}}
 @media(min-width:960px){.tperle{display:none}.tabbar{box-shadow:var(--sh)}}
 /* Tasten mit Kante */
-.b-main:not(:disabled),.fb .btn{background-image:linear-gradient(#ffffff14,#ffffff00 58%);box-shadow:inset 0 1.5px 0 #ffffff40,0 4px 0 var(--kante,var(--brand-d)),0 16px 26px -14px color-mix(in oklab,var(--kante,var(--brand-d)) 80%,transparent)}.b-main.hued,.learn .b-main,.play[style*='--h'] .dock .b-main,.intro[style*='--h'] .b-main{--kante:var(--hue-d)}.fb .btn{--kante:color-mix(in oklab,var(--good-b) 72%,#000)}.fb.no .btn{--kante:color-mix(in oklab,var(--bad-b) 72%,#000)}
+.b-main:not(:disabled),.fb .btn{background-image:linear-gradient(#ffffff14,#ffffff00 58%);box-shadow:inset 0 1.5px 0 #ffffff40,0 4px 0 var(--kante,var(--brand-d)),calc(var(--sx)*16px) calc(4px + var(--sl)*12px) 26px -14px color-mix(in oklab,var(--kante,var(--brand-d)) 80%,transparent)}.b-main.hued,.learn .b-main,.play[style*='--h'] .dock .b-main,.intro[style*='--h'] .b-main{--kante:var(--hue-d)}.fb .btn{--kante:color-mix(in oklab,var(--good-b) 72%,#000)}.fb.no .btn{--kante:color-mix(in oklab,var(--bad-b) 72%,#000)}
 :is(.b-main,.fb .btn):active:not(:disabled){transform:translateY(4px)!important;box-shadow:inset 0 1.5px 0 #ffffff40,0 0 0 var(--kante,var(--brand-d)),0 6px 12px -8px color-mix(in oklab,var(--kante,var(--brand-d)) 80%,transparent)}
 .b-soft,.round:not(.plain),.kopf .round{box-shadow:var(--sh)}
 /* Karten liegen knapp über dem Grund */

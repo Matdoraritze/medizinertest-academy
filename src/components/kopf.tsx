@@ -19,7 +19,7 @@ interface P { w: WorldId; title: string; sub?: string; cls?: string; licht?: { b
 /** Randloser Kopf einer Hauptseite: oben der Titel im Wasser, unten auf dem Meeresboden das Wichtigste */
 export function Kopf({ w, title, sub, cls, licht, oben, children }: P) {
   const ref = useRollen<HTMLElement>(); useKipp(ref);
-  return <header class={`kopf ${cls ?? ''}`} data-w={w} ref={ref}><Scene w={w} wide licht={{ boden: .42, ...licht }} /><div class="kopf-o"><div><h1>{title}</h1>{sub && <p>{sub}</p>}</div>{oben}</div>{children}<Sand /></header>;
+  return <header class={`kopf ${cls ?? ''}`} data-w={w} ref={ref}><Scene w={w} wide licht={{ boden: .42, ...licht }} leben={{ fische: 3, oben: .34, unten: .74 }} /><div class="kopf-o"><div><h1>{title}</h1>{sub && <p>{sub}</p>}</div>{oben}</div>{children}<Sand /></header>;
 }
 /** Runder Pfeil am Ende einer Kopfzeile */
 export const Weiter = () => <span class="kopf-p" aria-hidden="true"><Icon n="chev" s={24} w={2.6} /></span>;

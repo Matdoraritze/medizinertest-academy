@@ -14,6 +14,9 @@ import { dirOf, usePath, type Dir } from './lib/router';
 import { unsplash } from './lib/splash';
 import { applyUpdate, onUpdate } from './pwa';
 import { HoehleScreen } from './screens/hoehle';
+import { useHimmel } from './components/himmel';
+import { Stroemung } from './components/meer';
+import { wurf, wurfVon } from './core/schatten';
 import { PostScreen } from './screens/post';
 import { TruheScreen } from './screens/truhe';
 import { Aquarium } from './screens/aquarium';
@@ -121,8 +124,12 @@ export class Guard extends Component<{ children: preact.ComponentChildren }, { e
     unsplash(); return <div class="gone"><Lotte mood="sad" size={140} step={4} /><h1>Da ist etwas schiefgelaufen</h1><p>Dein Lernstand ist gespeichert. Lade die Seite neu, um weiterzumachen.</p><button type="button" class="btn b-main" onClick={() => { location.hash = '#/'; location.reload(); }}>Neu laden</button><button type="button" class="link" onClick={() => void download().catch(() => { })}>Lernstand sichern</button><small>{this.state.e.message}</small></div>;
   }
 }
+/** Richtung und Länge aller Schatten: jede Minute nach dem echten Sonnenstand */
+function useSchatten() {
+  const z = useHimmel(), w = wurfVon(z); useLayoutEffect(() => { Object.assign(wurf, w); const s = document.documentElement.style; s.setProperty('--sx', String(w.x)); s.setProperty('--sl', String(w.l)); s.setProperty('--sa', String(w.a)); }, [w.x, w.l, w.a]);
+}
 export function App() {
-  useEvening();
+  useEvening(); useSchatten();
   const S = useStore(), p = usePath(), [upd, setUpd] = useState(false), first = S.ready && !S.p.onboarded, [view, tabs, title] = S.ready && !first ? route(p) : [null, false, 'Willkommen'];
   const was = useRef<{ p: string; dir: Dir | 'ab' | 'auf' }>({ p, dir: '' }); if (was.current.p !== p) { const a = TABS.findIndex(t => t[0] === was.current.p), b = TABS.findIndex(t => t[0] === p); was.current = { p, dir: a >= 0 && b >= 0 ? (b > a ? 'ab' : 'auf') : dirOf(was.current.p, p) }; }
   useEffect(() => onUpdate(() => setUpd(true)), []);
@@ -137,7 +144,7 @@ export function App() {
   return <div class={`app ${tabs ? 'tabs' : 'full'}`}>
     {tabs && <nav class="tabbar" aria-label="Hauptnavigation"><a href="#/" class="logo"><Lotte still step={4} size={42} morph={S.p.avatar.morph} /><b>Medizinertest<br />Academy</b></a><i class="tperle" aria-hidden="true" style={{ '--i': TABS.findIndex(t => t[3].test(p)) } as Record<string, number>} />{TABS.map(([to, ic, l, re]) => { const on = re.test(p); return <a key={to} href={`#${to}`} class={on ? 'on' : ''} aria-current={on ? 'page' : undefined}><span class="ti"><Icon n={ic} s={26} w={on ? 2.500 : 2} />{to === '/training' && due > 0 && <em>{due > 9 ? '9+' : due}</em>}</span><span>{l}</span></a>; })}</nav>}
     <div ref={view$} class={`view ${was.current.dir}`} key={first ? 'onb' : p.split('/').slice(0, 5).join('/')}>{S.error && <p class="warn top-warn" role="alert">{S.error}</p>}{first ? <Onboarding /> : view}</div>
-    {!first && <><FachBlase /><PartyHost /></>}
+    {!first && tabs && <Stroemung />}{!first && <><FachBlase /><PartyHost /></>}
     {upd && tabs && <div class="upd"><span>Eine neue Version ist da.</span><button type="button" class="btn b-white small" onClick={applyUpdate}>Aktualisieren</button></div>}
   </div>;
 }

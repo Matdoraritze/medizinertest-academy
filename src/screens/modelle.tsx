@@ -26,23 +26,26 @@ export function Modelle() {
     <div class="bilds">{MODELLE.map(m => { const best = p.rec[`modell:${m.id}`]; return <a key={m.id} class="bildl" href={`#/modelle/${m.id}`} onClick={() => play('tap')}><Thumb m={m} /><b>{m.title}</b><small>{m.sub}</small>{best !== undefined && <span class="bl-s">Bestes Ergebnis {fmt(best)} %</span>}</a>; })}</div></div>;
 }
 
+/** Diese Modelle lassen sich in ihre Teile zerlegen */
+const kannAus = (m: Modell, tab: string) => m.id === 'herz' || m.id === 'auge' || (m.id === 'niere' && tab === 'n');
 /** Bühne samt Schaltern: Aufschneiden, volle Atomgröße oder zwei Moleküle nebeneinander */
-function Schau({ m, tab, sel, onPick, cut, setCut, raum, setRaum }: { m: Modell; tab: string; sel: string | null; onPick?: (t: string | null) => void; cut: number; setCut?: (n: number) => void; raum?: boolean; setRaum?: (b: boolean) => void }) {
+function Schau({ m, tab, sel, onPick, cut, setCut, raum, setRaum, aus = 0, setAus }: { m: Modell; tab: string; sel: string | null; onPick?: (t: string | null) => void; cut: number; setCut?: (n: number) => void; raum?: boolean; setRaum?: (b: boolean) => void; aus?: number; setAus?: (n: number) => void }) {
   return <div class="md-s" data-w={m.w}>{m.paar ? <div class="md-p"><Buehne m={m} tab="l" sel={sel} onPick={onPick} label="L-Alanin" unten="L-Alanin" /><Buehne m={m} tab="d" sel={sel} onPick={onPick} label="D-Alanin" unten="D-Alanin" /></div>
-    : <Buehne m={m} tab={tab} raum={raum} sel={sel} onPick={onPick} cut={m.cut === undefined ? undefined : cut} label={m.title} />}
+    : <Buehne m={m} tab={tab} raum={raum} sel={sel} onPick={onPick} cut={m.cut === undefined ? undefined : cut} aus={aus} label={m.title} />}
     {setCut && m.cut !== undefined && <label class="slider md-c"><span><b>Aufschneiden</b></span><input type="range" min={0} max={100} value={Math.round(cut * 100)} aria-valuetext={cut < .02 ? 'geschlossen' : cut > .98 ? 'ganz offen' : `${Math.round(cut * 100)} Prozent offen`} style={{ '--p': `${cut * 100}%` } as Record<string, string>} onInput={e => setCut(+e.currentTarget.value / 100)} /></label>}
+    {setAus && <div class="md-c md-a"><button type="button" class="round" aria-label={aus > .5 ? 'Teile zusammensetzen' : 'Teile auseinanderziehen'} onClick={() => { play(aus > .5 ? 'zusammen' : 'weit'); setAus(aus > .5 ? 0 : 1); }}><Icon n={aus > .5 ? 'stapel' : 'streu'} s={22} /></button><label class="slider"><span><b>Auseinander</b></span><input type="range" min={0} max={100} value={Math.round(aus * 100)} aria-valuetext={aus < .02 ? 'zusammen' : aus > .98 ? 'ganz auseinander' : `${Math.round(aus * 100)} Prozent auseinander`} style={{ '--p': `${aus * 100}%` } as Record<string, string>} onInput={e => setAus(+e.currentTarget.value / 100)} /></label></div>}
     {setRaum && m.raum && <div class="row md-c"><span><b>Atome in voller Größe</b></span><Switch on={!!raum} set={setRaum} label="Atome in voller Größe zeigen" /></div>}</div>;
 }
 export function ModellScreen({ id }: { id: string }) {
-  const m = MODELL[id], [tab, setTab] = useState(m?.tabs[0].id ?? ''), [sel, setSel] = useState<string | null>(null), [cut, setCut] = useState(m?.cut ?? 1), [raum, setRaum] = useState(false), [seen, see] = useState<Set<string>>(new Set()), da = kann3d();
+  const m = MODELL[id], [tab, setTab] = useState(m?.tabs[0].id ?? ''), [sel, setSel] = useState<string | null>(null), [cut, setCut] = useState(m?.cut ?? 1), [raum, setRaum] = useState(false), [aus, setAus] = useState(0), [seen, see] = useState<Set<string>>(new Set()), da = kann3d();
   if (!m) return <Gone text="Dieses Modell gibt es nicht." to="/modelle" />;
   const teile = m.tabs.find(t => t.id === tab)!.teile, at = teile.findIndex(t => t.id === sel), n = teile.length;
   const pick = (k: string | null) => { const t = teile.find(x => x.id === k); if (k && !t) return; if (t) { play('bubble'); see(new Set([...seen, t.id])); // Innere Teile sind nur aufgeschnitten zu sehen
-      const o = t.o; if (o !== undefined && Math.abs(o - cut) > .5) setCut(o); if (raum && (t.id === 'ep' || t.id === 'pi')) setRaum(false); } setSel(t?.id ?? null); };
+      const o = t.o; if (o !== undefined && Math.abs(o - cut) > .5 && aus < .5) setCut(o); if (raum && (t.id === 'ep' || t.id === 'pi')) setRaum(false); } setSel(t?.id ?? null); };
   const t: Teil | undefined = teile[at];
   return <div class="page bildp mdp" data-w={m.w}><Head title={m.title} back="/modelle" sub={m.sub} />
     <div class="bild-g"><div class="md-l">{m.tabs.length > 1 && <Seg label={m.raum ? 'Molekül' : 'Ansicht'} v={tab} set={k => { setTab(k); setSel(null); }} opts={m.tabs.map(x => [x.id, inline(x.label)])} />}
-      {da ? <Schau m={m} tab={tab} sel={sel} onPick={pick} cut={cut} setCut={setCut} raum={raum} setRaum={b => { setRaum(b); if (b && (sel === 'ep' || sel === 'pi')) setSel(null); }} /> : <Kein3d />}</div>
+      {da ? <Schau m={m} tab={tab} sel={sel} onPick={pick} cut={cut} setCut={setCut} aus={kannAus(m, tab) ? aus : 0} setAus={kannAus(m, tab) ? setAus : undefined} raum={raum} setRaum={b => { setRaum(b); if (b && (sel === 'ep' || sel === 'pi')) setSel(null); }} /> : <Kein3d />}</div>
       <div class="bild-t" aria-live="polite">{t ? <div key={tab + t.id}><h2>{t.n}</h2><p>{inline(t.t)}</p></div> : <div><p>{inline(m.intro)}</p><p class="mut">{da ? 'Tippe auf ein Teil oder blättere durch.' : 'Blättere durch die Teile.'}</p></div>}
         <div class="bild-b"><button type="button" class="round" aria-label="Voriges Teil" disabled={at < 1} onClick={() => pick(teile[at - 1].id)}><Icon n="left" s={22} /></button><span>{t ? `${at + 1} von ${n}` : `${n} Teile`}</span><button type="button" class="round" aria-label="Nächstes Teil" disabled={at === n - 1} onClick={() => pick(teile[at + 1].id)}><Icon n="right" s={22} /></button></div></div></div>
     <Btn full kind={seen.size >= Math.min(4, n) ? undefined : 'soft'} to={`/play/modell/${id}`}>{seen.size >= Math.min(4, n) ? 'Jetzt abfragen' : 'Direkt abfragen'}</Btn></div>;

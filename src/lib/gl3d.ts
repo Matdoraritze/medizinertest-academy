@@ -1,13 +1,15 @@
 import type { Geo, V3 } from './mesh';
 
 /** Eine kleine 3D-Bühne auf WebGL 1: zeichnet nur, wenn sich etwas ändert, und kann Körper sauber aufschneiden. */
-export interface Body { /** Teil, zu dem dieser Körper gehört */ part: string; geo: Geo; color: string; /** Farbe der Schnittfläche */ cap?: string; /** wird beim Aufschneiden mit geschnitten */ cut?: boolean; /** durchscheinend */ alpha?: number; /** nur zu sehen, wenn sein Teil gewählt ist */ ghost?: boolean; /** nur im geschlossenen oder nur im geöffneten Zustand zu sehen */ bei?: 'zu' | 'auf' }
-export interface Look { rot: Float32Array; zoom: number; /** Schnittebene: alles jenseits von n·p = d verschwindet */ cut: { n: V3; d: number; /** halb offen oder weiter */ auf?: boolean }; sel?: string | null; bg: V3 }
+export interface Body { /** Teil, zu dem dieser Körper gehört */ part: string; geo: Geo; color: string; /** Farbe der Schnittfläche */ cap?: string; /** wird beim Aufschneiden mit geschnitten */ cut?: boolean; /** durchscheinend */ alpha?: number; /** nur zu sehen, wenn sein Teil gewählt ist */ ghost?: boolean; /** nur im geschlossenen oder nur im geöffneten Zustand zu sehen */ bei?: 'zu' | 'auf'; /** Wohin das Teil schwebt, wenn das Modell auseinandergezogen wird */ weg?: V3; /** Wann es losfliegt, 0 bis 1 */ wann?: number }
+export interface Look { rot: Float32Array; zoom: number; /** Schnittebene: alles jenseits von n·p = d verschwindet */ cut: { n: V3; d: number; /** halb offen oder weiter */ auf?: boolean }; sel?: string | null; bg: V3; /** 0 zusammen, 1 auseinander */ aus?: number; /** Sekunden, für das leise Schweben */ t?: number }
+/** Wo ein Teil gerade schwebt */
+export const schweb = (b: Pick<Body, 'weg' | 'wann'>, aus = 0, t = 0): V3 => { if (!b.weg || aus <= 0) return [0, 0, 0]; const w = (b.wann ?? 0) * .45, q = Math.max(0, Math.min(1, (aus - w) / .55)), k = q * q * (3 - 2 * q), h = Math.sin(t * .9 + (b.wann ?? 0) * 9) * .022 * k; return [b.weg[0] * k, b.weg[1] * k + h, b.weg[2] * k]; };
 export interface View { load(b: Body[], size: number): void; draw(l: Look): void; pick(l: Look, x: number, y: number): string | null; at(l: Look, p: V3): [number, number, number]; resize(w: number, h: number, dpr: number): void; free(): void }
 
 const mix = (a: V3, b: V3, t: number): V3 => [0, 1, 2].map(i => a[i] + (b[i] - a[i]) * t) as V3;
 export const rgb = (hex: string): V3 => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255) as V3;
-const VS = 'attribute vec3 p,n;uniform mat3 r;uniform vec4 s;varying vec3 m,v;void main(){m=p;v=r*n;vec3 q=r*p;float w=1.0-q.z*s.w;gl_Position=vec4(q.x*s.x,q.y*s.y,-q.z*s.z*w,w);}';
+const VS = 'attribute vec3 p,n;uniform mat3 r;uniform vec4 s;uniform vec3 o;varying vec3 m,v;void main(){m=p;v=r*n;vec3 q=r*(p+o);float w=1.0-q.z*s.w;gl_Position=vec4(q.x*s.x,q.y*s.y,-q.z*s.z*w,w);}';
 const FS = `#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
@@ -25,7 +27,7 @@ export function createView(canvas: HTMLCanvasElement): View | null {
   const pr = gl.createProgram()!; gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.bindAttribLocation(pr, 0, 'p'); gl.bindAttribLocation(pr, 1, 'n'); gl.linkProgram(pr);
   if (!gl.getProgramParameter(pr, gl.LINK_STATUS) && !gl.isContextLost()) return null;
   gl.useProgram(pr); gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1); gl.enable(gl.DEPTH_TEST);
-  const U = Object.fromEntries(['r', 's', 'c', 'bg', 'cap', 'cut', 'dim', 'id'].map(k => [k, gl.getUniformLocation(pr, k)])) as Record<string, WebGLUniformLocation>;
+  const U = Object.fromEntries(['r', 's', 'o', 'c', 'bg', 'cap', 'cut', 'dim', 'id'].map(k => [k, gl.getUniformLocation(pr, k)])) as Record<string, WebGLUniformLocation>;
   let parts: Part[] = [], size = 1, W = 1, H = 1, fb: WebGLFramebuffer | null = null, tex: WebGLTexture | null = null, rb: WebGLRenderbuffer | null = null;
   const drop = () => { parts.forEach(p => { gl.deleteBuffer(p.vb); gl.deleteBuffer(p.ib); }); parts = []; };
   const scale = (l: Look): [number, number, number, number] => { const k = .92 / size * l.zoom, m = Math.min(W, H); return [k * m / W, k * m / H, .3 / size, .16 / size]; };
@@ -41,7 +43,7 @@ export function createView(canvas: HTMLCanvasElement): View | null {
       if (glass) { if (ids) break; gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.enable(gl.CULL_FACE); }
       parts.forEach((p, i) => {
         const b = p.body; if (ids ? b.ghost : !!b.alpha !== glass) return; if ((b.ghost && l.sel !== b.part) || (b.bei && (b.bei === 'auf') !== !!l.cut.auf)) return;
-        gl.uniform4f(U.c, ...p.color, b.alpha ?? 1); gl.uniform3f(U.cap, ...p.cap); gl.uniform4f(U.cut, ...l.cut.n, b.cut ? l.cut.d : 1e4); if (b.cut) trim(p, l.cut); gl.uniform1f(U.dim, l.sel && l.sel !== b.part ? .74 : 0); gl.uniform1f(U.id, ids ? i + 1 : 0);
+        gl.uniform4f(U.c, ...p.color, b.alpha ?? 1); gl.uniform3f(U.o, ...schweb(b, l.aus, l.t)); gl.uniform3f(U.cap, ...p.cap); gl.uniform4f(U.cut, ...l.cut.n, b.cut ? l.cut.d : 1e4); if (b.cut) trim(p, l.cut); gl.uniform1f(U.dim, l.sel && l.sel !== b.part ? .74 : 0); gl.uniform1f(U.id, ids ? i + 1 : 0);
         gl.bindBuffer(gl.ARRAY_BUFFER, p.vb); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, p.ib); gl.drawElements(gl.TRIANGLES, p.n, gl.UNSIGNED_SHORT, 0);
       });
     }

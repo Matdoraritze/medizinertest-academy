@@ -45,6 +45,9 @@ import { Ausprobieren } from './screens/ausprobieren';
 import { FallScreen, Faelle } from './screens/faelle';
 import { Kurven, KurveScreen } from './screens/kurven';
 import { ReiseScreen } from './screens/reise';
+import { Klein, KleinRaten } from './screens/klein';
+import { WandelScreen, Wandeln } from './screens/wandel';
+import { Roentgen, RoentgenSuche } from './screens/roentgen';
 import { Abendfrage } from './screens/abendfrage';
 import { Frisch, Wahr } from './screens/wahr';
 import { Woche } from './screens/woche';
@@ -54,7 +57,7 @@ import { FreeTraining, Training } from './screens/training';
 import { download } from './state/backup';
 import { dueReviews, useStore } from './state/store';
 
-const TABS: [string, string, string, RegExp][] = [['/', 'home', 'Heute', /^\/(woche)?$/], ['/lernen', 'learn', 'Lernen', /^\/(lernen|bibliothek|klassik|lexikon|filme?|bilder|modelle?|labor|suche|ausprobieren|kurven|faelle|reise)(\/|$)/], ['/training', 'training', 'Training', /^\/(training|kopfrechnen|tempo|merken|merkliste|atmen|kur)(\/|$)/], ['/exam', 'exam', 'Prüfung', /^\/(exam|pruefungstag)/], ['/profil', 'profile', 'Profil', /^\/(profil|shop|aquarium|trophaeen|analyse|themen|riff|plan|einstellungen)/]];
+const TABS: [string, string, string, RegExp][] = [['/', 'home', 'Heute', /^\/(woche)?$/], ['/lernen', 'learn', 'Lernen', /^\/(lernen|bibliothek|klassik|lexikon|filme?|bilder|modelle?|labor|suche|ausprobieren|kurven|faelle|reise|roentgen|klein|wandel|formeln|theater)(\/|$)/], ['/training', 'training', 'Training', /^\/(training|kopfrechnen|tempo|merken|merkliste|atmen|kur)(\/|$)/], ['/exam', 'exam', 'Prüfung', /^\/(exam|pruefungstag)/], ['/profil', 'profile', 'Profil', /^\/(profil|shop|aquarium|trophaeen|analyse|themen|riff|plan|einstellungen)/]];
 function route(p: string): [preact.ComponentChildren, boolean, string] {
   const s = p.split('/').slice(1);
   switch (s[0]) {
@@ -91,6 +94,9 @@ function route(p: string): [preact.ComponentChildren, boolean, string] {
     case 'kurven': return s[1] ? [<KurveScreen key={s[1]} id={s[1]} />, false, 'Kurve zeichnen'] : [<Kurven />, true, 'Kurve zeichnen'];
     case 'faelle': return s[1] ? [<FallScreen key={s[1]} id={s[1]} />, false, 'Fall-Detektiv'] : [<Faelle />, true, 'Fall-Detektiv'];
     case 'reise': return [<ReiseScreen key={s[1]} id={s[1]} />, false, 'Körperreise'];
+    case 'wandel': return s[1] ? [<WandelScreen key={s[1]} id={s[1]} />, true, 'Gesund und krank'] : [<Wandeln />, true, 'Gesund und krank'];
+    case 'klein': return s[1] === 'schaetzen' ? [<KleinRaten />, false, 'Größen schätzen'] : [<Klein />, true, 'Reise ins Kleine'];
+    case 'roentgen': return s[1] === 'suche' ? [<RoentgenSuche />, false, 'Röntgenblick'] : [<Roentgen />, true, 'Röntgenblick'];
     case 'suche': return [<Suche von={s[1]} />, true, 'Suche'];
     case 'merkliste': return [<Merkliste key={s[1] ?? ''} tab={s[1]} />, true, 'Merkliste'];
     case 'atmen': return [<Breathe />, true, 'Durchatmen'];

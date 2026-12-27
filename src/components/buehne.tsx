@@ -25,19 +25,19 @@ export function vorschau(id: ModellId): string {
   klein.v.draw({ rot: auf ? zurFlaeche(f) : id === 'dna' ? times(turnZ(.9), ansicht(f)) : ansicht(f), zoom: 1, sel: null, bg: [1, 1, 1], cut: pl ? { n: pl.n, d: auf ? pl.auf : pl.zu, auf } : { n: [0, 0, 1], d: 1e4 } }); const url = klein.el.toDataURL('image/png'); bilder.set(id, url); return url;
 }
 
-interface P { m: Modell; tab: string; raum?: boolean; cut?: number; sel?: string | null; onPick?: (part: string | null) => void; label: string; h?: number; unten?: preact.ComponentChildren }
+interface P { m: Modell; tab: string; raum?: boolean; cut?: number; /** 0 zusammen, 1 auseinander */ aus?: number; sel?: string | null; onPick?: (part: string | null) => void; label: string; h?: number; unten?: preact.ComponentChildren }
 /** Drehbare Bühne: Finger oder Maus, Pfeiltasten, zwei Finger zum Vergrößern */
-export function Buehne({ m, tab, raum, cut, sel = null, onPick, label, unten }: P) {
+export function Buehne({ m, tab, raum, cut, aus = 0, sel = null, onPick, label, unten }: P) {
   const box = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null), lab = useRef<HTMLDivElement>(null), [neu, setNeu] = useState(0), [moved, setMoved] = useState(false), [fertig, setFertig] = useState(false);
-  const s = useRef({ v: null as View | null, f: null as Form | null, rot: new Float32Array(9), home: new Float32Array(9), zoom: 1, cut: cut ?? 1, raf: 0, frei: false, x: 0 }), P = useRef({ sel, onPick, cut }); P.current = { sel, onPick, cut };
-  const look = (): Look => { const c = s.current, pl = c.f!.plane; return { rot: c.rot, zoom: c.zoom, sel: P.current.sel, bg: rgb(getComputedStyle(box.current!).getPropertyValue('--stage').trim() || '#d9eeee'), cut: pl ? { n: pl.n, d: pl.zu + (pl.auf - pl.zu) * c.cut, auf: c.cut > .5 } : { n: [0, 0, 1], d: 1e4 } }; };
+  const s = useRef({ v: null as View | null, f: null as Form | null, rot: new Float32Array(9), home: new Float32Array(9), zoom: 1, cut: cut ?? 1, aus, raf: 0, frei: false, x: 0 }), P = useRef({ sel, onPick, cut, aus }); P.current = { sel, onPick, cut, aus };
+  const look = (): Look => { const c = s.current, pl = c.f!.plane; return { rot: c.rot, zoom: c.zoom, sel: P.current.sel, bg: rgb(getComputedStyle(box.current!).getPropertyValue('--stage').trim() || '#d9eeee'), cut: pl ? { n: pl.n, d: pl.zu + (pl.auf - pl.zu) * c.cut, auf: c.cut > .5 } : { n: [0, 0, 1], d: 1e4 }, aus: c.aus, t: reduced() ? 0 : performance.now() / 1000 }; };
   const draw = () => { const c = s.current; if (!c.v || !c.f) return; const l = look(); c.v.draw(l); lab.current?.childNodes.forEach((n, i) => { const k = c.f!.marks[i]; if (!k) return; const [x, y, z] = c.v!.at(l, k.at), e = n as HTMLElement; e.style.left = `${x * 100}%`; e.style.top = `${y * 100}%`; e.style.opacity = z < -.35 ? '.35' : '1'; }); };
   const stop = () => { cancelAnimationFrame(s.current.raf); s.current.raf = 0; };
-  const nah = (k: number) => (k > .5 ? s.current.f?.plane?.nah : 0) || 1;
+  const nah = (k: number, w = P.current.aus) => { const f = s.current.f, a = (k > .5 ? f?.plane?.nah : 0) || 1; return a + (1 / (f?.weit?.fern ?? 1) - a) * w; };
   /** Bewegt Blick und Schnitt weich zum Ziel */
-  const fahre = (rot: M3, cutTo: number, ms = 520) => { stop(); const c = s.current, a = c.rot, ca = c.cut, za = c.zoom, zb = nah(cutTo), t0 = performance.now(); if (reduced() || document.hidden) { c.rot = rot; c.cut = cutTo; c.zoom = zb; draw(); return; } const step = (t: number) => { const k = Math.min(1, (t - t0) / ms), e = easeInOut(k); c.rot = misch(a, rot, e); c.cut = ca + (cutTo - ca) * e; c.zoom = za + (zb - za) * e; draw(); c.raf = k < 1 ? requestAnimationFrame(step) : 0; }; c.raf = requestAnimationFrame(step); };
+  const fahre = (rot: M3, cutTo: number, ms = 520) => { stop(); const c = s.current, a = c.rot, ca = c.cut, wa = c.aus, wb = P.current.aus, za = c.zoom, zb = nah(cutTo), t0 = performance.now(); if (reduced() || document.hidden) { c.rot = rot; c.cut = cutTo; c.zoom = zb; c.aus = wb; draw(); return; } const step = (t: number) => { const k = Math.min(1, (t - t0) / ms), e = easeInOut(k); c.rot = misch(a, rot, e); c.cut = ca + (cutTo - ca) * e; c.zoom = za + (zb - za) * e; c.aus = wa + (wb - wa) * k; draw(); c.raf = k < 1 ? requestAnimationFrame(step) : 0; }; c.raf = requestAnimationFrame(step); };
   const dreh = (dx: number, dy: number) => { const c = s.current; c.rot = clean(times(times(turnX(dy), turnY(dx)), c.rot)); draw(); };
-  const ziel = () => { const c = s.current, f = c.f!; return f.plane && (P.current.cut ?? 0) > .5 ? zurFlaeche(f) : ansicht(f); };
+  const ziel = () => { const c = s.current, f = c.f!; if (f.weit && P.current.aus > .5) return times(turnX(f.weit.look[0]), turnY(f.weit.look[1])); return f.plane && (P.current.cut ?? 0) > .5 ? zurFlaeche(f) : ansicht(f); };
 
   useLayoutEffect(() => { // Zeichenfläche anlegen, bei verlorenem Kontext neu aufbauen
     const c = s.current, el = cv.current; if (!el) return; c.v = createView(el); if (!c.v) return;
@@ -55,8 +55,14 @@ export function Buehne({ m, tab, raum, cut, sel = null, onPick, label, unten }: 
   useEffect(() => { // Schnitt verändert
     const c = s.current; if (!c.f?.plane || cut === undefined) return; const kippt = (c.cut > .5) !== (cut > .5); if (Math.abs(cut - c.cut) > .3 || (kippt && !c.frei)) fahre(c.frei ? c.rot : ziel(), cut); else { c.cut = cut; draw(); }
   }, [cut]);
+  useEffect(() => { // Auseinanderziehen: ein Tipp fährt weich hin, der Regler folgt dem Finger
+    const c = s.current; if (!c.f?.weit) return; const kippt = (c.aus > .5) !== (aus > .5), weit = Math.abs(aus - c.aus) > .3; if (weit) { fahre(c.frei ? c.rot : ziel(), c.cut, 1900); return; } if (kippt && !c.frei) { fahre(ziel(), c.cut, 700); return; } c.aus = aus; if (!c.frei) c.zoom = nah(c.cut); draw();
+  }, [aus]);
+  useEffect(() => { // Solange die Teile getrennt sind, schweben sie leise
+    if (aus <= .02 || reduced()) return; let id = 0; const los = () => { id = requestAnimationFrame(los); if (!s.current.raf && !document.hidden) draw(); }; id = requestAnimationFrame(los); return () => cancelAnimationFrame(id);
+  }, [aus > .02]);
   useEffect(() => { // Gewähltes Teil nach vorn holen, falls es hinten liegt
-    const c = s.current; if (!c.f) return; if (!sel || (c.f.plane && (cut ?? 0) > .5) || c.f.marks.length) { draw(); return; }
+    const c = s.current; if (!c.f) return; if (!sel || (c.f.plane && (cut ?? 0) > .5) || c.f.marks.length || aus > .3) { draw(); return; }
     const p = mitte(c.f, sel), r = c.rot, x = r[0] * p[0] + r[3] * p[1] + r[6] * p[2], z = r[2] * p[0] + r[5] * p[1] + r[8] * p[2], d = Math.hypot(x, z); if (d < c.f.size * .12 || z > .25 * d) { draw(); return; }
     const w = -Math.atan2(x, z); fahre(clean(times(turnY(w - Math.sign(w) * .5), r)), c.cut);
   }, [sel]);

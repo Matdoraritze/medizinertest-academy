@@ -6,7 +6,7 @@ import { auge, blaeschen, lunge, nephron, niere, ohr } from './modell-organe';
 
 /** Die Formen der 3D-Modelle. Moleküle folgen echten Winkeln und Abständen (in Ångström), Zelle und Herz sind Schemata mit richtiger Lage. */
 export interface Marke { at: V3; t: string; part?: string }
-export interface Form { bodies: Body[]; size: number; marks: Marke[]; /** Startblick: [um x, um y] */ look: [number, number]; plane?: { n: V3; zu: number; auf: number; /** Vergrößerung im offenen Zustand */ nah?: number } }
+export interface Form { bodies: Body[]; size: number; marks: Marke[]; /** Startblick: [um x, um y] */ look: [number, number]; plane?: { n: V3; zu: number; auf: number; /** Vergrößerung im offenen Zustand */ nah?: number }; /** Blick und Abstand, wenn die Teile auseinander schweben */ weit?: { look: [number, number]; fern: number } }
 export interface Atom { e: 'C' | 'H' | 'O' | 'N'; at: V3; part: string }
 export interface Bond { a: number; b: number; k: 1 | 2 }
 export interface Mol { atoms: Atom[]; bonds: Bond[]; pairs?: { from: V3; dir: V3 }[]; pi?: V3[]; /** Winkel zwischen zwei Nachbarn von c */ winkel?: { c: number; a: number; b: number; t: string }; look: [number, number] }
@@ -178,12 +178,19 @@ function herz(): Form {
   return { bodies, size: 1.34, marks: [], look: [.05, -.12], plane: { n, zu: 1.3, auf: -.045, nah: 1.22 } };
 }
 
+/* Auseinandergezogen liegt jedes Teil dort, wo es im Körper sitzt, nur mit Abstand: das Auge entlang der Lichtachse, das Herz in alle Richtungen, die Niere in Schichten */
+const STREU: Partial<Record<ModellId, { look: [number, number]; fern: number; weg: Record<string, V3>; folge: string[] }>> = {
+  auge: { look: [.3, .62], fern: 2.08, folge: ['horn', 'iris', 'zili', 'linse', 'nerv', 'leder', 'ader', 'blind', 'fleck', 'netz'], weg: { horn: [-2.35, 0, 0], kamm: [-2.35, 0, 0], iris: [-1.62, 0, 0], zili: [-1.08, 0, 0], linse: [-.62, 0, 0], glas: [-.1, 0, 0], netz: [.3, 0, 0], fleck: [.3, 0, 0], blind: [.3, 0, 0], ader: [1.12, 0, 0], leder: [1.98, 0, 0], nerv: [2.5, -.1, 0] } },
+  herz: { look: [.1, -.42], fern: 1.72, folge: ['aort', 'pulm', 'hohl', 'lven', 'ra', 'la', 'rv', 'lv', 'klap'], weg: { aort: [.1, .98, -.2], pulm: [.16, .62, .85], hohl: [-1.05, .1, -.1], lven: [.95, .42, -.75], ra: [-.62, .1, .1], la: [.28, .42, -.62], rv: [-.3, -.52, .72], lv: [.5, -.42, -.1], klap: [.05, -.06, .42] } },
+  niere: { look: [.16, -.92], fern: 1.5, folge: ['art', 'vene', 'harn', 'becken', 'kelch', 'mark', 'rinde'], weg: { rinde: [0, 0, -1.15], mark: [0, 0, -.35], kelch: [0, 0, .42], becken: [0, 0, .95], harn: [0, 0, .95], art: [0, 0, 1.5], vene: [0, 0, 2.1] } },
+};
+function streue(id: ModellId, tab: string, f: Form) { const S = STREU[id]; if (!S || (id === 'niere' && tab !== 'n')) return; f.weit = { look: S.look, fern: S.fern }; const n = S.folge.length - 1; for (const b of f.bodies) { b.weg = S.weg[b.part]; b.wann = Math.max(0, S.folge.indexOf(b.part)) / n; } }
 const lager = new Map<string, Form>();
 /** Baut ein Modell beim ersten Ansehen und merkt es sich */
 export function form(id: ModellId, tab: string, raum = false): Form {
   const k = `${id}/${tab}/${raum}`; let f = lager.get(k); if (f) return f;
   f = id === 'auge' ? auge() : id === 'ohr' ? ohr() : id === 'niere' ? (tab === 'e' ? nephron() : niere()) : id === 'lunge' ? (tab === 'b' ? blaeschen() : lunge()) : id === 'zelle' ? zelle() : id === 'herz' ? herz() : id === 'dna' ? dna() : id === 'glucose' ? molForm(molekuel(`glc-${tab}`), raum) : id === 'spiegel' ? molForm(molekuel(tab === 'd' ? 'd-ala' : 'l-ala'), raum) : molForm(molekuel(tab), raum);
-  lager.set(k, f); return f;
+  streue(id, tab, f); lager.set(k, f); return f;
 }
 /** Schwerpunkt eines Teils, damit es nach vorn gedreht werden kann */
 export function mitte(f: Form, part: string): V3 { let s: V3 = [0, 0, 0], n = 0; for (const b of f.bodies) if (b.part === part) for (let i = 0; i < b.geo.pos.length; i += 3) { s = add(s, [b.geo.pos[i], b.geo.pos[i + 1], b.geo.pos[i + 2]]); n++; } return n ? mul(s, 1 / n) : s; }

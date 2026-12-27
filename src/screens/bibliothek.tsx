@@ -19,7 +19,7 @@ export function Bibliothek() {
     <div class="alts">
       <Zeile icon="film" t="Erklärfilme" s={seen ? `${seen} von ${FILMS.length} gesehen` : `${plural(FILMS.length, 'Film', 'Filme')} zum Abspielen und Schieben`} to="/filme" />
       <Zeile icon="cube" t="3D-Modelle" s="Organe, Zelle und Moleküle zum Drehen" to="/modelle" />
-      <Zeile icon="flask" t="Ausprobieren" s="Labore, Fälle, Körperreise und Kurven" to="/ausprobieren" />
+      <Zeile icon="flask" t="Ausprobieren" s="Röntgenblick, Reisen, Labore und Fälle" to="/ausprobieren" />
       <Zeile icon="book" t="Nachschlagewerk" s={`${LEX.length} Formeln und Begriffe`} to="/lexikon" />
       <Zeile icon="shelf" t="Klassik-Module" s="Teile des früheren TMS als Gehirntraining" to="/klassik" />
     </div></div>;

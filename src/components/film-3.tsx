@@ -6,11 +6,11 @@ import { fmt } from '../lib/format';
 import type { Chap, Def } from './film';
 import { useWidth } from './ui';
 
-const curve = (f: (x: number) => number, a: number, b: number, X: (x: number) => number, Y: (y: number) => number, n = 90) => Array.from({ length: n + 1 }, (_, i) => { const q = a + (b - a) * i / n; return `${i ? 'L' : 'M'}${X(q).toFixed(1)} ${Y(f(q)).toFixed(1)}`; }).join('');
-const Out = ({ a, b }: { a: [string, ComponentChildren, string?]; b: [string, ComponentChildren, string?] }) => <dl class="f-out">{[a, b].map(([t, d, s], i) => <div key={i} class={i ? 'b' : 'a'}><dt>{t}</dt><dd>{d}{s && <small>{s}</small>}</dd></div>)}</dl>;
-const Pille = ({ x, y, t, c, o = 1 }: { x: number; y: number; t: string; c: string; o?: number }) => o > .02 && <g transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`} opacity={o}><rect x={-t.length * 4 - 8} y="-11" width={t.length * 8 + 16} height="22" rx="11" class={`f3-p ${c}`} /><text class={`f3-pt ${c}`} y="4.5" text-anchor="middle">{t}</text></g>;
+export const curve = (f: (x: number) => number, a: number, b: number, X: (x: number) => number, Y: (y: number) => number, n = 90) => Array.from({ length: n + 1 }, (_, i) => { const q = a + (b - a) * i / n; return `${i ? 'L' : 'M'}${X(q).toFixed(1)} ${Y(f(q)).toFixed(1)}`; }).join('');
+export const Out = ({ a, b }: { a: [string, ComponentChildren, string?]; b: [string, ComponentChildren, string?] }) => <dl class="f-out">{[a, b].map(([t, d, s], i) => <div key={i} class={i ? 'b' : 'a'}><dt>{t}</dt><dd>{d}{s && <small>{s}</small>}</dd></div>)}</dl>;
+export const Pille = ({ x, y, t, c, o = 1 }: { x: number; y: number; t: string; c: string; o?: number }) => o > .02 && <g transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`} opacity={o}><rect x={-t.length * 4 - 8} y="-11" width={t.length * 8 + 16} height="22" rx="11" class={`f3-p ${c}`} /><text class={`f3-pt ${c}`} y="4.5" text-anchor="middle">{t}</text></g>;
 /** Breite der Bühne: auf großen Bildschirmen begrenzt, damit die Zeichnung nicht zerläuft */
-const useBuehne = () => { const [ref, w] = useWidth(320); return [ref, Math.min(w, 560)] as const; };
+export const useBuehne = () => { const [ref, w] = useWidth(320); return [ref, Math.min(w, 560)] as const; };
 
 /* ═════════ Wo entsteht das meiste ATP? ═════════ */
 const ATM_C: Chap[] = [

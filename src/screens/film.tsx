@@ -17,8 +17,8 @@ export function FilmScreen({ id }: { id: FilmId }) {
     <section class="card film-q"><h2>Jetzt du</h2><Check key={id} page c={{ ...f.check, a: 0 }} seed={id.length * 11} ok={() => { set(true); seen(); }} />{ok && <Btn full to={f.practice}>{f.label}</Btn>}</section>
   </div>;
 }
-/** Im Regal nach Fach sortiert, damit dreizehn Filme übersichtlich bleiben */
-const REGAL: [string, FilmId[]][] = [['Körper', ['herz', 'sauerstoff', 'niere', 'aktion', 'linse']], ['Zelle und Stoffwechsel', ['teilung', 'protein', 'atmung', 'hemmung']], ['Physik, Chemie und Diagramme', ['wurf', 'strom', 'puffer', 'steigung']]];
+/** Im Regal nach Fach sortiert, damit achtzehn Filme übersichtlich bleiben */
+const REGAL: [string, FilmId[]][] = [['Körper', ['herz', 'gefaess', 'sauerstoff', 'niere', 'zucker', 'muskel', 'impfung', 'aktion', 'linse']], ['Zelle und Stoffwechsel', ['teilung', 'protein', 'atmung', 'hemmung']], ['Physik, Chemie und Diagramme', ['wurf', 'strom', 'phwert', 'puffer', 'steigung']]];
 const dauer = (id: FilmId) => `${filmSecs(id)} Sekunden`;
 export function Filme() {
   const { p } = useStore(), seen = (id: FilmId) => !!p.rec[`film:${id}`], n = FILMS.filter(f => seen(f.id)).length, next = REGAL.flatMap(r => r[1]).find(id => !seen(id)), F = next && FILM[next];

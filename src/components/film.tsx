@@ -7,6 +7,7 @@ import { play } from '../lib/sound';
 import { reduced } from '../state/settings';
 import { DEF_2 } from './film-2';
 import { DEF_3 } from './film-3';
+import { DEF_4 } from './film-4';
 import { Icon } from './icons';
 import { inline } from './rich';
 import { Seg, useWidth } from './ui';
@@ -149,7 +150,7 @@ const DEF: Record<FilmId, Def> = {
   steigung: { secs: 30, tabs: [['fall', 'Ausbruch'], ['weg', 'Fahrt'], ['enz', 'Enzym']], chaps: v => STEIG[v], stage: Slope },
   teilung: { secs: 34, tabs: [['mitose', 'Mitose'], ['meiose', 'Meiose']], chaps: v => TEIL[v], stage: Cells },
   aktion: { secs: 44, chaps: () => AKT, stage: Nerve },
-  ...DEF_2, ...DEF_3,
+  ...DEF_2, ...DEF_3, ...DEF_4,
 };
 export const filmSecs = (id: FilmId) => DEF[id].secs;
 export const filmChaps = (id: FilmId) => (DEF[id].tabs ?? [['', '']]).map(([v]) => DEF[id].chaps(v));

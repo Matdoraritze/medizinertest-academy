@@ -14,6 +14,15 @@ import { getTask, templates } from '../src/core/tasks';
 import { WANDEL } from '../src/core/wandel';
 import { kann, schreibe } from '../src/lib/handschrift';
 import { Rng } from '../src/lib/rng';
+import { CONTENT } from '../src/content';
+import { setze } from '../src/components/brief';
+import { AREAS } from '../src/core/areas';
+import { besuch, freunde, SPRUCH } from '../src/core/besuch';
+import { GEFUEHL } from '../src/core/gefuehle';
+import { emptyProfile, type Day } from '../src/core/model';
+import { brief, istSonntag, MALT, sonntage } from '../src/core/post';
+import { STUECK, THEATER } from '../src/core/theater';
+import { addDays } from '../src/lib/date';
 
 describe('Formeln umstellen', () => {
   it('jeder Schritt bleibt wahr und die gesuchte Größe steht am Ende allein links', () => {
@@ -79,4 +88,44 @@ describe('Fachwörter und ihre Zeichnungen', () => {
     for (const [k, w] of Object.entries(WIE)) { expect(ENTRY.has(k), k).toBe(true); expect(SKIZZE[w], w).toBeTruthy(); expect(SKIZZE[k], `${k} doppelt`).toBeUndefined(); }
     for (const k of Object.keys(SKIZZE)) { expect(ENTRY.has(k), k).toBe(true); for (const x of skizze(k)!) if ('t' in x) { const b = x.t.length * 6.1, l = x.a === 'end' ? x.x - b : x.a === 'middle' ? x.x - b / 2 : x.x; expect(l, `${k}: ${x.t}`).toBeGreaterThan(-4); expect(l + b, `${k}: ${x.t}`).toBeLessThan(284); expect(x.y).toBeLessThan(129); } else expect(x.d, k).not.toMatch(/NaN|undefined/); }
   });
+});
+
+describe('Lottes Theater', () => {
+  it('hat sechs vollständige Stücke', () => {
+    expect(THEATER.length).toBe(6);
+    for (const s of THEATER) {
+      expect(s.szenen.length, s.id).toBe(5); expect(STUECK.get(s.id)).toBe(s);
+      for (const z of s.szenen) { expect(z.s.length, s.id).toBeGreaterThan(10); expect(z.g === undefined || !!GEFUEHL[z.g], `${s.id}: ${z.g}`).toBe(true); expect(JSON.stringify(z)).not.toContain('—'); }
+      expect(s.frage.o.length).toBeGreaterThanOrEqual(3); expect(new Set(s.frage.o.map(o => o[0])).size).toBe(s.frage.o.length); expect(s.frage.ex.length).toBeGreaterThan(20);
+    }
+  });
+});
+
+describe('Besuch in der Höhle', () => {
+  const P = (n: number) => { const p = emptyProfile('2026-12-01'); AREAS.slice(0, n).forEach(a => { p.lessons[`${a.id}/boss`] = { learn: true, practice: 1, best: .9, stars: 3, passed: true, tries: 1 } as never; }); return p; };
+  it('zeigt nur besiegte Bosse, höchstens zwei, jeden Tag andere', () => {
+    expect(besuch(P(0), 5)).toEqual([]); expect(besuch(P(1), 5).length).toBe(1);
+    const p = P(11), da = new Set<string>(); for (let d = 0; d < 12; d++) { const l = besuch(p, d); expect(new Set(l).size).toBe(2); l.forEach(x => da.add(x)); } expect(da.size).toBe(11); expect(da.has('blackout')).toBe(false);
+    p.rec['finale:won'] = 1; expect(freunde(p)).toContain('blackout');
+  });
+  it('hat für jeden Freund einen Gruß und zwei Tipps', () => { for (const [k, v] of Object.entries(SPRUCH)) { expect(v.length, k).toBe(3); v.forEach(t => { expect(t.length, t).toBeLessThan(105); expect(t).not.toContain('—'); }); } expect(Object.keys(SPRUCH).length).toBe(12); });
+});
+
+describe('Flaschenpost', () => {
+  const tage = (l: [string, number][]) => new Map(l.map(([day, n]) => [day, { day, xp: n * 5, n, ok: Math.round(n * .7), secs: n * 60 }])) as never as Map<string, Day>;
+  it('kommt sonntags, in langen Pausen nur einmal', () => {
+    const d = tage([['2026-11-03', 12], ['2026-11-10', 5]]); // Dienstage
+    expect(sonntage(d, '2026-11-07')).toEqual([]); expect(sonntage(d, '2026-11-08')).toEqual(['2026-11-08']);
+    expect(sonntage(d, '2026-12-27')).toEqual(['2026-11-22', '2026-11-15', '2026-11-08']); for (const s of sonntage(d, '2026-12-27')) expect(istSonntag(s)).toBe(true);
+    expect(sonntage(tage([['2026-11-08', 9]]), '2026-11-08')).toEqual([]);
+  });
+  it('ändert sich nicht, wenn am Sonntag weitergelernt wird', () => {
+    const p = emptyProfile('2026-11-01'), a = tage([['2026-11-03', 12]]), b = tage([['2026-11-03', 12], ['2026-11-08', 40]]); expect(brief(p, a, [], '2026-11-08')).toEqual(brief(p, b, [], '2026-11-08'));
+  });
+  it('schreibt nur Zeichen, die Lottes Handschrift kennt, und malt immer etwas', () => {
+    for (let w = 0; w < 40; w++) for (const n of [0, 4, 80]) { const so = addDays('2026-11-08', w * 7), p = emptyProfile('2026-11-01'); p.name = ['Mia', '李', ''][w % 3]; p.exam = '2027-05-08'; if (w % 2) p.rec['finale:won'] = 1; const b = brief(p, tage([[addDays(so, -4), n], [addDays(so, -12), 20]]), [], so), t = [b.anrede, ...b.absaetze, b.gruss, b.ps].join(' '); for (const c of t) expect(kann(c), `${c} in ${t}`).toBe(true); expect(SKIZZE[b.bild], b.bild).toBeTruthy(); expect(ENTRY.get(b.bild), b.bild).toBeTruthy(); expect(t).not.toContain('—'); }
+    for (const [k, l] of Object.entries(MALT)) l.forEach(id => { expect(SKIZZE[id], `${k}: ${id}`).toBeTruthy(); expect(ENTRY.get(id), `${k}: ${id}`).toBeTruthy(); });
+    for (const c of Object.values(CONTENT)) for (const n of Object.values(c.skills)) for (const z of n) expect(kann(z), `${z} in ${n}`).toBe(true);
+  });
+  it('setzt den Brief in jede Breite', () => { const b = brief(emptyProfile('2026-11-01'), tage([['2026-11-03', 30]]), [], '2026-11-08'); for (const W of [236, 300, 480]) { const s = setze(b, W); for (const z of s.zuege) for (const [x, y] of z.p) { expect(x).toBeGreaterThan(-3); expect(x, `${W}`).toBeLessThan(W + 8); expect(y).toBeLessThan(s.h + 2); } } });
 });

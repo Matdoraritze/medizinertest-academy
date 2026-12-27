@@ -11,6 +11,7 @@ import './styles/plus.css';
 import './styles/bosses.css';
 import './styles/alb.css';
 import './styles/film.css';
+import './styles/post.css';
 import './styles/reef.css';
 import './styles/raum.css';
 import './styles/smart.css';

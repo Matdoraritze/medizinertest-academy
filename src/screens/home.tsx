@@ -1,5 +1,6 @@
 import { CLAUDE } from '../lib/host';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { Flasche } from '../components/flasche';
 import { Icon, Pearl } from '../components/icons';
 import { gefuehlHeute } from '../core/gefuehle';
 import { HimmelBild, Spiegel, Wasserlinie, lichtVon, useHimmel } from '../components/himmel';
@@ -11,6 +12,7 @@ import { levelOf, nextActivities, titleOf } from '../core/engine';
 import { heutige } from '../core/aussagen';
 import { dayNum } from '../core/bilder';
 import { NEWS } from '../core/model';
+import { anLand } from '../core/post';
 import { truhen } from '../core/hoehle';
 import { weekWaiting } from '../core/week';
 import { diffDays } from '../lib/date';
@@ -69,12 +71,12 @@ function useTauchen() {
 }
 export function Home() {
   const { p } = useStore(), { eve, v } = useDay(), day = today(), d = dayOf(day), s = v.steps[v.cur], left = p.exam ? diffDays(day, p.exam) : -1, fresh = p.count.answers === 0, w = eve ? 'see' : s?.area ?? 'see';
-  const hero = useTauchen(), jetzt = new Date(), z = useHimmel(), dunkel = z.h < -1, hell = Math.round(z.licht * 5) / 5, gef = gefuehlHeute({ stunde: jetzt.getHours(), monat: jetzt.getMonth(), abend: eve, pause: p.streak.last && !d.n ? diffDays(p.streak.last, day) : 0, bis: left, ziel: d.xp >= p.goal, fertig: !s, puls: p.streak.cur, schritt: s?.k, boss: !!s?.to.endsWith('/boss'), tag: jetzt.getDate() });
+  const { days } = useStore(), post = useMemo(() => anLand(p, days, day), [p.rec, days, day]), hero = useTauchen(), jetzt = new Date(), z = useHimmel(), dunkel = z.h < -1, hell = Math.round(z.licht * 5) / 5, gef = gefuehlHeute({ stunde: jetzt.getHours(), monat: jetzt.getMonth(), abend: eve, pause: p.streak.last && !d.n ? diffDays(p.streak.last, day) : 0, bis: left, ziel: d.xp >= p.goal, fertig: !s, puls: p.streak.cur, schritt: s?.k, boss: !!s?.to.endsWith('/boss'), tag: jetzt.getDate() });
   return (
     <div class={`home ${eve ? 'eve' : ''} ${dunkel ? 'nachts' : ''}`}>
       <section class="dive-hero" ref={hero} data-w={w} data-tz={z.teil}>
         <div class={`air ${z.farben.hell ? 'hell' : ''}`}><HimmelBild z={z} /><TopStats /><p class="hi">{hello(new Date().getHours())}{p.name ? `, ${p.name}` : ''}{left > 0 && <small>Noch {left} {left === 1 ? 'Tag' : 'Tage'} bis zum Test</small>}</p></div>
-        <div class="sea"><Scene w={w} licht={{ boden: .34, still: eve, netz: eve ? 0 : .35 + .65 * hell, strahl: eve ? 0 : .3 + .6 * hell }} wide>{!eve && <Bubbles n={5} />}</Scene><Spiegel z={z} /><Wasserlinie />
+        <div class="sea"><Scene w={w} licht={{ boden: .34, still: eve, netz: eve ? 0 : .35 + .65 * hell, strahl: eve ? 0 : .3 + .6 * hell }} wide>{!eve && <Bubbles n={5} />}</Scene><Spiegel z={z} />{post && <a class="po-w" href={`#/post/${post}`} aria-label="Flaschenpost von Lotte öffnen"><i><Flasche w={36} /></i><span>Post für dich</span></a>}<Wasserlinie />
           {s ? <div class="dh-l"><h1>{s.title}</h1><p class="sub">{s.sub}</p></div> : <div class="dh-l"><h1>{eve ? 'Feierabend' : 'Für heute geschafft'}</h1><p class="sub">{eve ? 'Schlaf festigt, was du heute gelernt hast.' : `${plural(d.n, 'Aufgabe', 'Aufgaben')}, ${fmt(d.xp)} XP`}</p></div>}
           <LiveLotte mood={gef} size={172} morph={p.avatar.morph} item={p.avatar.item} licht={lichtVon(z)} />
           {s ? <Btn id="next" full to={s.to}>{fresh && v.cur === 0 ? 'Los geht’s' : s.k === 'resume' ? 'Fortsetzen' : 'Weiterlernen'} <span class="mins">{s.mins} min</span></Btn> : <Btn id="next" full kind="white" to={eve ? '/atmen' : '/play/zeit/10'}>{eve ? 'Eine Minute durchatmen' : 'Noch eine Runde'}</Btn>}<Sand /></div>

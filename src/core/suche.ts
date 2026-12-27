@@ -11,6 +11,7 @@ import { MODELLE } from './modelle';
 import { REISEN } from './reisen';
 import { LAGEN, ORTE } from './roentgen';
 import { STUFEN } from './klein';
+import { THEATER } from './theater';
 import { WANDEL } from './wandel';
 import type { AreaId } from './types';
 
@@ -33,6 +34,7 @@ Fallen-Trainer|Falsche Antworten entlarven|/play/fallen|denkfehler distraktor
 Fehlerkur|Fünf Tage gegen deinen häufigsten Fehler|/kur|denkfehler schwäche
 Ausprobieren|Röntgenblick, Labore, Fälle und Reisen|/ausprobieren|labor experiment spielen
 Fall-Detektiv|Hinweis für Hinweis zur Diagnose|/faelle|patient krankheit diagnose rätsel
+Lottes Theater|Sie verkleidet sich und spielt es dir vor|/theater|bühne schauspiel kostüm vorspielen
 Formeln umstellen|Jedes Zeichen wandert an seinen Platz|/formeln|umformen gleichung auflösen bruch physik
 Kurve zeichnen|Verlauf malen, dann den echten sehen|/kurven|diagramm graph malen
 Abendfrage|Was weißt du von heute noch?|/abendfrage|abends erinnern wiederholen
@@ -79,6 +81,7 @@ function alle(): Doc[] {
     ...REISEN.map(r => doc({ art: 'probier', id: `reise/${r.id}`, t: r.title, s: `Körperreise, ${r.sub}`, to: `/reise/${r.id}`, w: r.w }, `${r.sub} ${r.s.map(x => x.n).join(' ')} blut blutkörperchen kreislauf reise`, r.s.map(x => `${x.n}: ${x.t}`).join(' '))),
     doc({ art: 'probier', id: 'roentgen', t: 'Röntgenblick', s: 'Knochen, Organe und Gefäße unter dem Finger', to: '/roentgen', w: 'see' }, `anatomie skelett körper lupe suchspiel ${LAGEN.flatMap(l => ORTE[l.id].map(o => o.n)).join(' ')}`, LAGEN.flatMap(l => ORTE[l.id].map(o => `${o.n}: ${o.t}`)).join(' ')),
     doc({ art: 'probier', id: 'klein', t: 'Reise ins Kleine', s: 'Vom Menschen bis zum Atomkern', to: '/klein', w: 'natwi' }, `größen zoom mikrometer nanometer einheiten schätzen ${STUFEN.map(s => s.n).join(' ')}`, STUFEN.map(s => `${s.n}: ${s.t}`).join(' ')),
+    ...THEATER.map(s => doc({ art: 'probier', id: `theater/${s.id}`, t: s.title, s: `Lottes Theater: ${s.rolle}`, to: `/theater/${s.id}`, w: s.w }, `theater bühne schauspiel lotte ${s.rolle}`, s.szenen.map(x => x.t).join(' '))),
     ...WANDEL.map(w => doc({ art: 'probier', id: `wandel/${w.id}`, t: `${w.t}: ${w.k}`, s: 'Gesund und krank vergleichen', to: `/wandel/${w.id}`, w: w.w }, 'gesund krank krankheit vergleich', `${w.g} ${w.x} ${w.f}`)),
     ...APP.split('\n').map(l => { const [t, s, to, w] = l.split('|'); return doc({ art: 'app', id: to, t, s, to }, `${w} ${s}`); }),
   ];

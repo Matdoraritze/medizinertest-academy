@@ -98,7 +98,7 @@ export function nextActivities(i: PlanInput): Activity[] {
   const fade = fading(p, day).filter(c => !['fakten', 'text'].includes(c.area));
   if (fade.length >= 3) out.push({ kind: 'riff', to: '/play/riff', title: 'Verblasstes auffrischen', sub: fade.slice(0, 3).map(c => c.name).join(', '), why: `${fade.length} Themen in deinem Riff verlieren gerade Farbe. Ein paar Aufgaben holen sie zurück.`, mins: Math.min(4, fade.length) * 3 });
   const prog = totalProgress(p), since = i.lastExam ? diffDays(i.lastExam, day) : 99, left = p.exam ? diffDays(day, p.exam) : 200;
-  if (prog >= .35 && since > (left < 45 ? 6 : 14)) out.push({ kind: 'exam', to: '/exam', title: 'Zeit für eine Simulation', sub: i.lastExam ? `Letzte vor ${since} Tagen` : 'Deine erste Standortbestimmung', why: 'Unter echten Bedingungen zeigt sich, was wirklich sitzt.', mins: 75 });
+  if (prog >= .35 && since > (left < 45 ? 6 : 14)) out.push({ kind: 'exam', to: '/exam', title: 'Zeit für eine Simulation', sub: i.lastExam ? `Letzte vor ${since} Tagen` : 'Deine erste Standort­bestimmung', why: 'Unter echten Bedingungen zeigt sich, was wirklich sitzt.', mins: 75 });
   // Lektionen: Gewicht im Test × was noch fehlt, aber abwechselnd
   const rec = i.recent ?? [];
   const cand = EXAM_AREAS.map(a => ({ a, n: bestLesson(p, a.id) })).filter(c => c.n).map(c => {

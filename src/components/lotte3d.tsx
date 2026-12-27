@@ -9,7 +9,7 @@ import { reduced } from '../state/settings';
 import { Leinwand } from './leinwand';
 
 /** Was Lotte gerade tut, wenn du sie berührst */
-export interface Regie { /** Drehung mit dem Finger: Winkel und Tempo */ dreh: number; vdreh: number; zieht: boolean; /** letzte Berührung, damit sie sich danach wieder zu dir dreht */ frei: number; akt: '' | 'hop' | 'loop' | 'peek' | 'wig'; seit: number; zwinker: number }
+export interface Regie { /** Drehung mit dem Finger: Winkel und Tempo */ dreh: number; vdreh: number; zieht: boolean; /** letzte Berührung, damit sie sich danach wieder zu dir dreht */ frei: number; akt: '' | 'hop' | 'loop' | 'peek' | 'wig' | 'bow'; seit: number; zwinker: number }
 export const regie = (): Regie => ({ dreh: 0, vdreh: 0, zieht: false, frei: 0, akt: '', seit: 0, zwinker: 0 });
 let gebaut = false; const warten = new Set<() => void>();
 /** Baut Lottes Formen in kleinen Häppchen, damit beim Start nichts stockt. Bis dahin zeigt die App die gezeichnete Lotte. */
@@ -30,9 +30,9 @@ export function useLeib({ gefuehl, still, r, nah = 1, dreh = 0, kurz }: { gefueh
     const da = now - finger.t < 2000, gx = da ? fx : T < z.neben - 2 && z.nx ? z.nx : 0, gy = da ? fy : 0; z.bx += (gx - z.bx) * Math.min(1, dt * 14); z.by += (gy - z.by) * Math.min(1, dt * 14);
     z.vkx += ((gx * .46 - z.kx) * 34 - z.vkx * 8.5) * dt; z.kx += z.vkx * dt; z.vky += ((-gy * .26 - z.ky) * 34 - z.vky * 8.5) * dt; z.ky += z.vky * dt;
     // Drehen mit dem Finger, danach mit Schwung zurück zu dir
-    let roll = 0, hoch = 0, st = 0, nz = nah; if (R) {
+    let roll = 0, hoch = 0, st = 0, nz = nah, bow = 0; if (R) {
       if (!R.zieht) { R.dreh += R.vdreh * dt; R.vdreh *= Math.exp(-dt * 1.9); if (now - R.frei > 900) { const voll = Math.round(R.dreh / (2 * Math.PI)) * 2 * Math.PI, d = voll - R.dreh; R.vdreh += (d * 14 - R.vdreh * 5) * dt; } }
-      const a = t - R.seit; if (R.akt === 'hop') { const p = a / .52; if (a < 1.04) { const q = p % 1; hoch = Math.sin(q * Math.PI) * (p < 1 ? .62 : .34); st = Math.cos(q * 2 * Math.PI) * -.1; } } else if (R.akt === 'loop' && a < 1.1) { const q = a / 1.1, e = q * q * (3 - 2 * q); R.vdreh = 0; hoch = Math.sin(q * Math.PI) * .5; roll = -e * 2 * Math.PI; } else if (R.akt === 'peek' && a < 1.3) nz = nah * (1 - Math.sin(Math.min(1, a / 1.3) * Math.PI) * .42); else if (R.akt === 'wig' && a < 1.2) roll = Math.sin(a * 17) * .16 * (1 - a / 1.2);
+      const a = t - R.seit; if (R.akt === 'hop') { const p = a / .52; if (a < 1.04) { const q = p % 1; hoch = Math.sin(q * Math.PI) * (p < 1 ? .62 : .34); st = Math.cos(q * 2 * Math.PI) * -.1; } } else if (R.akt === 'loop' && a < 1.1) { const q = a / 1.1, e = q * q * (3 - 2 * q); R.vdreh = 0; hoch = Math.sin(q * Math.PI) * .5; roll = -e * 2 * Math.PI; } else if (R.akt === 'peek' && a < 1.3) nz = nah * (1 - Math.sin(Math.min(1, a / 1.3) * Math.PI) * .42); else if (R.akt === 'bow' && a < 1.8) bow = Math.sin(Math.min(1, a / 1.8) * Math.PI) ** .7 * .62; else if (R.akt === 'wig' && a < 1.2) roll = Math.sin(a * 17) * .16 * (1 - a / 1.2);
     }
     z.nahe += (nz - z.nahe) * Math.min(1, dt * 12);
     // Lidschlag, manchmal doppelt
@@ -40,7 +40,7 @@ export function useLeib({ gefuehl, still, r, nah = 1, dreh = 0, kurz }: { gefueh
     // Kiemen: Feder mit Masse, angestoßen von Kopf, Drehung, Neigung und Finger
     const vy = z.vkx + (R?.vdreh ?? 0) * .6, stoss = nahDran && da ? [finger.vx * 1.5, -finger.vy * 1.5] : [0, 0], F = [vy * .55 - kipp.x * .8 + stoss[0], z.vky * -.5 + hoch * 1.4 + kipp.y * .5 + stoss[1], Math.abs(vy) * .25];
     for (let i = 0; i < 3; i++) { z.vz[i] += ((Math.max(-1.6, Math.min(1.6, F[i])) - z.zug[i]) * 60 - z.vz[i] * 6.5) * dt; z.zug[i] += z.vz[i] * dt; }
-    return { m: z.m, bx: z.bx, by: z.by, kx: z.kx, ky: z.ky, zl: Math.max(zu, 0), zr: Math.max(zu, w), dreh: dreh + (R?.dreh ?? 0) + kipp.x * .16, neig: kipp.y * .06, roll, hoch, stauch: st, zug: z.zug, schlag: Math.max(-.4, Math.min(.4, vy * .12)), t: T, strom: 1 };
+    return { m: z.m, bx: z.bx, by: z.by, kx: z.kx, ky: z.ky, zl: Math.max(zu, 0), zr: Math.max(zu, w), dreh: dreh + (R?.dreh ?? 0) + kipp.x * .16, neig: kipp.y * .06 + bow, roll, hoch, stauch: st, zug: z.zug, schlag: Math.max(-.4, Math.min(.4, vy * .12)), t: T, strom: 1 };
   };
   return { H, z, api, ruht, zusatz, steht: () => ruht() || performance.now() > bis.current };
 }

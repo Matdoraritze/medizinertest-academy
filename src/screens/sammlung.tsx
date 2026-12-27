@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { BossArt } from '../components/bosses';
 import { kann3d } from '../components/buehne';
 import { KartenBild } from '../components/karten';
+import { Flasche } from '../components/flasche';
 import { Icon } from '../components/icons';
 import { Medal } from '../components/party';
 import { Plakatwand } from '../components/plakat';
@@ -12,24 +13,31 @@ import { hatKarte, KARTEN, SELTEN, type Karte } from '../core/album';
 import { AREA, AREAS } from '../core/areas';
 import { BOSSES } from '../core/boss';
 import { TROPHIES, type Trophy } from '../core/game';
+import { brief, gelesen, sonntage } from '../core/post';
 import { PLAKATE } from '../core/plakate';
 import { merke, reiter, type Reiter } from '../core/sammlung';
+import { ENTRY } from '../content/lexikon';
 import type { AreaId } from '../core/types';
 import { longDate } from '../lib/date';
-import { fmt, soft } from '../lib/format';
+import { fmt, plural, soft } from '../lib/format';
 import { play } from '../lib/sound';
 import { today, useStore } from '../state/store';
 
 /** Sammlung: Pokale, besiegte Bosse und Meeresbewohner. Alles wird durch Lernen verdient. */
 export function Sammlung() {
-  const { p } = useStore(), [tab, set] = useState<Reiter>(reiter);
+  const { p, days } = useStore(), [tab, set] = useState<Reiter>(reiter);
   const pokale = TROPHIES.filter(x => p.trophies[x.id]).length, figuren = AREAS.filter(a => p.lessons[`${a.id}/boss`]?.passed).length, karten = KARTEN.filter(k => hatKarte(p, k.id)).length;
-  const stand = { pokale: `${pokale} von ${TROPHIES.length} Pokalen`, vitrine: `${figuren} von ${AREAS.length} Figuren`, album: `${karten} von ${KARTEN.length} Karten`, plakate: `${PLAKATE.length} Plakate` }[tab];
+  const briefe = sonntage(days, today()); const stand = { pokale: `${pokale} von ${TROPHIES.length} Pokalen`, vitrine: `${figuren} von ${AREAS.length} Figuren`, album: `${karten} von ${KARTEN.length} Karten`, plakate: `${PLAKATE.length} Plakate`, post: plural(briefe.length, 'Brief', 'Briefe') }[tab];
   return <div class="page sammlung"><Head title="Sammlung" sub={stand} back="/profil" />
-    <Seg label="Teil der Sammlung" v={tab} set={(t: Reiter) => { merke(t); set(t); }} opts={[['pokale', 'Pokale'], ['vitrine', 'Vitrine'], ['album', 'Album'], ['plakate', 'Plakate']]} />
-    {tab === 'pokale' ? <Pokale /> : tab === 'vitrine' ? <Vitrine /> : tab === 'album' ? <Album /> : <Plakatwand />}</div>;
+    <Seg label="Teil der Sammlung" v={tab} set={(t: Reiter) => { merke(t); set(t); }} opts={[['pokale', 'Pokale'], ['vitrine', 'Vitrine'], ['album', 'Album'], ['plakate', 'Plakate'], ['post', 'Post']]} />
+    {tab === 'pokale' ? <Pokale /> : tab === 'vitrine' ? <Vitrine /> : tab === 'album' ? <Album /> : tab === 'plakate' ? <Plakatwand /> : <Post l={briefe} />}</div>;
 }
 
+/** Alle Briefe aus der Flaschenpost, der neueste zuerst */
+function Post({ l }: { l: string[] }) {
+  const S = useStore(); if (!l.length) return <p class="mut">Jeden Sonntag treibt eine Flasche mit einem Brief von Lotte an. Die erste kommt am Ende deiner ersten Lernwoche.</p>;
+  return <ul class="po-l">{l.slice(0, 60).map(so => { const da = gelesen(S.p, so), b = da ? brief(S.p, S.days, S.attempts, so) : null; return <li key={so}><a href={`#/post/${so}`}><Flasche w={26} leer={da} /><span><b>{longDate(so)}</b><small>{b ? `Mit Zeichnung: ${ENTRY.get(b.bild)?.title}` : 'Noch verkorkt'}</small></span><Icon n="chev" s={18} /></a></li>; })}</ul>;
+}
 const Abzeichen = ({ t, got }: { t: Trophy; got: boolean }) => kann3d() ? <span class={`cup ${got ? '' : 'nope'}`}><img src={pokalBild(got ? t.tier : 0)} alt="" width={84} height={84} /><span class={`cup-i t${t.tier}`}><Icon n={!got && t.secret ? 'lock' : t.icon} s={16} /></span></span> : <Medal t={t} got={got} size={72} />;
 function Pokale() {
   const { p } = useStore(), [t, set] = useState<Trophy | null>(null);

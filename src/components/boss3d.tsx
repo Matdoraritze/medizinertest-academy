@@ -4,7 +4,7 @@ import { LAUNE, bossStuecke, mischB, type BM, type Laune, type Wer } from '../co
 import { blickZu, finger, schau } from '../lib/blick';
 import { kipp } from '../lib/kippen';
 import type { V3 } from '../lib/mesh';
-import { aufwaermen, foto, imBild, lage, mal, wasserlicht, type Auftritt, type Bild, type Kamera, type Lichter } from '../lib/wesen';
+import { aufwaermen, foto, imBild, lage, mal, wasserlicht, type Auftritt, type Bild, type Kamera, type Lichter, type M4, type Stueck } from '../lib/wesen';
 import { reduced } from '../state/settings';
 import { Leinwand } from './leinwand';
 
@@ -20,7 +20,10 @@ const weiter = () => { const f = reihe.shift(); if (!f) { baut = false; return; 
 function baue(a: Wer) { if (!warm) { warm = true; reihe.push(...aufwaermen()); } reihe.push(...ZART.map(l => () => { bossStuecke(a, ruhig(a, LAUNE[l], .4)); }), () => { da.add(a); warten.get(a)?.forEach(f => f()); warten.delete(a); }); if (!baut) { baut = true; setTimeout(weiter, 20); } }
 /** Ist dieser Boss schon gebaut? */
 export const bossDa = (a: Wer) => da.has(a);
-export function useBoss(a: Wer): boolean { const [ok, set] = useState(da.has(a)); useEffect(() => { if (da.has(a)) { set(true); return; } set(false); const neu = !warten.has(a), s = warten.get(a) ?? new Set(); const f = () => set(true); s.add(f); warten.set(a, s); if (neu) baue(a); return () => { s.delete(f); }; }, [a]); return ok; }
+export function useBoss(a: Wer, aus = false): boolean { const [ok, set] = useState(da.has(a)); useEffect(() => { if (aus) return; if (da.has(a)) { set(true); return; } set(false); const neu = !warten.has(a), s = warten.get(a) ?? new Set(); const f = () => set(true); s.add(f); warten.set(a, s); if (neu) baue(a); return () => { s.delete(f); }; }, [a]); return ok; }
+
+/** Kleine friedliche Ausgabe an einem Platz im Raum, zum Beispiel zu Besuch in der Höhle */
+export const kleinerBoss = (area: Wer, t: number, bx: number, by: number, basis: M4): Stueck[] => bossStuecke(area, { ...ruhig(area, LAUNE.calm, 1), T: t, bx, by, lit: 1 }).s.filter(x => x.art !== 'schatten').map(x => ({ ...x, m: mal(basis, x.m) }));
 
 const LICHT = (dunkel: boolean, zorn: number): Lichter => { const l = wasserlicht(dunkel ? .62 : 1, .3); return { ...l, rand: [l.rand[0] + zorn * .6, l.rand[1] * (1 - zorn * .4), l.rand[2] * (1 - zorn * .6)], lampen: zorn > .02 ? [{ p: [0, -1.7, 1.4], f: [1.5 * zorn, .3 * zorn, .1 * zorn], r: 3.4 }] : undefined }; };
 /** Fertiges Einzelbild, zum Beispiel für die Plakate */

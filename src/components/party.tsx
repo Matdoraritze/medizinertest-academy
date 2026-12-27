@@ -16,7 +16,9 @@ import { Erwacht, Figur, Jubilaeum, JUBILAEUM, Tauchgang, Zielring } from './sze
 export const Medal = ({ t, got = true, size = 64 }: { t: Trophy; got?: boolean; size?: number }) => <span class={`medal t${t.tier} ${got ? '' : 'nope'}`} style={{ '--s': `${size}px` } as Record<string, string>}><Icon n={!got && t.secret ? 'lock' : t.icon} s={size * .46} /></span>;
 /** Zeigt Feiern nacheinander: Stufe, Puls, Fundstück als Vollbild – Trophäe und Tagesziel als Hinweis oben */
 export function PartyHost() {
-  const S = useStore(), [calm, setCalm] = useState(true), c = S.hold || calm ? undefined : nextParty(), small = c?.k === 'trophy' || c?.k === 'goal' || c?.k === 'karte';
+  const S = useStore(), [calm, setCalm] = useState(true), [blatt, setBlatt] = useState(false), n = S.hold || calm ? undefined : nextParty(), klein = n?.k === 'trophy' || n?.k === 'goal' || n?.k === 'karte', c = blatt && !klein ? undefined : n, small = !!c && klein;
+  // Eine große Feier legt sich nie über ein offenes Blatt, sie wartet, bis es zu ist
+  useEffect(() => { const seh = () => setBlatt(document.body.classList.contains('locked')), o = new MutationObserver(seh); o.observe(document.body, { attributes: true, attributeFilter: ['class'] }); seh(); return () => o.disconnect(); }, []);
   // Erst das Ergebnis wirken lassen, dann feiern
   useEffect(() => { if (S.hold) { setCalm(true); return; } const id = setTimeout(() => setCalm(false), feierStufe() >= 2 ? 2600 : 1500); return () => clearTimeout(id); }, [S.hold]);
   useEffect(() => {

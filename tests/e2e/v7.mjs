@@ -30,6 +30,11 @@ export default function v7(S, { E, ok, data, importIt, fits, report, layout, rec
     await p.waitForSelector('.exres'); await p.waitForTimeout(1600); await party(p); ok((await p.evaluate(() => window.__wach)).at(-1) === 'aus', 'Bildschirm: Sperre bleibt nach der Simulation'); const z = p.locator('.card.zf'); ok(await z.count() === 1, 'Zeitfresser fehlen in der Auswertung'); if (await z.count()) { const t = await z.innerText(); ok(/\d:\d\d min, geplant \d:\d\d/.test(t), `Zeitfresser ohne Zeit: ${t.slice(0, 120)}`); await z.scrollIntoViewIfNeeded(); await foto(p, 'zeitfresser'); } await gut(p, 'Zeitfresser');
     await zu('Zeitfresser', p, errs);
   };
+  S['v7-feier-wartet'] = async () => {
+    // Nach einer Runde sofort ein Blatt öffnen: Der große Glückwunsch wartet, bis es zu ist
+    const { p, errs } = await start({ streak: { cur: 3, best: 5, last: addDays(day, -1), freeze: 0 } }); await nav(p, '#/play/skill/natwi/zelle'); await p.waitForSelector('.play-main [data-task]'); await practice(E, p); await nav(p, '#/exam'); await p.locator('.ex', { hasText: 'Standortcheck' }).click(); await p.waitForSelector('.sheet'); await p.waitForTimeout(3400);
+    ok(await p.locator('.party').count() === 0, 'Glückwunsch legt sich über das offene Blatt'); await p.keyboard.press('Escape'); await p.waitForSelector('.party', { timeout: 4000 }).catch(() => { }); ok(await p.locator('.party').count() === 1, 'Glückwunsch bleibt nach dem Blatt aus'); await party(p); ok(await p.locator('.party').count() === 0, 'Glückwunsch lässt sich nicht schließen'); await zu('Glückwunsch wartet', p, errs);
+  };
   S['v7-10-stern'] = async () => {
     // Stern nach der Antwort, Merkliste, wiederholen, wieder entfernen; dazu die letzten 20 (72)
     const at = Array.from({ length: 24 }, (_, i) => versuch(i + 1, ['natwi/p-fall', 'natwi/e-ohm', 'natwi/z-phase', 'quanti/prozent'].map(x => { try { E.getTask(`${x}#${i + 1}`); return `${x}#${i + 1}`; } catch { return ''; } }).filter(Boolean)[i % 3])), { p, errs } = await start({}, {}, PHONE, { attempts: at });

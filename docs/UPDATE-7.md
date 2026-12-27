@@ -61,3 +61,78 @@ Bisher war alles flach gezeichnet. Neu ist **ein Licht**: Es kommt von oben link
 3. 320 px und große Schrift passen, die Tastatur alles erreicht, mit „Weniger Bewegung“ keine Dauerbewegung läuft.
 4. Spielstände aus 1.0 bis 6.0 unverändert geladen werden.
 5. Die Live-Seite dieselben Dateien ausliefert und dort geprüft ist.
+
+## Stand
+
+Alle 19 Punkte und der Designsprung sind gebaut und haben je eine Prüfung im Browser (`npm run e2e -- v7`).
+
+| Was | Version 6 | Version 7 |
+|---|---|---|
+| Bedienelemente auf den fünf Hauptseiten | 43 | 46 (neu: Merkliste, Suche, Wahr oder falsch; Grenze 68) |
+| Erklärfilme | 8 | 13 |
+| 3D-Modelle | 6 | 10 |
+| Labore | 3 | 5 |
+| Lange Lesetexte | 13 | 17, vier davon in Prüfungslänge |
+| Aussagen, Kurven, Fälle, Reisen | 0 | 252, 12, 12, 3 |
+| Programm, gepackt | 544 KB | 639 KB |
+| Unit-Tests | 194 | 248 |
+
+### Bei der Prüfung gefunden und behoben
+
+- Schon in Version 6: Wer gleich nach einer Runde ein Blatt öffnete, bekam nach zwei Sekunden den großen Glückwunsch darübergelegt. Er wartet jetzt, bis das Blatt zu ist.
+- Vor dem Veröffentlichen:
+  - Bei der Körperreise verschwand die Szene nach der Antwort hinter dem Text.
+  - Auf kurzen Telefonen lagen Tauchboot und Kolben über dem Seitentitel, auf dem großen Bildschirm eine dunkle Pflanze über Text.
+  - Mehr als 25 Textstellen hatten zu wenig Kontrast, die meisten auf dem Licht am Meeresgrund. Das Wasser wird dort jetzt tiefer.
+  - Das Takt-Signal zählte nach dem Fortsetzen einer Simulation nur die neue Zeit.
+  - Beim Kurvenzeichnen blieb im dunklen Modus die obere Leiste hell.
+  - Klammern und Punkte rutschten von antippbaren Fachwörtern weg in die nächste Zeile.
+  - Das Wasserlicht rechnete unter offenen Blättern weiter. Es pausiert jetzt.
+
+### Gemessen
+
+| Was | Ergebnis |
+|---|---|
+| Unit-Tests | 248 von 248 |
+| Browser-Prüfungen gegen den fertigen Build | 6.311 in 140 Szenarien, 0 Fehler |
+| Kontrast | rund 3.400 Messungen, hell und dunkel, alle sieben Designs, nach den Korrekturen über der Grenze |
+| Überlaufen | jede Seite bei 320 und 390 px, 0 Treffer |
+| Tastatur | 14 neue Seiten, jedes Bedienelement per Tab erreichbar, Blätter schließen mit Escape |
+| Dauerbewegung bei „Weniger Bewegung“ | 0 |
+| Umstieg von Version 1 bis 6 | Antworten, Simulationen und Tage unverändert |
+
+Zwei Ausnahmen bei der Tippfläche sind Absicht: Fachwörter stehen im Fließtext und sind so hoch wie die Zeile. Die Punkte beim Kurvenzeichnen sind Regler für die Tastatur, mit dem Finger zeichnet man auf der ganzen Fläche.
+
+### Nicht geprüft
+
+Kein echtes iPhone und kein echtes Safari, geprüft wurde in Chromium mit iPhone-Maßen. Dass der Bildschirm anbleibt, ist nur mit einer nachgestellten Schnittstelle geprüft.
+Die neuen Klänge sind nicht angehört. Fälle, Reisen, Aussagen und Lesetexte hat keine Fachperson gegengelesen. Wie flüssig das Wasserlicht auf älteren Telefonen läuft, ist offen; schafft es ein Gerät nicht, bleibt es als Bild stehen.
+
+## Abnahme gegen generisches Design (Delivery Gate)
+
+### Block 1: harte Regeln
+| Regel | Ergebnis | Beleg |
+|---|---|---|
+| R-02 Gedankenstrich „—“ | PASS | 0 Treffer im sichtbaren Text aller Seiten |
+| R-03 Überlaufen auf dem Telefon | PASS | Messung oben |
+| R-17, R-18, R-36, R-38 Erfundenes | PASS | Zahlen stammen aus dem Lernstand; Fälle sind als Übung erkennbar und nennen keine echten Personen |
+| R-23 Bildmaterial | PASS | Szenen, Organe, Filme und Plakate selbst gezeichnet und gerechnet |
+| R-24, R-26 tote Links und Knöpfe | PASS | jeder neue Knopf wird im Browser bis zum Ergebnis durchgespielt |
+| R-25 Kontrast | PASS | Messung oben |
+| R-27 leer, laden, Fehler | PASS | leere Merkliste, Suche ohne Treffer, unbekannte Adressen, ohne WebGL |
+| R-32 Tastatur | PASS | Messung oben; Kurven lassen sich Punkt für Punkt mit Pfeiltasten zeichnen |
+| R-33 nachträgliche Eingriffe | PASS | alles steht im Quelltext |
+| R-34 hell und dunkel | PASS | neue Seiten in beiden angesehen |
+| R-35 gebaut und durchgeklickt | PASS | gegen den fertigen Build |
+| R-37 Richtung zuerst | PASS | Auftrag und `DESIGN.md` |
+| R-39 Zeiger, Namen, Bewegung | PASS | Tippflächen ab 44 px mit den zwei Ausnahmen oben, 0 Dauerbewegungen bei „Weniger Bewegung“ |
+| R-40 Ladeverhalten | PASS | keine Tondateien, keine Bilddateien, keine fremden Skripte |
+
+### Block 2: Technik mit Grund
+| Technik | Ergebnis | Grund |
+|---|---|---|
+| Verläufe (R-01) | PASS | Wassertiefe und Licht, sonst keine |
+| Schatten und Kanten | PASS | ein Licht von oben links; nur der volle Knopf hat eine Kante |
+| Unschärfe | PASS | nur bei Pflanzen und Felsen ganz vorn, als Tiefe; keine Glasflächen |
+| Dauerbewegung | PASS | nur Wasserlicht und Szene, nie hinter einer Aufgabe |
+| Ganzseitige Szene | PASS | nur im Tauchraum, davor liegt genau eine Karte |
